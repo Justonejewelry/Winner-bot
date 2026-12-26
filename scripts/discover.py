@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only public opportunity discovery. Never submits entries or claims."""
-import json, os, re, sys, time, urllib.request, urllib.error
+import hashlib, json, re, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -61,7 +61,7 @@ try:
         if not title or not link.startswith(("https://", "http://")):
             continue
         items.append({
-            "id": "sweep-" + str(abs(hash(link))),
+            "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
             "title": title,
             "category": "Sweepstakes — rules review required",
             "url": link,
