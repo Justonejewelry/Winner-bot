@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only public opportunity discovery. Never submits entries or claims."""
-import hashlib, html, json, urllib.request
+import hashlib, html, json, re, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -56,7 +56,8 @@ try:
     for node in root.findall(".//item")[:100]:
         title = (node.findtext("title") or "").strip()
         link = (node.findtext("link") or "").strip()
-        desc = html.unescape(" ".join(__import__("re").sub(r"<[^>]+>", " ", node.findtext("description") or "").split()))[:420]
+        desc = html.unescape(re.sub(r"<[^>]+>", " ", node.findtext("description") or ""))
+        desc = " ".join(desc.split())[:420]
         if not title or not link.startswith(("https://", "http://")):
             continue
         items.append({
