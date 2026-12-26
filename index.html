@@ -12,8 +12,13 @@
 <main>
 <section class="panel hero"><div><p class="eyebrow">FIND · VERIFY · TRACK</p><h2>Value without losing control.</h2><p class="muted">Track legitimate refunds, free resources, no-fee income opportunities and savings. This app does not automatically enter, claim, purchase, subscribe or contact anyone.</p></div><div><strong id="pending">0</strong><div class="muted">awaiting approval</div></div></section>
 <section class="metrics"><article class="metric"><span>Confirmed cash</span><strong id="cash">$0</strong><small>Recorded as received</small></article><article class="metric"><span>Confirmed value</span><strong id="realized">$0</strong><small>Cash + merchandise</small></article><article class="metric"><span>Potential value</span><strong id="potential">$0</strong><small>Estimates, not earnings</small></article><article class="metric"><span>Recorded spend</span><strong id="spent">$0</strong><small>Target authorization: $0</small></article></section>
-<nav class="tabs"><button class="tab active" data-tab="board">Opportunities</button><button class="tab" data-tab="queue">Approval queue</button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="board">Opportunities</button><button class="tab" data-tab="discoveries">Live discoveries <span id="discoveryCount" class="tag">0</span></button><button class="tab" data-tab="queue">Approval queue</button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button></nav>
 <section id="board"><div class="sectionhead"><h2>Opportunity board</h2><button class="primary" id="addOpp">＋ Add opportunity</button></div><div class="toolbar"><input id="search" placeholder="Search opportunities, categories, notes…"><select id="sort"><option value="score">Highest score</option><option value="value">Highest expected value</option><option value="new">Newest first</option></select></div><div id="opps" class="grid"></div></section>
+<section id="discoveries" class="hidden">
+<div class="sectionhead"><div><h2>Live discoveries</h2><p class="muted" id="discoveryMeta">Waiting for the first scheduled scan.</p></div><button id="discoveryReload">Reload index</button></div>
+<div class="notice">Discovery is read-only. Listings are leads, not endorsements. Confirm official rules, eligibility, deadlines, no-purchase entry, hidden costs, and privacy terms before taking action. Federal grant listings may be restricted to organizations.</div>
+<div id="discoveryErrors" class="muted"></div><div id="discoveryList" class="grid"><div class="empty panel">No discovery index loaded yet.</div></div>
+</section>
 <section id="queue" class="hidden"><div class="sectionhead"><h2>Human approval queue</h2></div><div id="queueList" class="stack"></div></section>
 <section id="routines" class="hidden"><div class="sectionhead"><h2>Repeatable routines</h2><span class="tag">Manual logging only</span></div><div id="routineList" class="panel"></div></section>
 <section id="wins" class="hidden"><div class="sectionhead"><h2>Wins ledger</h2><button id="addWin">＋ Record a win</button></div><div id="winList" class="stack"></div></section>
@@ -27,6 +32,7 @@
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(n)||0),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seed={opportunities:[],wins:[],ideas:[{title:'Texas unclaimed property',category:'Recovery',notes:'Use the official Texas Comptroller portal; verify identity and evidence before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
 let db;try{db=JSON.parse(localStorage.getItem('fve-v1'))||structuredClone(seed)}catch{db=structuredClone(seed)}
+let discoveryData={generatedAt:null,items:[],errors:[]};
 function save(){localStorage.setItem('fve-v1',JSON.stringify(db));render()}
 function score(o){let ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;let s=Math.min(70,Math.log10(1+ev)/Math.log10(1001)*70);s+=Math.max(0,15-(+o.time||0)/10);s+=Math.max(0,8-(+o.distance||0));s-=Math.min(20,(+o.cost||0)*2);return Math.max(0,Math.min(100,Math.round(s)))}
 function render(){let wins=db.wins||[],cash=wins.reduce((a,w)=>a+(+w.cash||0),0),real=wins.reduce((a,w)=>a+(+w.cash||0)+(+w.merch||0),0),pot=db.opportunities.reduce((a,o)=>a+((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,0);$('cash').textContent=money(cash);$('realized').textContent=money(real);$('potential').textContent=money(pot);$('spent').textContent=money(wins.reduce((a,w)=>a+(+w.spent||0),0));$('pending').textContent=db.opportunities.filter(o=>o.status==='pending').length;
@@ -47,5 +53,38 @@ $('addIdea').onclick=()=>$('ideaDialog').showModal();$('ideaForm').onsubmit=e=>{
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='free-value-engine-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error();db=d;save();alert('Backup imported.')}catch{alert('That backup file is not valid for this app.')}e.target.value=''};
+
+async function loadDiscoveries(){
+  const box=$('discoveryList'),meta=$('discoveryMeta'),err=$('discoveryErrors');
+  try{
+    const response=await fetch('data/discoveries.json?ts='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw new Error('Index unavailable ('+response.status+')');
+    const data=await response.json();
+    discoveryData=data;
+    const when=data.generatedAt?new Date(data.generatedAt).toLocaleString():'not yet generated';
+    meta.textContent=(data.count||0)+' listings · last scan '+when+' · sources: '+(data.sources||[]).map(x=>x.name).join(', ');
+    $('discoveryCount').textContent=String(data.count||0);
+    err.textContent=(data.errors||[]).length?'Source warnings: '+data.errors.join(' | '):'';
+    box.innerHTML=(data.items||[]).length?data.items.map((item,i)=>'<article class="card"><div class="meta"><span class="tag">'+esc(item.category)+'</span><span class="tag">'+esc(item.verification)+'</span></div><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||'')+'</p><p class="muted"><small>Source: '+esc(item.source||'')+(item.agency?' · '+esc(item.agency):'')+(item.closeDate?' · Closes: '+esc(item.closeDate):'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(item.url)+'" target="_blank" rel="noopener">Open listing ↗</a><button data-add-discovery="'+i+'">Add to review board</button></div></article>').join(''):'<div class="empty panel">No listings returned. Check source warnings or wait for the next scan.</div>';
+  }catch(error){meta.textContent='Could not load the discovery index.';err.textContent=error.message;box.innerHTML='<div class="empty panel">Discovery data is not available yet. The tracker still works.</div>'}
+}
+function safeDiscoveryUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?esc(u.href):'#'}catch{return '#'}}
+$('discoveryReload').onclick=loadDiscoveries;
+$('discoveryList').onclick=e=>{
+  const b=e.target.closest('[data-add-discovery]');
+  if(!b)return;
+  const item=discoveryData.items[Number(b.dataset.addDiscovery)];
+  if(!item)return;
+  if(db.opportunities.some(o=>(o.url||'').replace(/\/$/,'')===String(item.url||'').replace(/\/$/,''))){alert('This listing is already on your opportunity board.');return}
+  db.opportunities.push({
+    id:crypto.randomUUID(),created:Date.now(),title:item.title,
+    category:item.category.includes('Sweepstakes')?'Sweepstakes':'Other',
+    status:'candidate',url:item.url,cash:0,merch:0,prob:0,time:10,distance:0,cost:0,
+    notes:'Discovered from '+item.source+'. '+(item.verification||'Eligibility not verified')+'. '+(item.summary||'')+' Confirm sponsor rules, eligibility, no-purchase entry, deadlines, costs and privacy before action.'
+  });
+  save();tab('board');alert('Added as a candidate. No entry or claim was submitted.');
+};
+
 render();
+loadDiscoveries();
 </script></body></html>
