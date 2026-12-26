@@ -17,6 +17,7 @@
 <section id="discoveries" class="hidden">
 <div class="sectionhead"><div><h2>Live discoveries</h2><p class="muted" id="discoveryMeta">Waiting for the first scheduled scan.</p></div><button id="discoveryReload">Reload index</button></div>
 <div class="notice">Discovery is read-only. Listings are leads, not endorsements. Confirm official rules, eligibility, deadlines, no-purchase entry, hidden costs, and privacy terms before taking action. Federal grant listings may be restricted to organizations.</div>
+<div class="toolbar"><input id="discoverySearch" placeholder="Search titles, agencies, descriptions…"><select id="discoveryType" aria-label="Filter discovery type"><option value="all">All listings</option><option value="grant">Federal grants</option><option value="sweep">Sweepstakes</option></select></div>
 <div id="discoveryErrors" class="muted"></div><div id="discoveryList" class="grid"><div class="empty panel">No discovery index loaded yet.</div></div>
 </section>
 <section id="queue" class="hidden"><div class="sectionhead"><h2>Human approval queue</h2></div><div id="queueList" class="stack"></div></section>
@@ -54,6 +55,18 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='free-value-engine-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error();db=d;save();alert('Backup imported.')}catch{alert('That backup file is not valid for this app.')}e.target.value=''};
 
+function renderDiscoveryList(){
+  const box=$('discoveryList'),q=($('discoverySearch')?.value||'').toLowerCase(),type=$('discoveryType')?.value||'all';
+  const all=discoveryData.items||[];
+  const filtered=all.map((item,index)=>({...item,_index:index})).filter(item=>{
+    const sweep=String(item.category||'').toLowerCase().includes('sweepstakes');
+    return (type==='all'||(type==='sweep'&&sweep)||(type==='grant'&&!sweep)) &&
+      [item.title,item.summary,item.source,item.agency].join(' ').toLowerCase().includes(q);
+  });
+  box.innerHTML=filtered.length?filtered.map(item=>'<article class="card"><div class="meta"><span class="tag">'+esc(item.category)+'</span><span class="tag">'+esc(item.verification)+'</span></div><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||'')+'</p><p class="muted"><small>Source: '+esc(item.source||'')+(item.agency?' · '+esc(item.agency):'')+(item.closeDate?' · Closes: '+esc(item.closeDate):'')+(item.discoveredAt?' · Found: '+new Date(item.discoveredAt).toLocaleDateString():'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(item.url)+'" target="_blank" rel="noopener">Open listing ↗</a><button data-add-discovery="'+item._index+'">Add to review board</button></div></article>').join(''):'<div class="empty panel">No matching listings. Change the search or filter.</div>';
+}
+$('discoverySearch').addEventListener('input',renderDiscoveryList);
+$('discoveryType').addEventListener('change',renderDiscoveryList);
 async function loadDiscoveries(){
   const box=$('discoveryList'),meta=$('discoveryMeta'),err=$('discoveryErrors');
   try{
@@ -65,7 +78,7 @@ async function loadDiscoveries(){
     meta.textContent=(data.count||0)+' listings · last scan '+when+' · sources: '+(data.sources||[]).map(x=>x.name).join(', ');
     $('discoveryCount').textContent=String(data.count||0);
     err.textContent=(data.errors||[]).length?'Source warnings: '+data.errors.join(' | '):'';
-    box.innerHTML=(data.items||[]).length?data.items.map((item,i)=>'<article class="card"><div class="meta"><span class="tag">'+esc(item.category)+'</span><span class="tag">'+esc(item.verification)+'</span></div><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||'')+'</p><p class="muted"><small>Source: '+esc(item.source||'')+(item.agency?' · '+esc(item.agency):'')+(item.closeDate?' · Closes: '+esc(item.closeDate):'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(item.url)+'" target="_blank" rel="noopener">Open listing ↗</a><button data-add-discovery="'+i+'">Add to review board</button></div></article>').join(''):'<div class="empty panel">No listings returned. Check source warnings or wait for the next scan.</div>';
+    renderDiscoveryList();
   }catch(error){meta.textContent='Could not load the discovery index.';err.textContent=error.message;box.innerHTML='<div class="empty panel">Discovery data is not available yet. The tracker still works.</div>'}
 }
 function safeDiscoveryUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?esc(u.href):'#'}catch{return '#'}}
