@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Discover public free-value opportunities"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: "47 11 * * *"
 
