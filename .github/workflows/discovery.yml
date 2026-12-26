@@ -1,6 +1,8 @@
 name: Discover public free-value opportunities
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "17 11 * * *"
   workflow_dispatch:
