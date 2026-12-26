@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only public opportunity discovery. Never submits entries or claims."""
-import hashlib, json, re, urllib.request
+import hashlib, json, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
