@@ -13,7 +13,8 @@ This repository includes a GitHub Actions workflow at `.github/workflows/pages.y
 - Opportunity board with search, scoring, expected-value estimates and source links.
 - Approval queue and explicit human status transitions.
 - Scheduled, read-only discovery index for Grants.gov public listings and a third-party sweepstakes RSS feed.
-- Discovery results carry source, timestamp, and eligibility-verification warnings; add a listing to the review board manually.
+- Discovery results carry source, timestamp, and eligibility-verification warnings; search/filter the index and add a listing to the review board manually.
+- Sweepstakes cannot be moved into the approval queue until a human confirms the sponsor's official rules establish a valid no-purchase entry method and eligibility.
 - Manual routine run logging; no entry, claim, account, or purchase automation.
 - Wins ledger for value actually received.
 - Research ideas backlog.
