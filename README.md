@@ -10,6 +10,7 @@ Winner Bot is a free, mobile-friendly, local-first opportunity tracker. It helps
 - **Opportunity board:** save leads, official source links, categories, deadlines, estimates, success probabilities, time/cost assumptions and verification notes.
 - **Prioritization:** rank opportunities with a simple score and probability-weighted expected-value estimate.
 - **Approval queue:** move leads through candidate, pending, approved-to-pursue and passed states. Approval is an internal tracking status only.
+- **Contextual popup helpers:** small `?` buttons explain controls and fields throughout the app, including dynamically created cards. The global **Helpers: On/Off** toggle hides or restores them and remembers your choice in this browser.
 - **Daily sweepstakes entry queue:** for approved sweepstakes, record the official rules URL, confirm no-purchase eligibility, and select daily only when the sponsor explicitly permits it. Set a per-day maximum; Winner Bot shows entries due today, tracks manually confirmed completions, and stops at the limit or deadline.
 - **Live discoveries:** browse the latest scheduled, read-only public-source index; search and filter listings, inspect source details, and add leads to the review board.
 - **Automation center:** refresh the published index, import unseen leads, check overdue/upcoming deadlines, build a next-action plan, remove duplicate source URLs, undo the most recent cleanup during the current page session, and download a backup.
