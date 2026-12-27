@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only public opportunity discovery. Never submits entries or claims."""
 import hashlib, html, json, re, urllib.request
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -77,6 +78,57 @@ try:
 except Exception as exc:
     errors.append("Infinite Sweeps RSS: " + str(exc)[:180])
 
+# Free sample directory. This is discovery only: every offer must be checked at the brand's official page.
+class SampleListingParser(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.in_article = False; self.heading_depth = 0
+        self.current = None; self.items = []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if tag == "article":
+            self.in_article = True; self.current = {"title": "", "url": ""}
+        elif self.in_article and tag in ("h2", "h3") and ("entry-title" in classes or not self.current.get("title")):
+            self.heading_depth += 1
+        elif self.in_article and self.heading_depth and tag == "a" and attrs.get("href"):
+            self.current["url"] = attrs["href"]
+    def handle_endtag(self, tag):
+        if tag in ("h2", "h3") and self.heading_depth:
+            self.heading_depth -= 1
+        elif tag == "article" and self.in_article:
+            title = " ".join(self.current.get("title", "").split())
+            url = self.current.get("url", "")
+            if title and url.startswith("https://"):
+                self.items.append((title, url))
+            self.in_article = False; self.current = None
+    def handle_data(self, data):
+        if self.in_article and self.heading_depth and self.current is not None:
+            self.current["title"] += data
+
+try:
+    page = request("https://www.freeflys.com/free-samples/")
+    parser = SampleListingParser()
+    parser.feed(page.decode("utf-8", errors="replace"))
+    for title, link in parser.items[:100]:
+        items.append({
+            "id": "sample-" + hashlib.sha256(link.encode()).hexdigest()[:16],
+            "title": title,
+            "category": "Free sample — official offer review required",
+            "url": link,
+            "source": "Freeflys sample directory",
+            "sourceUrl": "https://www.freeflys.com/free-samples/",
+            "summary": "Sample-directory lead only. Open the brand's official offer and confirm availability, free shipping, eligibility, limits, privacy terms and that no paid trial or purchase is required.",
+            "status": "listed",
+            "closeDate": "",
+            "agency": "",
+            "discoveredAt": NOW,
+            "verification": "Directory listing; brand offer not independently verified"
+        })
+    if not parser.items:
+        errors.append("Freeflys: page loaded but no sample cards were parsed; check source markup")
+except Exception as exc:
+    errors.append("Freeflys sample directory: " + str(exc)[:180])
+
 # Deduplicate by canonical opportunity URL; preserve one result per listing.
 dedup = {}
 for item in items:
@@ -89,7 +141,8 @@ OUT.write_text(json.dumps({
     "count": len(dedup),
     "sources": [
         {"name": "Grants.gov", "url": "https://www.grants.gov/", "type": "Official federal API"},
-        {"name": "Infinite Sweeps", "url": "https://www.infinitesweeps.com/feeds/", "type": "Third-party sweepstakes RSS"}
+        {"name": "Infinite Sweeps", "url": "https://www.infinitesweeps.com/feeds/", "type": "Third-party sweepstakes RSS"},
+        {"name": "Freeflys", "url": "https://www.freeflys.com/free-samples/", "type": "Third-party free-sample directory; listings require brand verification"}
     ],
     "items": sorted(dedup.values(), key=lambda x: x.get("closeDate") or "9999-99-99"),
     "errors": errors
