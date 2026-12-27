@@ -22,20 +22,28 @@ jobs:
         uses: actions/checkout@v4
       - name: Build read-only discovery index
         run: python3 scripts/discover.py
-      - name: Publish updated index safely
+      - name: Publish updated index with race-safe retries
         shell: bash
         run: |
           set -euo pipefail
           cp data/discoveries.json /tmp/discoveries.json
-          git fetch origin main
-          git reset --hard origin/main
-          cp /tmp/discoveries.json data/discoveries.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/discoveries.json
-          if git diff --cached --quiet; then
-            echo "Discovery index unchanged."
-            exit 0
-          fi
-          git commit -m "Refresh public opportunity discovery index"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/discoveries.json data/discoveries.json
+            git add data/discoveries.json
+            if git diff --cached --quiet; then
+              echo "Discovery index unchanged."
+              exit 0
+            fi
+            git commit -m "Refresh public opportunity discovery index"
+            if git push origin HEAD:main; then
+              echo "Discovery index published."
+              exit 0
+            fi
+            echo "Push raced with another main-branch update; retrying ($attempt/3)."
+          done
+          echo "Could not publish discovery index after three attempts."
+          exit 1
