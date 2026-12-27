@@ -1,43 +1,61 @@
-# Free Value Intelligence Engine
+# Winner Bot — Free Value Intelligence Engine
 
-A mobile-first, browser-local tracker for legitimate ways to recover money, obtain free value, identify no-fee income opportunities, and reduce expenses.
+Winner Bot is a free, mobile-friendly, local-first opportunity tracker. It helps you organize legitimate ways to recover money, reduce expenses, access free resources, and evaluate no-fee income or sweepstakes leads—while keeping every consequential action under your control.
 
-## Live app
-Once the GitHub Pages workflow finishes, the app will be available at:
-https://justonejewelry.github.io/Winner-bot/
+**Live app:** https://justonejewelry.github.io/Winner-bot/  
+**Repository:** https://github.com/Justonejewelry/Winner-bot
 
-## Deploy
-This repository includes a GitHub Actions workflow at `.github/workflows/pages.yml`. In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. The connected GitHub automation cannot enable Pages at the repository level, so this one-time setting must be selected by the repository owner. The workflow publishes the repository root on pushes to `main`.
+## What it does
 
-## Current capabilities
-- Opportunity board with search, scoring, expected-value estimates and source links.
-- Approval queue and explicit human status transitions.
-- Scheduled, read-only discovery index for Grants.gov public listings and a third-party sweepstakes RSS feed.
-- Discovery results carry source, timestamp, and eligibility-verification warnings; search/filter the index and add a listing to the review board manually.
-- Sweepstakes cannot be moved into the approval queue until a human confirms the sponsor's official rules establish a valid no-purchase entry method and eligibility.
-- One-click automation center: refresh the published discovery index, import unseen leads, check deadlines, build a prioritized action plan, remove duplicate source URLs, and download a JSON backup.
-- GitHub Actions shortcuts for manually starting discovery, validation, and Pages deployment; GitHub asks for a final confirmation on its workflow page.
-- Scheduled read-only discovery runs daily, and local browser actions run immediately when their buttons are pressed.
-- Manual routine run logging; no entry, claim, account, or purchase automation.
-- Wins ledger for value actually received.
-- Research ideas backlog.
-- JSON export and import backup.
-- Browser localStorage persistence.
+- **Opportunity board:** save leads, official source links, categories, deadlines, estimates, success probabilities, time/cost assumptions and verification notes.
+- **Prioritization:** rank opportunities with a simple score and probability-weighted expected-value estimate.
+- **Approval queue:** move leads through candidate, pending, approved-to-pursue and passed states. Approval is an internal tracking status only.
+- **Live discoveries:** browse the latest scheduled, read-only public-source index; search and filter listings, inspect source details, and add leads to the review board.
+- **Automation center:** refresh the published index, import unseen leads, check overdue/upcoming deadlines, build a next-action plan, remove duplicate source URLs, undo the most recent cleanup during the current page session, and download a backup.
+- **Wins ledger:** record cash and merchandise actually received, the date received, and out-of-pocket costs. Each record displays gross value and net value after recorded costs; the dashboard separates confirmed value from estimates.
+- **Research backlog and routines:** keep research ideas and log manual routine completions.
+- **Backup and restore:** export all local records to JSON. Import validates the expected data collections, asks before replacing current data, and attempts to download a safety copy first.
+- **About guide:** in-app explanation of purpose, privacy, automation boundaries, discovery limitations and value measurement.
 
-## Important limitations
-This is a static, local-first tracker with a separate scheduled GitHub Actions discovery job and browser-local one-click utilities. The job reads the public Grants.gov search API and the Infinite Sweeps RSS feed, then publishes a JSON index. It does **not** submit sweepstakes entries, file claims, contact organizations, create accounts, purchase items, or submit personal information. Sweepstakes feed listings are third-party leads, not sponsor verification. Federal grant listings may be restricted to organizations; eligibility is not inferred. “Approve to pursue” only changes an internal status. It is not permission to spend money or submit personal information.
+## Discovery automation
 
-Data stays in the browser profile where it was entered. It is not synchronized across devices. Export backups regularly. Do not enter passwords, Social Security numbers, financial account details, or other sensitive information.
+A GitHub Actions workflow runs a read-only scan daily and on repository updates. It currently reads public Grants.gov listings and a third-party sweepstakes RSS feed, then publishes a JSON discovery index in the repository. Discovery listings are leads—not endorsements, sponsor verification, eligibility decisions or guarantees. Some grants are intended only for eligible organizations.
 
-## Authorization policy
-Default spending authorization is **$0**. Any purchase, subscription, account opening, claim submission, disclosure of personal information, acceptance of terms, or financial commitment requires separate, specific human approval. Verify official sources, eligibility, deadlines, hidden costs, privacy terms, and legitimacy before acting.
+The app's **Refresh discoveries** button loads the most recently published index; it does not itself run the remote scan. **Run discovery workflow**, **Validate app** and **Deploy website** open the relevant GitHub Actions page, where GitHub requires a separate confirmation to start the workflow.
 
-## Scoring
-Expected value = (estimated cash + estimated merchandise) × probability. Score is a prioritization aid, not a prediction or guarantee. Estimates are not earnings.
+## Money and safety rules
+
+- Default spending authorization is **$0**.
+- No automatic entries, claims, applications, purchases, subscriptions, account creation, outreach or personal-data submission.
+- A sweepstakes lead must be checked against the sponsor's official rules. The app requires a human confirmation of a valid no-purchase entry method and eligibility before it can enter the approval queue.
+- Verify the official source, eligibility, deadline, fees, hidden costs, privacy terms and legitimacy before acting.
+- Estimated value is not money earned. Only record cash or merchandise in the Wins Ledger after it has actually been received.
+- The app is an organizational tool, not financial, legal, tax, benefits or eligibility advice.
+
+## Privacy and storage
+
+Opportunity records are stored in the browser's `localStorage` for the browser profile and device where they were entered. The static app does not sync those records to an account or upload them to a server. Clearing browser data can erase them. Export backups regularly and keep a copy somewhere safe before changing devices or browsers.
+
+Do not store passwords, Social Security numbers, bank details, full payment-card numbers or other sensitive personal information in Winner Bot. Public discovery requests are performed by the scheduled GitHub Actions workflow; imported records stay in your browser.
+
+## How scoring works
+
+Expected value is calculated as:
+
+`(estimated cash + estimated merchandise) × success probability`
+
+The score also considers estimated time, distance and out-of-pocket cost. It is a sorting aid—not a prediction, promise or guarantee. The Wins Ledger separately tracks realized gross value and net value after recorded out-of-pocket costs.
+
+## Deploying the site
+
+The repository includes a GitHub Pages workflow at `.github/workflows/pages.yml`. In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions** if that one-time repository setting has not already been enabled. The workflow publishes the repository root on pushes to `main`.
 
 ## Local development
-Open `index.html` in a browser or run:
+
+Open `index.html` in a browser, or start a local server:
+
 ```sh
 python3 -m http.server 8000
 ```
-Then visit http://localhost:8000. The live discovery panel requires the hosted JSON index; it refreshes when the page is loaded.
+
+Then visit http://localhost:8000. The live discoveries panel fetches `data/discoveries.json` from the hosted site (or your local copy when available).
