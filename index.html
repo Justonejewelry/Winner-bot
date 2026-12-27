@@ -17,9 +17,12 @@ input,select,textarea{width:100%;background:#0b1625;color:var(--text);border:1px
 @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr)}.hero{padding:21px;align-items:flex-start}.hero>div:last-child{min-width:90px}.metric strong{font-size:25px}}
 @media(max-width:760px){.automation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.automation-grid{grid-template-columns:1fr 1fr}.automation-grid button{padding:10px;min-height:88px}.top{padding:17px}.top .actions{width:100%}.top .actions button{flex:1}.brandmark{width:39px;height:39px}.top h1{font-size:21px}main{padding:18px 13px 45px}.metrics{gap:8px}.metric{padding:14px}.metric strong{font-size:23px}.metric span{font-size:11px}.hero{gap:10px;padding:18px}.hero h2{font-size:22px}.hero strong{font-size:29px}.hero>div:last-child{min-width:82px}.tabs{margin-left:-1px;margin-right:-1px}.grid{grid-template-columns:1fr}.sectionhead{align-items:flex-start}.sectionhead h2{font-size:19px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.toolbar{flex-direction:column}.routine{align-items:flex-start}.routine .actions{margin-top:0}.dialog{padding:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Contextual help system */
+.help-toggle{border-color:#4b796f;background:#173b37;color:#9af0d2}.help-dot{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin:0 0 0 6px;border-radius:50%;font-size:12px;line-height:1;vertical-align:middle;background:#203b50;color:#9debd4;border:1px solid #477265}.help-dot:hover{background:#2a5b50;transform:none}.help-dialog{width:min(480px,calc(100% - 24px));max-height:80vh;background:#122033;color:var(--text);border:1px solid #477265;border-radius:18px;padding:22px;box-shadow:0 30px 90px #0009}.help-dialog::backdrop{background:#020812bb;backdrop-filter:blur(4px)}.help-dialog h2{margin:0 0 8px;font-size:20px}.help-dialog p{color:#b9cadd}.help-dialog .actions{justify-content:flex-end}.helpers-off .help-dot{display:none!important}
 </style></head>
 <body>
-<header class="top"><div class="brand"><div class="brandmark" aria-hidden="true">W</div><div><p class="eyebrow">PERSONAL OPPORTUNITY INTELLIGENCE</p><h1>WINNER <span>BOT</span></h1></div></div><div class="actions"><span class="tag">$0 SPENDING AUTHORIZATION</span><span class="tag">LOCAL-ONLY MODE</span><button id="export">Export backup</button><button id="import">Import backup</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
+<header class="top"><div class="brand"><div class="brandmark" aria-hidden="true">W</div><div><p class="eyebrow">PERSONAL OPPORTUNITY INTELLIGENCE</p><h1>WINNER <span>BOT</span></h1></div></div><div class="actions"><span class="tag">$0 SPENDING AUTHORIZATION</span><span class="tag">LOCAL-ONLY MODE</span><button id="export">Export backup</button><button id="import">Import backup</button><button id="helpToggle" class="help-toggle" type="button" aria-pressed="true">Helpers: On</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
 <main>
 <section class="panel hero"><div><p class="eyebrow">FIND · VERIFY · TRACK</p><h2>Value without losing control.</h2><p class="muted">Track legitimate refunds, free resources, no-fee income opportunities and savings. This app does not automatically enter, claim, purchase, subscribe or contact anyone.</p></div><div><strong id="pending">0</strong><div class="muted">awaiting approval</div></div></section>
 <section class="metrics"><article class="metric"><span>Confirmed cash</span><strong id="cash">$0</strong><small>Recorded as received</small></article><article class="metric"><span>Confirmed value</span><strong id="realized">$0</strong><small>Cash + merchandise</small></article><article class="metric"><span>Potential value</span><strong id="potential">$0</strong><small>Estimates, not earnings</small></article><article class="metric"><span>Recorded spend</span><strong id="spent">$0</strong><small>Target authorization: $0</small></article></section>
@@ -139,6 +142,66 @@ $('discoveryList').onclick=e=>{
   });
   save();tab('board');alert('Added as a candidate. No entry or claim was submitted.');
 };
+
+
+/* Contextual popup helpers: generated for controls, including dynamically rendered cards. */
+const helpDescriptions={
+ addOpp:'Add an opportunity you want to track. Use an official source URL, realistic value estimates, a deadline, and verification notes. New sweepstakes must be checked against official no-purchase rules before approval.',
+ search:'Search the opportunity board by title, category, or notes. This only filters your locally saved records.',
+ filterCategory:'Show opportunities in one category. Choose All categories to clear this filter.',
+ filterStatus:'Filter by workflow status. Approved means approved for you to pursue; it does not mean a sponsor approved an entry.',
+ sort:'Change how opportunities are ordered. Deadline sorting puts the nearest recorded deadline first.',
+ dailyEntryQueue:'This queue lists approved sweepstakes explicitly verified for a free entry method and daily frequency. It is a reminder and manual log—not automatic entry submission.',
+ oppEntryFrequency:'Choose Daily only when the sponsor’s official rules explicitly allow a daily entry. If frequency is unclear, leave it unconfirmed.',
+ oppDailyLimit:'Enter the maximum number of entries allowed per person per day under the official rules. Winner Bot blocks logging beyond this number.',
+ oppRulesUrl:'Paste the direct link to the sponsor’s official rules. Check frequency, eligibility, deadlines, and entry method there.',
+ refreshSamples:'Refresh the public sample-offer discovery feed. New finds are leads only and need your review.',
+ addSample:'Add a product sample offer you found. Verify the brand, shipping costs, eligibility, and privacy terms before requesting it.',
+ saveSampleProfile:'Save reusable name, email, and interests in this browser only. Do not enter passwords, payment information, or sensitive identifiers.',
+ copySampleBookmarklet:'Copy the optional browser helper bookmarklet. It can fill a few matching profile fields after your review, but never submits the form.',
+ autoRefresh:'Reload the published discovery index. The scheduled scan runs separately; this button fetches the latest available results.',
+ autoImport:'Import new discovery leads into your board as candidates. Duplicates are skipped and nothing is automatically applied for.',
+ autoDeadlines:'Review overdue opportunities and deadlines coming up in the next seven days.',
+ autoPlan:'Build a short suggested action list from active opportunities. Verify all official requirements before taking action.',
+ autoDedupe:'Remove duplicate opportunity records that share the same source URL. An undo option is available during this page session.',
+ autoBackup:'Download a JSON backup of your locally stored records. Keep a copy somewhere safe.',
+ autoScan:'Open the GitHub Actions workflow that scans public discovery sources.',
+ autoValidate:'Open the GitHub Actions validation workflow.',
+ autoDeploy:'Open the GitHub Pages deployment workflow.',
+ export:'Download a backup of your Winner Bot data.',
+ import:'Restore data from a previously exported JSON backup. This replaces the data in this browser after confirmation.',
+ addWin:'Record only value you have actually received. Estimates belong on the opportunity board, not the Wins Ledger.',
+ addIdea:'Save a research idea for later. Ideas are notes, not verified opportunities.',
+};
+function helpTextFor(el){
+ const id=el.id||'',label=el.labels?.[0]?.innerText?.trim(),name=el.getAttribute('aria-label')||el.placeholder||el.name||'';
+ if(helpDescriptions[id])return helpDescriptions[id];
+ if(el.matches('input,select,textarea'))return (label?label.replace(/\s+/g,' ').trim()+'. ':'')+(name?'This field is used to '+name.toLowerCase()+'. ':'')+'Enter accurate information. If you are unsure, leave it blank and verify the official source first.';
+ const t=(el.innerText||el.value||el.title||'').replace(/\s+/g,' ').trim();
+ if(el.dataset.logDaily!==undefined)return 'After you personally complete an allowed entry on the sponsor’s official site, use this to log it. Confirm the rules first; this does not submit anything.';
+ if(el.dataset.verifyfree!==undefined)return 'Use only after checking the sponsor’s official rules and confirming a valid no-purchase entry method, eligibility, and deadline.';
+ if(el.dataset.approve!==undefined)return 'Mark this opportunity as approved for you to pursue. This is your internal decision, not sponsor approval and not an automatic submission.';
+ if(el.dataset.pass!==undefined)return 'Move this opportunity to Passed so it is no longer treated as active.';
+ if(el.dataset.edit!==undefined)return 'Edit the saved details, source link, deadline, and verification notes for this opportunity.';
+ if(el.dataset.sampleStatus!==undefined)return 'Advance this sample record to the next tracking status. This only updates your local tracker.';
+ if(el.dataset.sampleDelete!==undefined||el.dataset.deleteWin!==undefined)return 'Delete this local record. This cannot be undone unless you have a backup.';
+ return t?'This control: '+t+'. It updates your local tracker or opens the linked official resource. Review details before taking action.':'This control operates on your locally saved Winner Bot information.';
+}
+function showHelp(title,body){$('helpTitle').textContent=title||'Help';$('helpBody').textContent=body||'Review the official source and verify details before acting.';$('helpDialog').showModal()}
+function installHelpDots(root=document){
+ if(!localStorage.getItem('fve-help-off')==='1')return;
+ root.querySelectorAll('button:not(.help-dot):not(#helpToggle),input:not([type=file]),select,textarea').forEach(el=>{
+  if(el.dataset.helpReady)return;el.dataset.helpReady='1';
+  const dot=document.createElement('button');dot.type='button';dot.className='help-dot';dot.textContent='?';dot.setAttribute('aria-label','Help for '+(el.id||el.innerText||el.name||'this control'));dot.title='What does this do?';
+  dot.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const title=el.labels?.[0]?.innerText?.trim()||el.innerText?.trim()||el.getAttribute('aria-label')||el.placeholder||el.title||'How this works';showHelp(title,helpTextFor(el))});
+  el.insertAdjacentElement('afterend',dot);
+ });
+}
+function setHelpersEnabled(on){document.body.classList.toggle('helpers-off',!on);$('helpToggle').textContent='Helpers: '+(on?'On':'Off');$('helpToggle').setAttribute('aria-pressed',String(on));localStorage.setItem('fve-help-off',on?'0':'1');if(on)installHelpDots()}
+$('helpToggle').onclick=()=>setHelpersEnabled($('helpToggle').getAttribute('aria-pressed')!=='true');
+$('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog'))$('helpDialog').close()});
+const helpObserver=new MutationObserver(()=>installHelpDots());helpObserver.observe(document.querySelector('main'),{childList:true,subtree:true});
+setHelpersEnabled(localStorage.getItem('fve-help-off')!=='1');
 
 render();
 loadDiscoveries();
