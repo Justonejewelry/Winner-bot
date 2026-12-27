@@ -13,6 +13,7 @@ Winner Bot is a free, mobile-friendly, local-first opportunity tracker. It helps
 - **Live discoveries:** browse the latest scheduled, read-only public-source index; search and filter listings, inspect source details, and add leads to the review board.
 - **Automation center:** refresh the published index, import unseen leads, check overdue/upcoming deadlines, build a next-action plan, remove duplicate source URLs, undo the most recent cleanup during the current page session, and download a backup.
 - **Free Samples Center:** automatically imports free-sample leads from the scheduled public discovery index, deduplicates offers, filters and tracks each through new, reviewed, requested, approved, shipped and received; includes optional reusable name/email/interests answers with one-click copy.
+- **Browser form helper:** copy a bookmarklet and a small JSON answer profile, then run it on a third-party sample form. It identifies visible name, email and interests fields, shows a confirmation list, fills only those fields, and highlights them for review. It never clicks submit and skips addresses, phone numbers, birth dates, passwords, payment fields and hidden inputs.
 - **Wins ledger:** record cash and merchandise actually received, the date received, and out-of-pocket costs. Each record displays gross value and net value after recorded costs; the dashboard separates confirmed value from estimates.
 - **Research backlog and routines:** keep research ideas and log manual routine completions.
 - **Backup and restore:** export all local records to JSON. Import validates the expected data collections, asks before replacing current data, and attempts to download a safety copy first.
@@ -27,7 +28,7 @@ The app's **Refresh discoveries** button loads the most recently published index
 ## Money and safety rules
 
 - Default spending authorization is **$0**.
-- No automatic entries, claims, applications, purchases, subscriptions, account creation, outreach or personal-data submission. The Free Samples Center can prepare/copy optional reusable answers, but you must inspect and submit each third-party form yourself.
+- No automatic entries, claims, applications, purchases, subscriptions, account creation, outreach or personal-data submission. The Free Samples Center can prepare/copy optional reusable answers. Its optional bookmarklet can fill a small allowlist of visible fields after confirmation, but you must inspect and submit each third-party form yourself. Bookmarklets may be blocked by some websites; the helper does not bypass site restrictions.
 - Optional preferred name, email and interests answers are stored in browser local storage and included in backups. Street addresses, birth dates, passwords, payment details and government IDs are not stored by Winner Bot; use your browser's trusted autofill for shipping details.
 - A sweepstakes lead must be checked against the sponsor's official rules. The app requires a human confirmation of a valid no-purchase entry method and eligibility before it can enter the approval queue.
 - Verify the official source, eligibility, deadline, fees, hidden costs, privacy terms and legitimacy before acting.
