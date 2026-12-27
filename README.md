@@ -15,6 +15,9 @@ This repository includes a GitHub Actions workflow at `.github/workflows/pages.y
 - Scheduled, read-only discovery index for Grants.gov public listings and a third-party sweepstakes RSS feed.
 - Discovery results carry source, timestamp, and eligibility-verification warnings; search/filter the index and add a listing to the review board manually.
 - Sweepstakes cannot be moved into the approval queue until a human confirms the sponsor's official rules establish a valid no-purchase entry method and eligibility.
+- One-click automation center: refresh the published discovery index, import unseen leads, check deadlines, build a prioritized action plan, remove duplicate source URLs, and download a JSON backup.
+- GitHub Actions shortcuts for manually starting discovery, validation, and Pages deployment; GitHub asks for a final confirmation on its workflow page.
+- Scheduled read-only discovery runs daily, and local browser actions run immediately when their buttons are pressed.
 - Manual routine run logging; no entry, claim, account, or purchase automation.
 - Wins ledger for value actually received.
 - Research ideas backlog.
@@ -22,7 +25,7 @@ This repository includes a GitHub Actions workflow at `.github/workflows/pages.y
 - Browser localStorage persistence.
 
 ## Important limitations
-This is a static, local-first tracker with a separate scheduled GitHub Actions discovery job. The job reads the public Grants.gov search API and the Infinite Sweeps RSS feed, then publishes a JSON index. It does **not** submit sweepstakes entries, file claims, contact organizations, create accounts, purchase items, or submit personal information. Sweepstakes feed listings are third-party leads, not sponsor verification. Federal grant listings may be restricted to organizations; eligibility is not inferred. “Approve to pursue” only changes an internal status. It is not permission to spend money or submit personal information.
+This is a static, local-first tracker with a separate scheduled GitHub Actions discovery job and browser-local one-click utilities. The job reads the public Grants.gov search API and the Infinite Sweeps RSS feed, then publishes a JSON index. It does **not** submit sweepstakes entries, file claims, contact organizations, create accounts, purchase items, or submit personal information. Sweepstakes feed listings are third-party leads, not sponsor verification. Federal grant listings may be restricted to organizations; eligibility is not inferred. “Approve to pursue” only changes an internal status. It is not permission to spend money or submit personal information.
 
 Data stays in the browser profile where it was entered. It is not synchronized across devices. Export backups regularly. Do not enter passwords, Social Security numbers, financial account details, or other sensitive information.
 
