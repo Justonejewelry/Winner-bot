@@ -3,6 +3,7 @@
 import hashlib, html, json, re, urllib.request
 from html.parser import HTMLParser
 from datetime import datetime, timezone
+from discovery_quality import annotate_quality
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -129,6 +130,15 @@ try:
 except Exception as exc:
     errors.append("Freeflys sample directory: " + str(exc)[:180])
 
+# Official resource finders are directories, not claims of current benefits.
+items.extend([
+    {'id':'resource-usa-benefits','title':'USA.gov Benefits Finder','category':'Official resource directory — benefits','url':'https://www.usa.gov/benefit-finder','source':'USA.gov','sourceUrl':'https://www.usa.gov/','summary':'Official federal benefits finder. Eligibility and funding vary by program.','status':'directory','closeDate':'','agency':'U.S. General Services Administration','discoveredAt':NOW,'verification':'Official government directory; each program requires eligibility review'},
+    {'id':'resource-careeronestop','title':'CareerOneStop Training Finder','category':'Official resource directory — workforce training','url':'https://www.careeronestop.org/LocalHelp/EmploymentAndTraining/find-WIOA-training-programs.aspx','source':'CareerOneStop / U.S. Department of Labor','sourceUrl':'https://www.careeronestop.org/','summary':'Search workforce training programs. Confirm local availability, tuition, fees, funding, and eligibility with the provider.','status':'directory','closeDate':'','agency':'U.S. Department of Labor','discoveredAt':NOW,'verification':'Official government directory; program eligibility varies'},
+    {'id':'resource-texas-unclaimed','title':'Texas Unclaimed Property Search','category':'Official resource directory — unclaimed property','url':'https://claimittexas.gov/','source':'Texas Comptroller of Public Accounts','sourceUrl':'https://comptroller.texas.gov/','summary':'Search the official Texas unclaimed property program. A result is not proof of ownership; identity and documentation are required.','status':'directory','closeDate':'','agency':'Texas Comptroller of Public Accounts','discoveredAt':NOW,'verification':'Official state portal; ownership must be proven'},
+    {'id':'resource-211-texas','title':'Texas 2-1-1 Assistance Directory','category':'Official resource directory — local assistance','url':'https://www.211texas.org/','source':'Texas Health and Human Services','sourceUrl':'https://www.hhs.texas.gov/','summary':'Find local health and human-services resources. Availability and eligibility vary by provider and location.','status':'directory','closeDate':'','agency':'Texas Health and Human Services','discoveredAt':NOW,'verification':'Official state-supported directory; provider eligibility varies'}
+])
+items = [annotate_quality(item) for item in items]
+
 # Deduplicate by canonical opportunity URL; preserve one result per listing.
 dedup = {}
 for item in items:
@@ -139,6 +149,13 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps({
     "generatedAt": NOW,
     "count": len(dedup),
+    "qualitySummary": {
+        "higherConfidence": sum(1 for x in dedup.values() if x.get("qualityScore", 0) >= 65),
+        "needsReview": sum(1 for x in dedup.values() if 40 <= x.get("qualityScore", 0) < 65),
+        "lowConfidence": sum(1 for x in dedup.values() if x.get("qualityScore", 0) < 40),
+        "expired": sum(1 for x in dedup.values() if x.get("dateState") == "expired"),
+        "anomalousDates": sum(1 for x in dedup.values() if x.get("dateState") == "anomalous")
+    },
     "sources": [
         {"name": "Grants.gov", "url": "https://www.grants.gov/", "type": "Official federal API"},
         {"name": "Infinite Sweeps", "url": "https://www.infinitesweeps.com/feeds/", "type": "Third-party sweepstakes RSS"},

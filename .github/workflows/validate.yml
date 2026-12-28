@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate discovery collector syntax
         run: python3 -m py_compile scripts/discover.py
+      - name: Run discovery quality regression tests
+        run: python3 -m unittest discover -s tests -v
       - name: Validate discovery JSON
         run: python3 -m json.tool data/discoveries.json > /dev/null
       - name: Validate browser JavaScript syntax
