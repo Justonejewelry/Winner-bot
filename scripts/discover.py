@@ -11,7 +11,13 @@ OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
 items, errors = [], []
 
-from datetime import datetime, timezone, date
+def request(url, data=None, content_type=None):
+    headers = {"User-Agent": "FreeValueIntelligenceEngine/1.0 (+read-only public opportunity index)"}
+    if content_type:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(url, data=data, headers=headers)
+    with urllib.request.urlopen(req, timeout=25) as response:
+        return response.read()
 
 # Official federal funding listings. Grant eligibility is never inferred from keywords.
 for keyword in ["veteran", "individual", "workforce training", "small business", "housing"]:
