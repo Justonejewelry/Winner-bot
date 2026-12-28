@@ -1,0 +1,92 @@
+/* Winner Bot service worker — offline app shell, never stale HTML forever.
+   HTML + discovery data: network-first (cache fallback offline).
+   Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
+const CACHE = 'winner-bot-v1';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './assets/icon-192.svg',
+  './assets/icon-512.svg',
+  './assets/icon-maskable-512.svg',
+  './assets/apple-touch-icon.svg',
+  './assets/hero-treasure-chest.svg',
+  './assets/hundred-dollar-frame.svg',
+  './assets/vault-door.svg',
+  './assets/treasure-map.svg',
+  './assets/prize-presentation.svg',
+  './assets/gold-bars.svg',
+  './assets/trophy.svg',
+  './assets/gemstones.svg',
+  './assets/crown.svg',
+  './assets/category-grants.svg',
+  './assets/category-sweepstakes.svg',
+  './assets/category-samples.svg',
+  './assets/category-testing.svg',
+  './assets/category-benefits.svg',
+  './assets/category-unclaimed.svg'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  const isData = url.pathname.endsWith('/data/discoveries.json');
+
+  if (isHtml || isData) {
+    // Network-first: fresh when online, cached shell/data when offline.
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(cache => cache.put(isHtml ? './index.html' : req, copy));
+          return res;
+        })
+        .catch(() => caches.match(isHtml ? './index.html' : req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  if (url.pathname.includes('/assets/')) {
+    // Cache-first for vault art and icons.
+    event.respondWith(
+      caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(cache => cache.put(req, copy));
+        return res;
+      }))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for the rest.
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(hit => {
+      const network = fetch(req).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(cache => cache.put(req, copy));
+        return res;
+      }).catch(() => hit);
+      return hit || network;
+    })
+  );
+});

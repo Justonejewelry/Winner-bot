@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#04070f">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04070f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Winner Bot"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/apple-touch-icon.svg"><link rel="icon" type="image/svg+xml" sizes="192x192" href="assets/icon-192.svg">
 <title>Winner Bot | Opportunity Dashboard</title>
 <style>
 :root{color-scheme:dark;--bg:#080f1b;--surface:#111d2d;--surface2:#17263a;--line:#26394f;--muted:#91a5bb;--text:#edf5fc;--accent:#65dfbd;--accent2:#a2f1d8;--warn:#f6c778;--shadow:0 18px 50px #0003}
@@ -125,19 +125,96 @@ footer{color:var(--muted);border-top:1px solid #8a6d2f66}
 .hero-art{width:210px;max-width:38vw;border:2px solid var(--gold);border-radius:14px;box-shadow:0 18px 44px #000c,0 0 26px #d4af3740}
 @media(max-width:760px){.vault-banner img{height:140px}.hero-art{display:none}.today-hero{background:linear-gradient(180deg,#081120d9,#081120f2),url('assets/hero-treasure-chest.svg') center/cover no-repeat}}
 .tab.tab-primary:not(.active){background:linear-gradient(180deg,#2a2110,#171106);color:var(--gold-hi);border-color:#a8842c}.help-toggle{background:linear-gradient(180deg,#123528,#0a2018)!important;color:#8ef0c8!important;border-color:var(--emerald)!important}.today-date{padding:12px 16px;border-radius:12px}
+
+/* Vault onboarding questionnaire */
+#vaultProfileCard{margin:0 0 16px;border:1px solid var(--gold);border-radius:18px;background:linear-gradient(150deg,#1d1607,#0b1626 55%);box-shadow:0 14px 36px #000a,0 0 24px #d4af3726;padding:20px 22px}
+#vaultProfileCard h3{margin:0 0 6px;font-family:Georgia,serif;color:var(--gold-hi);font-size:20px}
+.vault-card-inner{display:flex;gap:18px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.vault-card-inner>div:first-child{max-width:780px}
+#onboardingDialog{width:min(640px,94vw);max-height:92vh;overflow:auto;border:1px solid var(--gold);border-radius:20px;background:linear-gradient(165deg,#101d31,#070f1d 70%);color:var(--text);padding:24px;box-shadow:0 30px 80px #000d,0 0 40px #d4af3733}
+#onboardingDialog::backdrop{background:#02040add;backdrop-filter:blur(4px)}
+.vault-progress{height:10px;border:1px solid #a8842c;border-radius:99px;background:#0a1424;overflow:hidden;margin:6px 0 12px}
+.vault-progress span{display:block;height:100%;background:linear-gradient(90deg,#8a6d2f,#d4af37 55%,#fff0b3);box-shadow:0 0 14px #d4af3788;transition:width .25s}
+.vault-step-meta{color:var(--gold-hi);text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:750;margin:0}
+.vault-q{font-family:Georgia,serif;color:var(--gold-hi);font-size:24px;margin:6px 0}
+.vault-field{border:0;padding:0;margin:16px 0}
+.vault-field legend,.vault-field>span{display:block;font-weight:700;margin-bottom:9px;color:var(--text)}
+.vault-options{display:flex;flex-wrap:wrap;gap:8px}
+.vault-option{display:inline-flex;align-items:center;gap:8px;border:1px solid #8a6d2f88;border-radius:99px;padding:9px 14px;background:#0b1626;cursor:pointer}
+.vault-option input{width:auto;accent-color:#d4af37}
+.vault-option.selected{border-color:var(--gold);background:linear-gradient(160deg,#2a2110,#171106);color:var(--gold-hi);box-shadow:0 0 14px #d4af3740}
+.vault-nav{justify-content:flex-end;margin-top:18px}
+.vault-summary{border:1px solid #8a6d2f66;border-radius:14px;overflow:hidden;margin:14px 0}
+.vault-summary-row{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;background:#0a1626}
+.vault-summary-row:nth-child(even){background:#0d1b2f}
+.vault-summary-row b{color:var(--gold-hi);text-align:right}
+.vault-match{color:#ffe9a8!important;border-color:var(--gold)!important}
+.profile-toggle{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+.profile-toggle input{width:auto;accent-color:#d4af37}
+@media(max-width:560px){.vault-card-inner{flex-direction:column}.vault-summary-row{flex-direction:column;gap:2px}.vault-summary-row b{text-align:left}}
+
+/* ===== App shell: PWA, bottom nav, motion, native details ===== */
+:root{--gold:#d4af37;--gold-hi:#ffe9a8;--safe-bottom:env(safe-area-inset-bottom,0px);--safe-top:env(safe-area-inset-top,0px)}
+body{font-size:15.5px}
+h2{letter-spacing:-.02em}h3{letter-spacing:-.01em}
+.top{position:sticky;top:0;z-index:40;padding-top:calc(14px + var(--safe-top));padding-bottom:14px}
+.brandmark{overflow:hidden;padding:0}
+.brandmark img{width:100%;height:100%;object-fit:cover;display:block}
+button:active{transform:scale(.97)}
+.card:active{transform:scale(.995)}
+.tab{position:relative}
+.tab-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(180deg,#ffe9a8,#d4af37);color:#2a1f04;font-size:11px;font-weight:800;vertical-align:2px;margin-left:5px}
+.bottom-nav{display:none}
+.more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.more-grid button{padding:16px 12px;text-align:left;position:relative}
+.more-grid button strong{display:block;color:var(--gold-hi)}
+.more-grid button small{color:var(--muted)}
+@keyframes viewInRight{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes viewInLeft{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.view-enter-right{animation:viewInRight .28s ease both}
+.view-enter-left{animation:viewInLeft .28s ease both}
+#toastHost{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(520px,92vw);pointer-events:none}
+.toast{background:linear-gradient(160deg,#241b06,#0d1729);border:1px solid var(--gold);color:var(--text);border-radius:14px;padding:13px 18px;box-shadow:0 18px 44px #000c,0 0 22px #d4af3733;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s;text-align:center;font-weight:650}
+.toast.show{opacity:1;transform:none}
+.search-wrap{position:relative;flex:1;display:flex}
+.search-wrap input{flex:1;padding-right:42px}
+.search-clear{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--gold-hi);padding:6px 9px}
+.search-clear:active{transform:translateY(-50%) scale(.92)}
+.skeleton-card{min-height:150px;border:1px solid #8a6d2f55;border-radius:18px;background:linear-gradient(100deg,#0d1a2c 40%,#1a2c47 50%,#0d1a2c 60%);background-size:220% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+.empty{background:radial-gradient(ellipse at 50% 0,#d4af3714,transparent 60%),linear-gradient(155deg,#13223c,#0a1424);border:1px dashed #a8842c88;border-radius:18px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+@media(max-width:760px){
+ .tabs{display:none}
+ body{padding-bottom:calc(78px + var(--safe-bottom))}
+ .top{padding-left:14px;padding-right:14px}
+ .top .actions .tag{display:none}
+ .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#070f1df2;backdrop-filter:blur(18px);border-top:1px solid #a8842c88;padding:8px 6px calc(8px + var(--safe-bottom))}
+ .bottom-nav button{flex:1;border:0;background:transparent;color:#a9bbce;padding:7px 2px;font-size:11px;font-weight:700;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
+ .bottom-nav button .bn-icon{font-size:19px;line-height:1}
+ .bottom-nav button.active{color:var(--gold-hi);background:linear-gradient(180deg,#2a2110,#171106);box-shadow:inset 0 0 0 1px #a8842c}
+ .bottom-nav .tab-badge{position:absolute;top:2px;right:calc(50% - 24px);margin:0}
+ .dialog,#onboardingDialog{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;width:100%;max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0;padding-bottom:calc(20px + var(--safe-bottom));animation:sheetUp .3s ease both}
+ @keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+ #toastHost{bottom:calc(96px + var(--safe-bottom))}
+ main{padding-bottom:26px}
+ body:not([data-view="today"]) .hero,body:not([data-view="today"]) .metrics{display:none}
+}
+@media(prefers-reduced-motion:reduce){.view-enter-right,.view-enter-left,.skeleton-card{animation:none!important}}
 </style></head>
 <body>
-<header class="top"><div class="brand"><div class="brandmark" aria-hidden="true">W</div><div><p class="eyebrow">PERSONAL OPPORTUNITY INTELLIGENCE</p><h1>WINNER <span>BOT</span></h1></div></div><div class="actions"><span class="tag">$0 SPENDING AUTHORIZATION</span><span class="tag">LOCAL-ONLY MODE</span><button id="export">Export backup</button><button id="import">Import backup</button><button id="helpToggle" class="help-toggle" type="button" aria-pressed="true">Helpers: On</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
+<header class="top"><div class="brand"><div class="brandmark" aria-hidden="true"><img src="assets/icon-192.svg" alt=""></div><div><p class="eyebrow">PERSONAL OPPORTUNITY INTELLIGENCE</p><h1>WINNER <span>BOT</span></h1></div></div><div class="actions"><span class="tag">$0 SPENDING AUTHORIZATION</span><span class="tag">LOCAL-ONLY MODE</span><button id="vaultProfileBtn" type="button" data-vault-edit>✦ Vault profile</button><button id="export">Export backup</button><button id="import">Import backup</button><button id="helpToggle" class="help-toggle" type="button" aria-pressed="true">Helpers: On</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
 <main>
 <section class="panel hero"><div><p class="eyebrow">FIND · VERIFY · TRACK</p><h2>Value without losing control.</h2><p class="muted">Track legitimate refunds, free resources, no-fee income opportunities and savings. This app does not automatically enter, claim, purchase, subscribe or contact anyone.</p></div><img class="hero-art" src="assets/hundred-dollar-frame.svg" alt="Ornate gold frame with jewel inlays presenting a cropped hundred-dollar bill" loading="lazy"><div><strong id="pending">0</strong><div class="muted">awaiting approval</div></div></section>
 <section class="metrics"><article class="metric"><span>Confirmed cash</span><strong id="cash">$0</strong><small>Recorded as received</small></article><article class="metric"><span>Confirmed value</span><strong id="realized">$0</strong><small>Cash + merchandise</small></article><article class="metric"><span>Potential value</span><strong id="potential">$0</strong><small>Estimates, not earnings</small></article><article class="metric"><span>Recorded spend</span><strong id="spent">$0</strong><small>Target authorization: $0</small></article></section>
-<nav class="tabs"><button class="tab tab-primary active" data-tab="today">Today</button><button class="tab" data-tab="board">Opportunities</button><button class="tab" data-tab="discoveries">Live discoveries <span id="discoveryCount" class="tag">0</span></button><button class="tab" data-tab="sweepstakes">Sweepstakes <span id="sweepCount" class="tag">0</span></button><button class="tab" data-tab="samples">Free samples <span id="sampleCount" class="tag">0</span></button><button class="tab" data-tab="queue">Approval queue</button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button><button class="tab" data-tab="about">About</button></nav>
+<nav class="tabs"><button class="tab tab-primary active" data-tab="today">Today</button><button class="tab" data-tab="board">Opportunities</button><button class="tab" data-tab="discoveries">Live discoveries <span id="discoveryCount" class="tag">0</span></button><button class="tab" data-tab="sweepstakes">Sweepstakes <span id="sweepCount" class="tag">0</span></button><button class="tab" data-tab="samples">Free samples <span id="sampleCount" class="tag">0</span></button><button class="tab" data-tab="queue">Approval queue <span id="queueBadge" class="tab-badge" hidden>0</span></button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button><button class="tab" data-tab="about">About</button><button class="tab" data-tab="settings">⚙ Settings</button></nav>
 <section id="today">
   <div class="today-hero">
     <div><div class="today-kicker">Your opportunity cockpit</div><h2>Make today count.</h2><p class="muted">A clear view of what needs attention, what is coming up, and the value you have actually earned. Every action stays under your control.</p></div>
     <div class="today-date"><strong id="todayDate">Today</strong><span id="todayWeekday">Your daily overview</span></div>
   </div>
   <div id="firstRunBanner" class="first-run" hidden></div>
+  <section id="vaultProfileCard" hidden aria-label="Your vault profile"></section>
   <p id="todayScanMeta" class="scan-meta" aria-live="polite">Last scan: loading…</p>
   <div class="today-grid">
     <article class="today-stat"><span>Needs approval</span><strong id="todayPending">0</strong><small>Waiting for your review</small></article>
@@ -161,8 +238,8 @@ footer{color:var(--muted);border-top:1px solid #8a6d2f66}
 <section id="discoveries" class="hidden"><figure class="vault-banner"><img src="assets/treasure-map.svg" alt="Luxurious treasure map with gold routes and jewel markers" loading="lazy"><figcaption>Charting New Discoveries</figcaption></figure>
 <div class="sectionhead"><div><h2>Live discoveries</h2><p class="muted" id="discoveryMeta">Waiting for the first scheduled scan.</p></div><button id="discoveryReload">Reload index</button></div>
 <div class="notice">Discovery is read-only. Listings are leads, not endorsements. Confirm official rules, eligibility, deadlines, no-purchase entry, hidden costs, and privacy terms before taking action. Federal grant listings may be restricted to organizations.</div>
-<div class="toolbar"><input id="discoverySearch" placeholder="Search titles, agencies, descriptions…"><select id="discoveryType" aria-label="Filter discovery type"><option value="all">All listings</option><option value="grant">Federal grants</option><option value="sweep">Sweepstakes</option><option value="sample">Samples / product testing</option><option value="resource">Resource directories</option></select><select id="discoveryVerification" aria-label="Filter verification"><option value="all">All verification states</option><option value="verified">Verified sources</option><option value="unverified">Needs verification</option></select><select id="discoveryDeadline" aria-label="Filter deadline"><option value="all">Any deadline</option><option value="soon">Closing in 7 days</option><option value="open">Open or no deadline</option></select><select id="discoveryEligibility" aria-label="Filter applicant eligibility"><option value="all">All applicant types</option><option value="individual-review">Individual-oriented</option><option value="business">Small business</option><option value="organization">Organization-only</option><option value="unknown">Unknown eligibility</option></select></div>
-<div id="discoveryErrors" class="muted"></div><div id="discoveryList" class="grid"><div class="empty panel">No discovery index loaded yet.</div></div>
+<div class="toolbar"><input id="discoverySearch" placeholder="Search titles, agencies, descriptions…"><select id="discoveryType" aria-label="Filter discovery type"><option value="all">All listings</option><option value="grant">Federal grants</option><option value="sweep">Sweepstakes</option><option value="sample">Samples / product testing</option><option value="resource">Resource directories</option></select><select id="discoveryVerification" aria-label="Filter verification"><option value="all">All verification states</option><option value="verified">Verified sources</option><option value="unverified">Needs verification</option></select><select id="discoveryDeadline" aria-label="Filter deadline"><option value="all">Any deadline</option><option value="soon">Closing in 7 days</option><option value="open">Open or no deadline</option></select><select id="discoveryEligibility" aria-label="Filter applicant eligibility"><option value="all">All applicant types</option><option value="individual-review">Individual-oriented</option><option value="business">Small business</option><option value="organization">Organization-only</option><option value="unknown">Unknown eligibility</option></select><label class="profile-toggle"><input type="checkbox" id="showProfileMismatch"> Show profile-mismatched</label></div><p id="profileDiscoveryMeta" class="muted" aria-live="polite"></p>
+<div id="discoveryErrors" class="muted"></div><div id="discoveryList" class="grid" aria-busy="true"><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div></div>
 </section>
 <section id="sweepstakes" class="hidden"><figure class="vault-banner"><img src="assets/category-sweepstakes.svg" alt="Golden sweepstakes drum with ruby inlays" loading="lazy"><figcaption>The Sweepstakes Vault</figcaption></figure>
 <div class="sectionhead"><div><h2>Sweepstakes finder</h2><p class="muted" id="sweepMeta">Loading sweepstakes feeds…</p></div><button type="button" id="sweepReload">Refresh listings</button></div>
@@ -182,25 +259,52 @@ footer{color:var(--muted);border-top:1px solid #8a6d2f66}
 <figure><img src="assets/category-testing.svg" alt="Gold magnifying glass with diamond inlays over products on a gold tray" loading="lazy"><figcaption>Product Testing</figcaption></figure>
 <figure><img src="assets/category-benefits.svg" alt="Gold shield medallion with emerald inlay and laurel wreath" loading="lazy"><figcaption>Benefits</figcaption></figure>
 <figure><img src="assets/category-unclaimed.svg" alt="Ornate gold key beside a locked jewel-inlaid strongbox" loading="lazy"><figcaption>Unclaimed Money</figcaption></figure>
-</div><p class="muted">Winner Bot is a personal organization tool, not financial, legal, tax or benefits advice. Use official agencies and providers for final eligibility and claim decisions.</p><p><a href="https://github.com/Justonejewelry/Winner-bot" target="_blank" rel="noopener noreferrer">View source code and project documentation ↗</a></p></section>
+</div><article class="card"><h3>Your vault profile</h3><p class="muted">The 10-question onboarding questionnaire personalizes ranking across discoveries, opportunities, sweepstakes, samples, and Today. Answers are stored only in this browser and included in backup exports.</p><div class="actions"><button type="button" class="primary" data-vault-edit>Edit vault profile answers</button></div></article><p class="muted">Winner Bot is a personal organization tool, not financial, legal, tax or benefits advice. Use official agencies and providers for final eligibility and claim decisions.</p><p><a href="https://github.com/Justonejewelry/Winner-bot" target="_blank" rel="noopener noreferrer">View source code and project documentation ↗</a></p></section>
+<section id="settings" class="hidden"><div class="sectionhead"><h2>⚙ Settings</h2><span class="tag">Local-only · $0 default</span></div>
+<p class="muted" id="settingsCounts">Loading…</p>
+<div class="settings-grid">
+<article class="card"><h3>✦ Vault profile</h3><p class="muted">Your 10-question onboarding answers personalize ranking everywhere. Stored only in this browser, included in backups.</p><div class="actions"><button type="button" class="primary" data-vault-edit>Edit questionnaire answers</button><button type="button" data-vault-clear>Clear profile</button></div></article>
+<article class="card" id="installCard"><h3>✦ Install Winner Bot</h3><p class="muted">Checking install options…</p></article>
+<article class="card"><h3>💾 Your data</h3><p class="muted">Everything lives in this browser (localStorage). Export a backup regularly; importing replaces local data after a preview, and a safety backup downloads first.</p><div class="actions"><button type="button" data-settings-export>Export backup</button><button type="button" data-settings-import>Import backup</button></div></article>
+<article class="card"><h3>🏰 About this app</h3><p class="muted">Winner Bot is a personal organization tool, not financial, legal, tax, or benefits advice. It never auto-enters, claims, purchases, subscribes, or contacts anyone. The app shell works offline; discoveries refresh online.</p><div class="actions"><button type="button" data-more-tab="about">About Winner Bot</button></div></article>
+</div></section>
 <footer>Data stays in this browser unless you export it. Clearing browser storage deletes local records. Back up regularly. Public discovery runs daily through GitHub Actions; buttons provide on-demand refresh, import, deadline review, prioritization, deduplication, backup, validation and deployment shortcuts. The sample-form helper only fills approved fields after confirmation; submissions, entries, claims, purchases and sensitive personal-data disclosures always require your separate human action.</footer>
 </main>
+<nav class="bottom-nav" aria-label="Main">
+<button type="button" data-bottom-tab="today" class="active"><span class="bn-icon">✦</span>Today</button>
+<button type="button" data-bottom-tab="discoveries"><span class="bn-icon">🗺</span>Discoveries<span id="bottomDiscoveryBadge" class="tab-badge" hidden>0</span></button>
+<button type="button" data-bottom-tab="sweepstakes"><span class="bn-icon">🎟</span>Sweeps</button>
+<button type="button" data-bottom-tab="wins"><span class="bn-icon">🏆</span>Wins</button>
+<button type="button" data-bottom-tab="more"><span class="bn-icon">☰</span>More<span id="bottomMoreBadge" class="tab-badge" hidden>0</span></button>
+</nav>
+<dialog class="dialog" id="moreSheet" aria-label="More sections"><div class="dialoghead"><h2>✦ The rest of the vault</h2><button type="button" data-close>✕</button></div>
+<div class="more-grid">
+<button type="button" data-more-tab="board"><strong>Opportunities</strong><small>Your board</small></button>
+<button type="button" data-more-tab="samples"><strong>Free samples</strong><small>Samples &amp; testing</small></button>
+<button type="button" data-more-tab="queue"><strong>Approval queue</strong><small>Waiting for you</small><span id="bottomQueueBadge" class="tab-badge" hidden>0</span></button>
+<button type="button" data-more-tab="routines"><strong>Routines</strong><small>Automation center</small></button>
+<button type="button" data-more-tab="ideas"><strong>Ideas</strong><small>Research backlog</small></button>
+<button type="button" data-more-tab="about"><strong>About</strong><small>How it works</small></button>
+<button type="button" data-more-tab="settings"><strong>⚙ Settings</strong><small>Profile, install, data</small></button>
+</div></dialog>
+
 <dialog class="dialog" id="oppDialog"><form id="oppForm"><div class="dialoghead"><h2 id="oppHeading">Add opportunity</h2><button type="button" data-close>✕</button></div><input id="oppId" type="hidden"><div class="formgrid"><label class="wide">Opportunity title<input id="oppTitle" required maxlength="120"></label><label>Category<select id="oppCategory"><option>Recovery</option><option>Free goods</option><option>Free experiences</option><option>Income</option><option>Expense reduction</option><option>Veteran resources</option><option>Sweepstakes</option><option>Other</option></select></label><label>Status<select id="oppStatus"><option value="candidate">Candidate</option><option value="pending">Needs approval</option><option value="approved">Approved to pursue</option><option value="passed">Passed</option></select></label><label class="wide">Official source URL<input id="oppUrl" type="url" placeholder="https://…"></label><label>Entry frequency<select id="oppEntryFrequency"><option value="none">Not confirmed / not recurring</option><option value="daily">Daily (official rules confirmed)</option></select></label><label>Maximum entries per day<input id="oppDailyLimit" type="number" min="1" max="100" value="1"></label><label class="wide">Official rules URL<input id="oppRulesUrl" type="url" placeholder="Link directly to official rules"></label><label>Estimated cash ($)<input id="oppCash" type="number" min="0" step=".01" value="0"></label><label>Estimated merchandise ($)<input id="oppMerch" type="number" min="0" step=".01" value="0"></label><label>Success probability (%)<input id="oppProb" type="number" min="0" max="100" value="25"></label><label>Time required (minutes)<input id="oppTime" type="number" min="0" value="15"></label><label>Distance (miles)<input id="oppDistance" type="number" min="0" value="0"></label><label>Deadline<input id="oppDeadline" type="date"></label><label>Out-of-pocket cost ($)<input id="oppCost" type="number" min="0" step=".01" value="0"></label><label class="wide">Verification / eligibility notes<textarea id="oppNotes" rows="3"></textarea></label></div><div class="notice">Approval in this tracker is not permission for spending, account creation, personal-data submission, claims, or agreements. Those require separate, specific authorization.</div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save opportunity</button></div></form></dialog>
 <dialog class="dialog" id="detailDialog"><div class="dialoghead"><h2 id="detailTitle">Opportunity details</h2><button type="button" data-close>✕</button></div><div id="detailBody"></div><div class="actions"><button type="button" data-close>Close</button><button type="button" class="primary" id="detailEdit">Edit opportunity</button></div></dialog>
 <dialog class="dialog" id="winDialog"><form id="winForm"><div class="dialoghead"><h2>Record a realized win</h2><button type="button" data-close>✕</button></div><div class="formgrid"><label class="wide">Description<input id="winTitle" required></label><label>Cash received ($)<input id="winCash" type="number" min="0" step=".01" value="0"></label><label>Merchandise value ($)<input id="winMerch" type="number" min="0" step=".01" value="0"></label><label>Out-of-pocket cost ($)<input id="winSpent" type="number" min="0" step=".01" value="0"></label><label>Date received<input id="winDate" type="date"></label><label class="wide">Evidence / notes<textarea id="winNotes" rows="2"></textarea></label></div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Record received value</button></div></form></dialog>
 <dialog class="dialog" id="sampleDialog"><form id="sampleForm"><div class="dialoghead"><h2>Add / edit sample offer</h2><button type="button" data-close>✕</button></div><input id="sampleId" type="hidden"><div class="formgrid"><label class="wide">Offer / product title<input id="sampleTitle" required maxlength="140"></label><label>Brand / category<input id="sampleCategory" placeholder="Beauty, food, household…"></label><label>Status<select id="sampleState"><option>New</option><option>Reviewed</option><option>Requested</option><option>Approved</option><option>Shipped</option><option>Received</option><option>Closed</option><option>Not eligible</option></select></label><label class="wide">Official offer URL<input id="sampleUrl" type="url" required placeholder="https://brand.example/offer"></label><label>Shipping / fees<select id="sampleCost"><option value="unknown">Unknown — verify</option><option value="free">Confirmed free</option><option value="fee">Fee required — avoid</option></select></label><label>Offer deadline<input id="sampleDeadline" type="date"></label><label class="wide">Eligibility / verification notes<textarea id="sampleNotes" rows="3" placeholder="Age/state limits, one per household, expiry, privacy terms…"></textarea></label></div><div class="notice">Only mark “Confirmed free” after checking the official offer. Do not enter payment details or accept a paid trial.</div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save sample offer</button></div></form></dialog><dialog class="dialog" id="ideaDialog"><form id="ideaForm"><div class="dialoghead"><h2>Add research idea</h2><button type="button" data-close>✕</button></div><label>Idea<input id="ideaTitle" required></label><label>Category<input id="ideaCategory" placeholder="Recovery, income, free goods…"></label><label>Notes<textarea id="ideaNotes" rows="3"></textarea></label><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save idea</button></div></form></dialog>
+<dialog id="onboardingDialog" aria-label="Vault profile questionnaire"><div class="dialoghead"><h2>✦ Personalize your vault</h2><button type="button" data-vault-close aria-label="Close questionnaire">✕</button></div><div id="onboardingBody"></div></dialog>
 <dialog class="dialog help-dialog" id="helpDialog"><h2 id="helpTitle">Help</h2><p id="helpBody"></p><div class="actions"><button type="button" data-close>Close</button></div></dialog>
 <script>
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(n)||0),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',email:'',interests:''},ideas:[{title:'Texas unclaimed property',category:'Recovery',notes:'Use the official Texas Comptroller portal; verify identity and evidence before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
+const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',email:'',interests:''},vaultProfile:null,ideas:[{title:'Texas unclaimed property',category:'Recovery',notes:'Use the official Texas Comptroller portal; verify identity and evidence before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
 let db;try{db=JSON.parse(localStorage.getItem('fve-v1'))||structuredClone(seed)}catch{db=structuredClone(seed)}
-db.sampleRequests ||= [];db.sampleProfile ||= {name:'',email:'',interests:''};db.opportunities ||= [];db.opportunities.forEach(o=>{o.entryFrequency ||= 'none';o.dailyLimit ||= 1;o.entryHistory ||= [];o.rulesUrl ||= '';});
+db.sampleRequests ||= [];db.sampleProfile ||= {name:'',email:'',interests:''};db.vaultProfile=db.vaultProfile&&typeof db.vaultProfile==='object'?db.vaultProfile:null;db.opportunities ||= [];db.opportunities.forEach(o=>{o.entryFrequency ||= 'none';o.dailyLimit ||= 1;o.entryHistory ||= [];o.rulesUrl ||= '';});
 let discoveryData={generatedAt:null,items:[],errors:[]};
 let discoveriesImportedThisSession=false,discoveryLoadState='idle',discoveryLoadError='';
 function save(){try{localStorage.setItem('fve-v1',JSON.stringify(db));render();return true}catch(error){alert('Could not save changes in this browser. Export a backup and free up browser storage before continuing.');console.error(error);return false}}
 function localDateStr(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 function safeExternalUrl(value){try{const u=new URL(String(value||''));return ['https:','http:'].includes(u.protocol)?esc(u.href):''}catch{return ''}}
-function score(o){let ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;let s=Math.min(70,Math.log10(1+ev)/Math.log10(1001)*70);s+=Math.max(0,15-(+o.time||0)/10);s+=Math.max(0,8-(+o.distance||0));s-=Math.min(20,(+o.cost||0)*2);return Math.max(0,Math.min(100,Math.round(s)))}
+function score(o){let ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;let s=Math.min(70,Math.log10(1+ev)/Math.log10(1001)*70);s+=Math.max(0,15-(+o.time||0)/10);s+=Math.max(0,8-(+o.distance||0));s-=Math.min(20,(+o.cost||0)*2);s+=profileMatch(o).delta*.6;return Math.max(0,Math.min(100,Math.round(s)))}
 function renderDailyEntries(){const today=localDateStr();const eligible=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.freeEntryVerified&&o.entryFrequency==='daily'&&o.deadline>=today);const due=eligible.filter(o=>(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));$('dailyEntryList').innerHTML=due.length?due.map(o=>'<div class="routine"><div><b>'+esc(o.title)+'</b><div class="muted">'+(o.entryHistory||[]).filter(x=>x.date===today).length+' / '+(+o.dailyLimit||1)+' entries logged today · daily limit</div></div><div class="actions"><a href="'+safeExternalUrl(o.url)+'" target="_blank" rel="noopener noreferrer">Open entry ↗</a><button data-log-daily="'+o.id+'">Log entry completed</button></div></div>').join(''):'<p class="muted">No daily entries due. Add a sweepstakes, verify its official rules, approve it, and set its frequency to Daily.</p>';$('dailyEntryQueue').querySelector('h3').textContent="Today's eligible sweepstakes entries ("+due.length+" due)"}
 
 function parseDiscoveryDate(value){const raw=String(value||'').trim();if(!raw)return '';const iso=raw.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;const m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):''}
@@ -217,6 +321,7 @@ function discoveryRank(item){
  const verification=String(item.verification||'').toLowerCase();
  if(verification.includes('verified')&&!verification.includes('unverified')&&!verification.includes('not verified'))rank+=20;
  if(close){const days=Math.ceil((new Date(close+'T12:00:00')-new Date(today+'T12:00:00'))/86400000);if(days<=7)rank+=15;else if(days<=30)rank+=10}
+ rank+=profileMatch(item).delta;
  return rank;
 }
 function unseenDiscoveries(){const known=[...db.opportunities];return (discoveryData.items||[]).filter(item=>item.url&&discoveryRank(item)>-1000&&!isDuplicateOpportunity(item,known))}
@@ -236,13 +341,13 @@ function buildTodayActions(){
  const today=localDateStr(),soon=localDateStr(new Date(Date.now()+7*86400000));
  const active=db.opportunities.filter(o=>['candidate','pending','approved'].includes(o.status));
  const actions=[],used=new Set();
- const addOpp=(o,priority,reason)=>{if(used.has('opp:'+o.id))return;used.add('opp:'+o.id);actions.push({kind:'opp',id:o.id,title:o.title,meta:o.category||'Opportunity',priority,reason,deadline:o.deadline||'9999',ev:((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,score:score(o)})};
+ const addOpp=(o,priority,reason)=>{if(used.has('opp:'+o.id))return;used.add('opp:'+o.id);actions.push({kind:'opp',id:o.id,title:o.title,meta:o.category||'Opportunity',priority,reason,deadline:o.deadline||'9999',ev:((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,score:score(o),match:profileMatch(o).delta})};
  active.filter(o=>o.status==='pending').forEach(o=>addOpp(o,0,'Needs your approval'));
  active.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&((o.freeEntryVerified&&o.entryFrequency==='daily'&&(!o.deadline||o.deadline>=today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1))||o.deadline===today)).forEach(o=>addOpp(o,1,'Sweepstakes entry due today'));
  (db.sampleRequests||[]).filter(x=>['New','Reviewed'].includes(x.status)).sort((a,b)=>(a.status===b.status?0:a.status==='New'?-1:1)).forEach(x=>{if(used.has('sample:'+x.id))return;used.add('sample:'+x.id);actions.push({kind:'sample',id:x.id,title:x.title,meta:x.category||'Free sample',priority:2,reason:x.status==='New'?'New sample offer to review':'Sample offer to review',deadline:x.deadline||'9999',ev:0,score:0})});
  active.filter(o=>o.deadline&&o.deadline>=today&&o.deadline<=soon).forEach(o=>addOpp(o,3,'Deadline '+o.deadline));
  active.filter(o=>o.status==='candidate').sort((a,b)=>(((+b.cash||0)+(+b.merch||0))*(+b.prob||0))-(((+a.cash||0)+(+a.merch||0))*(+a.prob||0))||score(b)-score(a)||(b.created||0)-(a.created||0)).forEach(o=>{const ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;addOpp(o,4,ev>0?'High expected-value candidate — review':'Review candidate — verify eligibility and rules')});
- return actions.sort((a,b)=>a.priority-b.priority||a.deadline.localeCompare(b.deadline)||b.ev-a.ev||b.score-a.score).slice(0,7);
+ return actions.sort((a,b)=>a.priority-b.priority||(b.match||0)-(a.match||0)||a.deadline.localeCompare(b.deadline)||b.ev-a.ev||b.score-a.score).slice(0,7);
 }
 function renderFirstRunBanner(){
  const banner=$('firstRunBanner');if(!banner)return;
@@ -276,13 +381,13 @@ function renderToday(){
  $('todayDeadlines').textContent=String(deadlines.length);
  $('todayDiscoveries').textContent=String((discoveryData.items||[]).length);
  $('todayCash').textContent=money(cash);
- renderFirstRunBanner();updateScanMeta();
+ renderFirstRunBanner();updateScanMeta();renderVaultProfileCard();
  const list=buildTodayActions();
  $('todayActionList').innerHTML=list.length?list.map(a=>'<button type="button" class="today-item" '+(a.kind==='sample'?'data-today-sample':'data-today-opp')+'="'+esc(a.id)+'"><span class="today-reason">'+esc(a.reason)+'</span><strong>'+esc(a.title)+'</strong><small>'+esc(a.meta)+'</small></button>').join(''):'<div class="today-empty">You’re caught up — no next actions right now.<div class="actions"><button type="button" class="primary" data-today-cta="discoveries">Browse discoveries</button></div></div>';
 }
 function render(){renderDailyEntries();renderSamples();renderToday();let wins=db.wins||[],cash=wins.reduce((a,w)=>a+(+w.cash||0),0),real=wins.reduce((a,w)=>a+(+w.cash||0)+(+w.merch||0),0),pot=db.opportunities.reduce((a,o)=>a+((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,0);$('cash').textContent=money(cash);$('realized').textContent=money(real);$('potential').textContent=money(pot);$('spent').textContent=money(wins.reduce((a,w)=>a+(+w.spent||0),0));$('pending').textContent=db.opportunities.filter(o=>o.status==='pending').length;
 let list=[...db.opportunities],q=$('search').value.toLowerCase(),cat=$('filterCategory').value,status=$('filterStatus').value,quick=$('boardQuickFilter').value,today=localDateStr(),week=localDateStr(new Date(Date.now()+7*86400000));list=list.filter(o=>(o.title+' '+o.category+' '+o.notes).toLowerCase().includes(q)&&(cat==='all'||o.category===cat)&&(status==='all'||o.status===status)&&(quick==='all'||(quick==='closing'&&o.deadline&&o.deadline>=today&&o.deadline<=week&&!['passed'].includes(o.status))||(quick==='high'&&score(o)>=70)||(quick==='approved'&&o.status==='approved')));$('boardResultMeta').textContent='Showing '+list.length+' of '+db.opportunities.length+' opportunities. Scores are prioritization estimates, not odds of success.';let sort=$('sort').value;list.sort((a,b)=>sort==='value'?(((+b.cash||0)+(+b.merch||0))*(+b.prob||0)-((+a.cash||0)+(+a.merch||0))*(+a.prob||0)):sort==='deadline'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):sort==='new'?b.created-a.created:score(b)-score(a));
-$('opps').innerHTML=list.length?list.map(o=>`<article class="card"><div class="meta"><span class="tag">${esc(o.category)}</span><span class="tag">${esc(o.status)}</span><span class="tag" title="Prioritization score: expected value (up to 70), time effort (up to 15), distance (up to 8), minus estimated cost (up to 20). Not a probability of winning.">Score ${score(o)}/100 ⓘ</span>${o.deadline?'<span class="tag">'+(o.deadline<new Date().toISOString().slice(0,10)?'PAST DEADLINE':'Due '+esc(o.deadline))+'</span>':''}</div><h3>${esc(o.title)}</h3><p class="muted">${esc(o.notes||'No verification notes added.')}</p><p>Expected value: <b>${money(((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100)}</b> <small>· Estimate only</small></p>${safeExternalUrl(o.url)?`<a href="${safeExternalUrl(o.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>`:''}<div class="actions"><button data-view="${o.id}">Details</button><button data-edit="${o.id}">Edit</button>${o.category==='Sweepstakes'&&!o.freeEntryVerified?'<button data-verifyfree="'+o.id+'">Verify no-purchase rules</button>':''}${o.status==='candidate'&&(o.category!=='Sweepstakes'||o.freeEntryVerified)?'<button data-pend="'+o.id+'">Request approval</button>':''}${o.status==='pending'?'<button data-approve="'+o.id+'">Approve to pursue</button>':''}<button data-pass="${o.id}">Pass</button></div></article>`).join(''):'<div class="empty panel">No matching opportunities yet. Add one to start tracking.</div>';
+$('opps').innerHTML=list.length?list.map(o=>`<article class="card"><div class="meta"><span class="tag">${esc(o.category)}</span><span class="tag">${esc(o.status)}</span><span class="tag" title="Prioritization score: expected value (up to 70), time effort (up to 15), distance (up to 8), minus estimated cost (up to 20). Not a probability of winning.">Score ${score(o)}/100 ⓘ</span>${profileTag(o)}${o.deadline?'<span class="tag">'+(o.deadline<new Date().toISOString().slice(0,10)?'PAST DEADLINE':'Due '+esc(o.deadline))+'</span>':''}</div><h3>${esc(o.title)}</h3><p class="muted">${esc(o.notes||'No verification notes added.')}</p><p>Expected value: <b>${money(((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100)}</b> <small>· Estimate only</small></p>${safeExternalUrl(o.url)?`<a href="${safeExternalUrl(o.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>`:''}<div class="actions"><button data-view="${o.id}">Details</button><button data-edit="${o.id}">Edit</button>${o.category==='Sweepstakes'&&!o.freeEntryVerified?'<button data-verifyfree="'+o.id+'">Verify no-purchase rules</button>':''}${o.status==='candidate'&&(o.category!=='Sweepstakes'||o.freeEntryVerified)?'<button data-pend="'+o.id+'">Request approval</button>':''}${o.status==='pending'?'<button data-approve="'+o.id+'">Approve to pursue</button>':''}<button data-pass="${o.id}">Pass</button></div></article>`).join(''):'<div class="empty panel">No matching opportunities yet. Add one to start tracking.</div>';
 $('queueList').innerHTML=db.opportunities.filter(o=>o.status==='pending').sort((a,b)=>score(b)-score(a)).map(o=>`<article class="card"><div class="meta"><span class="tag">${esc(o.category||'Opportunity')}</span><span class="tag">Score ${score(o)}/100</span>${o.deadline?`<span class="tag ${o.deadline<=localDateStr(new Date(Date.now()+7*86400000))?'urgency':''}">Due ${esc(o.deadline)}</span>`:''}</div><h3>${esc(o.title)}</h3><div class="review-facts"><div><small>Estimated value</small><b>${money(((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100)}</b></div><div><small>Estimated effort</small><b>${Math.max(0,+o.time||0)} min</b></div><div><small>Estimated cost</small><b>${money(o.cost)}</b></div></div><p class="muted">${esc(o.notes||'No review notes added.')}</p>${o.category==='Sweepstakes'?`<p class="${o.freeEntryVerified?'verified-note':'needs-check'}">${o.freeEntryVerified?'No-purchase rules marked as user-verified. Recheck the official rules before entering.':'No-purchase rules still need your verification.'}</p>`:''}${safeExternalUrl(o.url)?`<p><a href="${safeExternalUrl(o.url)}" target="_blank" rel="noopener noreferrer">Review official source ↗</a></p>`:''}<div class="actions"><button data-edit="${o.id}">Edit details</button><button data-approve="${o.id}">Approve to pursue</button><button data-pass="${o.id}">Pass</button></div></article>`).join('')||'<div class="empty panel">Nothing awaiting review.</div>';
 $('routineList').innerHTML=db.routines.map((r,i)=>`<div class="routine"><div><h3>${esc(r.name)}</h3><small>${r.cadence} · ${r.runs} manual logs</small></div><div class="actions"><button data-toggle="${i}">${r.active?'Pause':'Resume'}</button><button data-run="${i}">Log run</button></div></div>`).join('');
 function renderWinsSummary(wins){
@@ -301,7 +406,7 @@ function renderSamples(){
   const category=String(x.category||'').toLowerCase(),matchesKind=kind==='all'||(kind==='testing'&&/testing|tester|product test/.test(category))||(kind==='sample'&&/sample/.test(category)&&!/testing|tester/.test(category))||(kind==='freebie'&&/freebie/.test(category));
   return (state==='all'||x.status===state)&&matchesKind&&[x.title,x.category,x.notes].join(' ').toLowerCase().includes(q);
  });
- visible.sort((a,b)=>sort==='title'?String(a.title).localeCompare(String(b.title)):sort==='deadline'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):((b.updated||0)-(a.updated||0)));
+ visible.sort((a,b)=>sort==='title'?String(a.title).localeCompare(String(b.title)):sort==='deadline'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):(profileMatch(b).delta-profileMatch(a).delta)||((b.updated||0)-(a.updated||0)));
  $('sampleCount').textContent=items.filter(x=>!['Received','Closed','Not eligible'].includes(x.status)).length;
  $('sampleTotal').textContent=items.length;$('sampleNew').textContent=items.filter(x=>x.status==='New').length;
  $('sampleRequested').textContent=items.filter(x=>['Requested','Approved','Shipped'].includes(x.status)).length;
@@ -345,7 +450,7 @@ $('winList').onclick=e=>{const b=e.target.closest('[data-delete-win]');if(!b)ret
 $('addIdea').onclick=()=>$('ideaDialog').showModal();$('ideaForm').onsubmit=e=>{e.preventDefault();db.ideas.push({title:$('ideaTitle').value,category:$('ideaCategory').value,notes:$('ideaNotes').value});$('ideaDialog').close();save()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('export').onclick=downloadBackup;
-$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const file=e.target.files?.[0];if(!file)return;const d=JSON.parse(await file.text());if(!d||typeof d!=='object'||!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error('Invalid backup structure');const preview='BACKUP PREVIEW\n\nOpportunities: '+d.opportunities.length+'\nRoutines: '+d.routines.length+'\nWins: '+d.wins.length+'\nIdeas: '+d.ideas.length+'\nSamples: '+(Array.isArray(d.sampleRequests)?d.sampleRequests.length:0)+'\n\nThis replaces the data currently in this browser. A safety backup will download first. Continue?';if(!confirm(preview))return;const clean={sampleRequests:Array.isArray(d.sampleRequests)?d.sampleRequests.filter(x=>x&&typeof x==='object'):[],sampleProfile:d.sampleProfile&&typeof d.sampleProfile==='object'?d.sampleProfile:{name:'',email:'',interests:''},opportunities:d.opportunities.filter(x=>x&&typeof x==='object'),routines:d.routines.filter(x=>x&&typeof x==='object'),wins:d.wins.filter(x=>x&&typeof x==='object'),ideas:d.ideas.filter(x=>x&&typeof x==='object')};saveBeforeReplace();const previous=db;db=clean;if(!save()){db=previous;throw Error('Could not save imported data')}alert('Backup imported successfully.')}catch(error){alert('Backup not imported: '+(error.message||'file is invalid.'))}finally{e.target.value=''}};
+$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const file=e.target.files?.[0];if(!file)return;const d=JSON.parse(await file.text());if(!d||typeof d!=='object'||!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error('Invalid backup structure');const preview='BACKUP PREVIEW\n\nOpportunities: '+d.opportunities.length+'\nRoutines: '+d.routines.length+'\nWins: '+d.wins.length+'\nIdeas: '+d.ideas.length+'\nSamples: '+(Array.isArray(d.sampleRequests)?d.sampleRequests.length:0)+'\nVault profile: '+(d.vaultProfile&&d.vaultProfile.answers&&Object.keys(d.vaultProfile.answers).length?'included':'none')+'\n\nThis replaces the data currently in this browser. A safety backup will download first. Continue?';if(!confirm(preview))return;const clean={sampleRequests:Array.isArray(d.sampleRequests)?d.sampleRequests.filter(x=>x&&typeof x==='object'):[],sampleProfile:d.sampleProfile&&typeof d.sampleProfile==='object'?d.sampleProfile:{name:'',email:'',interests:''},vaultProfile:sanitizeVaultProfile(d.vaultProfile),opportunities:d.opportunities.filter(x=>x&&typeof x==='object'),routines:d.routines.filter(x=>x&&typeof x==='object'),wins:d.wins.filter(x=>x&&typeof x==='object'),ideas:d.ideas.filter(x=>x&&typeof x==='object')};saveBeforeReplace();const previous=db;db=clean;if(!save()){db=previous;throw Error('Could not save imported data')}alert('Backup imported successfully.')}catch(error){alert('Backup not imported: '+(error.message||'file is invalid.'))}finally{e.target.value=''}};
 function saveBeforeReplace(){try{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='winner-bot-before-import-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){console.warn('Safety backup download failed',error)}};
 
 function importSampleDiscoveries(){const found=(discoveryData.items||[]).filter(i=>String(i.category||'').toLowerCase().includes('sample')||String(i.category||'').toLowerCase().includes('freebie'));const seen=new Set(db.sampleRequests.map(x=>normalizeUrl(x.url)));let added=0;for(const i of found){const key=normalizeUrl(i.url);if(!key||seen.has(key))continue;seen.add(key);db.sampleRequests.unshift({id:crypto.randomUUID(),title:i.title,category:i.category,status:'New',url:i.url,cost:'unknown',deadline:parseDiscoveryDate(i.closeDate),notes:'Found via '+(i.source||'public index')+'. Verify the brand’s official offer, shipping, eligibility and privacy terms.',updated:Date.now()});added++}return added}
@@ -357,8 +462,12 @@ function renderDiscoveryList(){
   const v=String(item.verification||'').toLowerCase(),verified=v.includes('verified')&&!v.includes('unverified')&&!v.includes('not verified'),close=parseDiscoveryDate(item.closeDate),isSoon=!!close&&close>=today&&close<=week,isOpen=!close||close>=today;
   const matchesType=type==='all'||(type==='sweep'&&sweep)||(type==='grant'&&grant)||(type==='sample'&&sample)||(type==='resource'&&resource);
   return matchesType&&(verification==='all'||(verification==='verified'&&verified)||(verification==='unverified'&&!verified))&&(deadlineFilter==='all'||(deadlineFilter==='soon'&&isSoon)||(deadlineFilter==='open'&&isOpen))&&(eligibilityFilter==='all'||(item.eligibility||'unknown')===eligibilityFilter)&&[item.title,item.summary,item.source,item.agency].join(' ').toLowerCase().includes(q);
- }).sort((a,b)=>(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999'));
- box.innerHTML=filtered.length?filtered.map(item=>{const close=parseDiscoveryDate(item.closeDate),expired=!!close&&close<today,soon=!!close&&close>=today&&close<=week,href=safeDiscoveryUrl(item.url),v=String(item.verification||'Needs review'),quality=Number(item.qualityScore||0),eligibility=String(item.eligibility||'unknown').replace(/-/g,' '),dateWarning=item.dateState==='anomalous'?'Questionable deadline':item.dateState==='invalid'?'Invalid deadline':'';return '<article class="card"><div class="meta"><span class="tag">'+esc(item.category)+'</span><span class="tag '+(v.toLowerCase().includes('verified')?'verified-note':'needs-check')+'">'+esc(v)+'</span><span class="tag">Quality '+quality+'/100</span><span class="tag">'+esc(eligibility)+'</span>'+(dateWarning?'<span class="tag urgency">'+dateWarning+'</span>':'')+(expired?'<span class="tag urgency">Deadline passed</span>':soon?'<span class="tag urgency">Closing soon</span>':'')+'</div><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||'')+'</p><p class="muted"><small>Source: '+esc(item.source||'')+(item.agency?' · '+esc(item.agency):'')+(close?' · Closes: '+esc(close):'')+(item.discoveredAt?' · Found: '+new Date(item.discoveredAt).toLocaleDateString():'')+'</small></p><div class="actions">'+(href&&href!=='#'?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>':'<span class="muted">No valid listing URL</span>')+'<button data-add-discovery="'+item._index+'" '+(expired?'disabled title="This listing deadline has passed"':'')+'>Add to review board</button></div></article>';}).join(''):'<div class="empty panel">No matching listings. Change the search or filter.</div>';
+  });
+  const showMismatch=$('showProfileMismatch')?.checked;let hiddenMismatch=0;
+  const visibleFiltered=filtered.filter(item=>{if(!showMismatch&&profileMatch(item).mismatch){hiddenMismatch++;return false}return true});
+  visibleFiltered.sort((a,b)=>vaultHasProfile()?(discoveryRank(b)-discoveryRank(a)||(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999')):(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999'));
+  const pm=$('profileDiscoveryMeta');if(pm)pm.textContent=vaultHasProfile()?('✦ Personalized for your vault profile: showing '+visibleFiltered.length+' of '+all.length+' discoveries'+(hiddenMismatch?(' · '+hiddenMismatch+' profile-mismatched tucked away'):'')+'. Match tags are ranking estimates, not eligibility.'):'';
+ box.innerHTML=visibleFiltered.length?visibleFiltered.map(item=>{const close=parseDiscoveryDate(item.closeDate),expired=!!close&&close<today,soon=!!close&&close>=today&&close<=week,href=safeDiscoveryUrl(item.url),v=String(item.verification||'Needs review'),quality=Number(item.qualityScore||0),eligibility=String(item.eligibility||'unknown').replace(/-/g,' '),dateWarning=item.dateState==='anomalous'?'Questionable deadline':item.dateState==='invalid'?'Invalid deadline':'';return '<article class="card"><div class="meta"><span class="tag">'+esc(item.category)+'</span><span class="tag '+(v.toLowerCase().includes('verified')?'verified-note':'needs-check')+'">'+esc(v)+'</span><span class="tag">Quality '+quality+'/100</span>'+profileTag(item)+'<span class="tag">'+esc(eligibility)+'</span>'+(dateWarning?'<span class="tag urgency">'+dateWarning+'</span>':'')+(expired?'<span class="tag urgency">Deadline passed</span>':soon?'<span class="tag urgency">Closing soon</span>':'')+'</div><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||'')+'</p><p class="muted"><small>Source: '+esc(item.source||'')+(item.agency?' · '+esc(item.agency):'')+(close?' · Closes: '+esc(close):'')+(item.discoveredAt?' · Found: '+new Date(item.discoveredAt).toLocaleDateString():'')+'</small></p><div class="actions">'+(href&&href!=='#'?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>':'<span class="muted">No valid listing URL</span>')+'<button data-add-discovery="'+item._index+'" '+(expired?'disabled title="This listing deadline has passed"':'')+'>Add to review board</button></div></article>';}).join(''):'<div class="empty panel">No matching listings. Change the search or filter.</div>';
 }
 function renderSweepstakes(){
  const all=(discoveryData.items||[]).map((item,index)=>({...item,_index:index})).filter(x=>String(x.category||'').toLowerCase().includes('sweepstakes'));
@@ -368,16 +477,16 @@ function renderSweepstakes(){
   const type=frequency==='all'||(frequency==='daily'&&/daily/.test(text))||(frequency==='instant'&&/instant win/.test(text))||(frequency==='one'&&/one[- ]time|single entry/.test(text));
   return type&&text.includes(q);
  });
- matches.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='deadline'?(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999'):String(b.discoveredAt||'').localeCompare(String(a.discoveredAt||'')));
+ matches.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='deadline'?(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999'):(profileMatch(b).delta-profileMatch(a).delta)||String(b.discoveredAt||'').localeCompare(String(a.discoveredAt||'')));
  $('sweepCount').textContent=String(all.length);
  $('sweepMeta').textContent=all.length+' sweepstakes leads · '+all.filter(x=>/daily/i.test(x.category+' '+x.summary)).length+' daily-entry tagged · '+all.filter(x=>/instant win/i.test(x.category+' '+x.summary)).length+' instant-win tagged. All require sponsor-rule review.';
- $('sweepList').innerHTML=matches.length?matches.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.category)+'</span><span class="tag needs-check">Sponsor rules not verified</span>'+(x.closeDate?'<span class="tag">Closes '+esc(parseDiscoveryDate(x.closeDate))+'</span>':'')+'</div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.summary||'Open the directory listing and verify the sponsor rules.')+'</p><p class="muted"><small>Found via '+esc(x.source||'public directory')+(x.alsoFoundAt?' · Also listed by '+esc(x.alsoFoundAt.join(', ')):'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>'+(x.status==='directory'?'<span class="muted">Directory only — choose a contest from the source</span>':'<button data-add-sweep="'+x._index+'">Track this sweepstakes</button>')+'</div></article>').join(''):'<div class="empty panel">No sweepstakes match these filters. Try another entry type or refresh the scan.</div>';
+ $('sweepList').innerHTML=matches.length?matches.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.category)+'</span><span class="tag needs-check">Sponsor rules not verified</span>'+profileTag(x)+(x.closeDate?'<span class="tag">Closes '+esc(parseDiscoveryDate(x.closeDate))+'</span>':'')+'</div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.summary||'Open the directory listing and verify the sponsor rules.')+'</p><p class="muted"><small>Found via '+esc(x.source||'public directory')+(x.alsoFoundAt?' · Also listed by '+esc(x.alsoFoundAt.join(', ')):'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>'+(x.status==='directory'?'<span class="muted">Directory only — choose a contest from the source</span>':'<button data-add-sweep="'+x._index+'">Track this sweepstakes</button>')+'</div></article>').join(''):'<div class="empty panel">No sweepstakes match these filters. Try another entry type or refresh the scan.</div>';
 }
-$('discoverySearch').addEventListener('input',renderDiscoveryList);
+$('discoverySearch').addEventListener('input',renderDiscoveryList);$('showProfileMismatch').addEventListener('change',renderDiscoveryList);
 $('discoveryType').addEventListener('change',renderDiscoveryList);$('discoveryVerification').addEventListener('change',renderDiscoveryList);$('discoveryDeadline').addEventListener('change',renderDiscoveryList);$('discoveryEligibility').addEventListener('change',renderDiscoveryList);$('sweepSearch').addEventListener('input',renderSweepstakes);$('sweepFrequency').addEventListener('change',renderSweepstakes);$('sweepSort').addEventListener('change',renderSweepstakes);$('sweepReload').onclick=loadDiscoveries;
 async function loadDiscoveries(){
   const box=$('discoveryList'),meta=$('discoveryMeta'),err=$('discoveryErrors');
-  discoveryLoadState='loading';discoveryLoadError='';renderToday();
+  discoveryLoadState='loading';discoveryLoadError='';if(!(discoveryData.items||[]).length)box.innerHTML='<div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div>';renderToday();
   try{
     const response=await fetch('data/discoveries.json?ts='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw new Error('Index unavailable ('+response.status+')');
@@ -480,7 +589,7 @@ function helpTextFor(el){
 function showHelp(title,body){$('helpTitle').textContent=title||'Help';$('helpBody').textContent=body||'Review the official source and verify details before acting.';$('helpDialog').showModal()}
 function installHelpDots(root=document){
  if(localStorage.getItem('fve-help-off')==='1')return;
- root.querySelectorAll('button:not(.help-dot):not(#helpToggle),input:not([type=file]),select,textarea').forEach(el=>{
+ root.querySelectorAll('button:not(.help-dot):not(#helpToggle),input:not([type=file]),select,textarea').forEach(el=>{if(el.closest('#onboardingDialog,#vaultProfileCard,.bottom-nav,#moreSheet,.top'))return;
   if(el.dataset.helpReady)return;el.dataset.helpReady='1';
   const dot=document.createElement('button');dot.type='button';dot.className='help-dot';dot.textContent='?';dot.setAttribute('aria-label','Help for '+(el.id||el.innerText||el.name||'this control'));dot.title='What does this do?';
   dot.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const title=el.labels?.[0]?.innerText?.trim()||el.innerText?.trim()||el.getAttribute('aria-label')||el.placeholder||el.title||'How this works';showHelp(title,helpTextFor(el))});
@@ -492,6 +601,329 @@ $('helpToggle').onclick=()=>setHelpersEnabled($('helpToggle').getAttribute('aria
 $('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog'))$('helpDialog').close()});
 const helpObserver=new MutationObserver(()=>installHelpDots());helpObserver.observe(document.querySelector('main'),{childList:true,subtree:true});
 setHelpersEnabled(localStorage.getItem('fve-help-off')!=='1');
+
+/* ===== Vault onboarding questionnaire (10 questions) =====
+   Answers live in db.vaultProfile inside fve-v1, so export/import carries them.
+   Stored only in this browser; never submitted anywhere. */
+const VAULT_QUESTIONS=[
+ {id:'area',title:'Where are you, and how far will you travel?',why:'Narrows local pickups, area programs, and distance scoring.',fields:[
+   {key:'zip',type:'text',label:'ZIP code (optional)',placeholder:'e.g. 78223',maxlength:5,inputmode:'numeric'},
+   {key:'travel',type:'radio',label:'Farthest you would travel for a pickup',options:[['online','Online / mail only'],['5','Up to 5 miles'],['15','Up to 15 miles'],['30','Up to 30 miles'],['60','Up to 60 miles'],['any','Any distance']]}]},
+ {id:'service',title:'Military or first-responder connection?',why:'Unlocks veteran grants, benefits, and discounts — or hides veteran-only items.',fields:[
+   {key:'service',type:'radio',label:'Which fits you?',options:[['veteran','Veteran'],['active','Active military / Guard / Reserve'],['responder','First responder'],['none','None of these'],['prefer','Prefer not to say']]}]},
+ {id:'housing',title:'How do you live?',why:'Settlements, home grants, utility help, and home freebies depend on this.',fields:[
+   {key:'housing',type:'radio',label:'Your housing',options:[['own','Own my home'],['rent-house','Rent a house'],['rent-apt','Rent an apartment'],['other','Other / temporary'],['prefer','Prefer not to say']]}]},
+ {id:'household',title:'Kids or pets in the household?',why:'Baby, family, school, and pet samples and benefits get matched to you.',fields:[
+   {key:'kids',type:'checkbox',label:'Children (pick all that apply)',options:[['0-2','Age 0–2'],['3-5','Age 3–5'],['6-12','Age 6–12'],['13-17','Age 13–17'],['none','No kids']]},
+   {key:'pets',type:'checkbox',label:'Pets (pick all that apply)',options:[['dog','Dog'],['cat','Cat'],['other','Other pet'],['none','No pets']]}]},
+ {id:'work',title:'How do you work?',why:'Business grants, income gigs, training, and product testing narrow by this.',fields:[
+   {key:'work',type:'radio',label:'Your work situation',options:[['employed','Employed'],['self','Self-employed / business owner'],['gig','Gig / contract work'],['unemployed','Unemployed / looking'],['student','Student'],['retired','Retired'],['prefer','Prefer not to say']]},
+   {key:'trade',type:'text',label:'Trade or industry (optional)',placeholder:'e.g. plumbing, maintenance, food service',maxlength:40}]},
+ {id:'income',title:'Household income range? (optional)',why:'Many benefits and grants are income-based. Ranges only — never an exact figure.',fields:[
+   {key:'income',type:'radio',label:'Yearly household income',options:[['under25','Under $25k'],['25-50','$25k–$50k'],['50-75','$50k–$75k'],['75-100','$75k–$100k'],['100plus','Over $100k'],['prefer','Prefer not to say']]}]},
+ {id:'brands',title:'Which of these do you use or have used?',why:'Class-action settlements and refunds only pay people who used the product.',fields:[
+   {key:'brands',type:'checkbox',label:'Services & brands (pick all that apply)',options:[['verizon','Verizon'],['att','AT&T'],['tmobile','T-Mobile'],['apple','Apple / iPhone'],['facebook','Facebook / Meta'],['cashapp','Cash App'],['paypal','PayPal / Venmo'],['chase','Chase'],['wells','Wells Fargo'],['bofa','Bank of America'],['amazon','Amazon'],['walmart','Walmart'],['netflix','Netflix / streaming'],['google','Google']]},
+   {key:'brandsOther',type:'text',label:'Another big brand you use (optional)',placeholder:'e.g. H-E-B, Spectrum, USAA',maxlength:40}]},
+ {id:'money',title:'Bank account bonus appetite?',why:'New-account bonuses are some of the biggest free money — if you want them.',fields:[
+   {key:'checking',type:'radio',label:'Do you have a checking account?',options:[['yes','Yes'],['no','No'],['prefer','Prefer not to say']]},
+   {key:'openAccount',type:'radio',label:'Willing to open a new bank/card account for a bonus?',options:[['yes','Yes, if the bonus is worth it'],['maybe','Maybe — show me the best ones'],['no','No, not interested']]}]},
+ {id:'capacity',title:'What can you haul, store, and spare?',why:'Storage auctions, flips, and hauling gigs need gear, space, and time.',fields:[
+   {key:'capacity',type:'checkbox',label:'You have (pick all that apply)',options:[['truck','Truck or trailer'],['tools','Tools'],['storage','Storage space'],['none','None of these']]},
+   {key:'timePerWeek',type:'radio',label:'Time you can give this each week',options:[['under1','Under 1 hour'],['1-3','1–3 hours'],['4-7','4–7 hours'],['8plus','8+ hours']]}]},
+ {id:'appetite',title:'What treasure do you want most?',why:'This sets your ranking: quick wins first, or the big slow prizes.',fields:[
+   {key:'appetite',type:'checkbox',label:'Pick your priorities',options:[['quick','Quick free stuff'],['sweepstakes','Daily sweepstakes'],['big','Big settlements & grants'],['samples','Samples & product testing'],['flips','Resale flips']]},
+   {key:'dailyEntries',type:'radio',label:'Willing to enter sweepstakes daily?',options:[['yes','Yes, daily'],['sometimes','Sometimes'],['no','No — one-time only']]}]}
+];
+let vaultStep=0,vaultDraft={};
+function vaultAnswers(){return (db.vaultProfile&&db.vaultProfile.answers)||{}}
+function vaultHasProfile(){return Object.keys(vaultAnswers()).length>0}
+function sanitizeVaultProfile(p){
+ if(!p||typeof p!=='object')return null;
+ const out={answers:{},completedAt:p.completedAt||null,dismissedAt:p.dismissedAt||null,version:1};
+ const src=(p.answers&&typeof p.answers==='object')?p.answers:{};
+ for(const q of VAULT_QUESTIONS)for(const f of q.fields){
+  const v=src[f.key];if(v===undefined||v===null||v==='')continue;
+  if(f.type==='checkbox'){if(Array.isArray(v))out.answers[f.key]=v.filter(x=>f.options.some(o=>o[0]===x)).slice(0,20)}
+  else if(f.type==='radio'){if(f.options.some(o=>o[0]===v))out.answers[f.key]=v}
+  else out.answers[f.key]=String(v).slice(0,f.maxlength||60);
+ }
+ return out;
+}
+const VAULT_BRAND_PATTERNS={verizon:/verizon/,att:/at&t|att\b/,tmobile:/t-?mobile/,apple:/apple|iphone|ipad/,facebook:/facebook|meta\b|instagram/,cashapp:/cash app/,paypal:/paypal|venmo/,chase:/chase|jpmorgan/,wells:/wells fargo/,bofa:/bank of america/,amazon:/amazon/,walmart:/walmart/,netflix:/netflix|hulu|streaming/,google:/google|youtube/};
+function profileMatch(item,answersOverride){
+ const a=answersOverride||vaultAnswers();if(!Object.keys(a).length)return{delta:0,reasons:[],mismatch:false};
+ const text=[item.title,item.category,item.summary,item.notes,item.agency,item.eligibilityNote].join(' ').toLowerCase();
+ let delta=0;const reasons=[];let mismatch=false;
+ const add=(n,why)=>{delta+=n;if(why)reasons.push(why)};
+ const has=re=>re.test(text);
+ // 1 area / travel
+ if(a.zip&&text.includes(String(a.zip)))add(20,'in your ZIP');
+ if(a.zip&&/^78/.test(a.zip)&&/san antonio|bexar|texas|\btx\b/.test(text))add(12,'local to you');
+ if(a.travel==='online'&&/pickup|in[- ]person|curb|local only|must visit/.test(text)){add(-35,'needs in-person pickup');mismatch=true}
+ if(item.distance!==undefined&&a.travel&&a.travel!=='any'&&a.travel!=='online'&&(+item.distance||0)>+a.travel){add(-30,'farther than you travel');mismatch=true}
+ // 2 service
+ const serviceText=/veteran|military|service member|armed forces|first responder/;
+ if(['veteran','active','responder'].includes(a.service)&&has(serviceText))add(25,'matches your service');
+ if(a.service==='none'&&/veterans? only|military only|service members only|veteran[- ]owned only/.test(text)){add(-60,'veteran/military only');mismatch=true}
+ // 3 housing
+ if(a.housing==='own'&&/homeowner|mortgage|home repair|property tax|roof|hvac|home improvement/.test(text))add(15,'homeowner match');
+ if(['rent-house','rent-apt'].includes(a.housing)&&/renter|rent assistance|tenant|rental assistance/.test(text))add(15,'renter match');
+ if(['rent-house','rent-apt'].includes(a.housing)&&/homeowners? only|must own (your|a) home/.test(text)){add(-50,'homeowners only');mismatch=true}
+ if(a.housing==='own'&&/renters? only|must be renting/.test(text)){add(-50,'renters only');mismatch=true}
+ if(/utility assistance|liheap|energy assistance/.test(text)&&['own','rent-house','rent-apt'].includes(a.housing))add(10,'utility help');
+ // 4 household
+ const kids=Array.isArray(a.kids)?a.kids:[],pets=Array.isArray(a.pets)?a.pets:[];
+ const hasKids=kids.some(k=>k!=='none');
+ if(hasKids&&/baby|infant|diaper|toddler|child|kids|family|school|wic\b/.test(text))add(18,'family match');
+ if(kids.includes('none')&&/baby|infant|diaper|formula/.test(text)){add(-40,'baby items, no kids');mismatch=true}
+ if(pets.includes('dog')&&/dog|puppy|canine/.test(text))add(20,'dog match');
+ if(pets.includes('cat')&&/cat|kitten|feline/.test(text))add(20,'cat match');
+ if(pets.includes('none')&&/dog food|cat food|pet food|pet sample|dog treat|cat treat/.test(text)){add(-40,'pet items, no pets');mismatch=true}
+ // 5 work
+ if(a.work==='self'&&/small business|business grant|entrepreneur|business owner|self[- ]employed/.test(text))add(22,'business-owner match');
+ if(a.work==='unemployed'&&/workforce|job training|unemployment|career|employment program/.test(text))add(18,'job-seeker match');
+ if(a.work==='student'&&/student|scholarship|tuition/.test(text))add(18,'student match');
+ if(a.work==='retired'&&/senior|retiree|older adult|medicare/.test(text))add(15,'retiree match');
+ if(a.trade&&String(a.trade).length>2&&text.includes(String(a.trade).toLowerCase()))add(15,'your trade');
+ if(item.eligibility==='business'&&a.work&&a.work!=='self'&&a.work!=='prefer'){add(-45,'business applicants');mismatch=true}
+ if(item.eligibility==='organization'){add(-35,'organization applicants');if(a.work!=='self')mismatch=true}
+ // 6 income
+ const lowIncome=['under25','25-50'].includes(a.income);
+ if(lowIncome&&/low[- ]income|snap\b|medicaid|benefits|assistance program|income[- ]based|need[- ]based/.test(text))add(20,'income-based help');
+ if(['75-100','100plus'].includes(a.income)&&/low[- ]income only|income[- ]restricted|must be low[- ]income/.test(text)){add(-45,'income-restricted');mismatch=true}
+ // 7 brands / settlements
+ const brands=Array.isArray(a.brands)?a.brands:[];
+ for(const b of brands){if(VAULT_BRAND_PATTERNS[b]&&VAULT_BRAND_PATTERNS[b].test(text))add(30,'you use this brand')}
+ if(a.brandsOther&&String(a.brandsOther).length>2&&text.includes(String(a.brandsOther).toLowerCase()))add(30,'you use this brand');
+ if(brands.length&&/class action|settlement|refund|rebate/.test(text)&&delta===0)add(6,'settlement — check your brands');
+ // 8 money moves
+ const bankBonus=/bank bonus|checking bonus|new account bonus|account opening bonus|direct deposit bonus/;
+ if(a.openAccount==='yes'&&has(bankBonus))add(25,'account bonus you want');
+ if(a.openAccount==='maybe'&&has(bankBonus))add(12,'account bonus');
+ if(a.openAccount==='no'&&has(bankBonus)){add(-50,'needs new account');mismatch=true}
+ if(a.checking==='no'&&/unbanked|no bank account|second chance checking/.test(text))add(15,'no-account match');
+ // 9 capacity
+ const cap=Array.isArray(a.capacity)?a.capacity:[];
+ const flipText=/storage auction|storage unit|resale|flip|hauling|junk removal|cleanout|furniture pickup/;
+ if((cap.includes('truck')||cap.includes('storage'))&&has(flipText))add(18,'you can haul/store');
+ if(cap.includes('tools')&&/tools|repair|handyman|maintenance/.test(text))add(10,'you have tools');
+ if(cap.includes('none')&&/storage auction|must haul|truck required|trailer required/.test(text)){add(-40,'needs truck/storage');mismatch=true}
+ if(a.timePerWeek==='under1'&&/daily entry|enter daily|every day/.test(text))add(-15,'daily effort, little time');
+ if(['4-7','8plus'].includes(a.timePerWeek)&&/daily entry|enter daily/.test(text))add(10,'you have the time');
+ // 10 appetite
+ const app=Array.isArray(a.appetite)?a.appetite:[];
+ if(app.includes('quick')&&/freebie|free sample|free stuff|giveaway|free goods/.test(text))add(18,'quick free stuff');
+ if(app.includes('sweepstakes')&&/sweepstakes|instant win|prize drawing/.test(text))add(18,'sweepstakes priority');
+ if(app.includes('big')&&/grant|settlement|class action|unclaimed/.test(text))add(16,'big-prize priority');
+ if(app.includes('samples')&&/sample|product testing|tester/.test(text))add(18,'samples priority');
+ if(app.includes('flips')&&has(flipText))add(18,'flip priority');
+ if(a.dailyEntries==='yes'&&/daily entry|enter daily/.test(text))add(14,'daily entries OK');
+ if(a.dailyEntries==='no'&&/daily entry|enter daily/.test(text)){add(-30,'daily entry, you said no');mismatch=true}
+ delta=Math.max(-70,Math.min(60,delta));
+ return{delta,reasons:[...new Set(reasons)].slice(0,3),mismatch};
+}
+function profileTag(item){const m=profileMatch(item);if(!m.delta)return'';return '<span class="tag vault-match" title="Vault profile adjustment (estimate, not eligibility): '+esc(m.reasons.join(', '))+'">✦ '+(m.delta>0?'+':'')+m.delta+' vault match</span>'}
+function profileSummaryCounts(answersOverride){
+ const items=discoveryData.items||[];let boosted=0,deprioritized=0,hidden=0;
+ for(const it of items){const m=profileMatch(it,answersOverride);if(m.delta>0)boosted++;if(m.delta<0)deprioritized++;if(m.mismatch)hidden++}
+ return{total:items.length,boosted,deprioritized,hidden};
+}
+function vaultAnswerLabel(key,value){
+ for(const q of VAULT_QUESTIONS)for(const f of q.fields)if(f.key===key){
+  if(f.type==='checkbox')return (Array.isArray(value)?value:[]).map(v=>(f.options.find(o=>o[0]===v)||[v,v])[1]).join(', ');
+  if(f.type==='radio')return (f.options.find(o=>o[0]===value)||[value,value])[1];
+  return String(value);
+ }
+ return String(value);
+}
+function renderVaultProfileCard(){
+ const card=$('vaultProfileCard');if(!card)return;
+ const a=vaultAnswers(),has=vaultHasProfile();
+ const hasRecords=(db.opportunities||[]).length>0||(db.wins||[]).length>0;
+ if(has){
+  const c=profileSummaryCounts();
+  const bits=Object.entries(a).filter(([,v])=>v!==''&&!(Array.isArray(v)&&!v.length)).map(([k,v])=>esc(vaultAnswerLabel(k,v))).filter(Boolean).slice(0,6).join(' · ');
+  card.hidden=false;
+  card.innerHTML='<div class="vault-card-inner"><div><h3>✦ Your vault profile</h3><p class="muted">'+bits+'</p><p class="muted">'+(c.total?('Of '+c.total+' discoveries in the latest scan, <b>'+c.boosted+'</b> are boosted for you, <b>'+c.deprioritized+'</b> deprioritized'+(c.hidden?', and <b>'+c.hidden+'</b> clearly mismatched are tucked away (toggle “Show profile-mismatched” on Live discoveries to see them)':'')+'. Ranking is an estimate, not eligibility — always check official rules.'):'Ranking is personalized to your answers. Estimates only — always check official rules.')+'</p><p class="muted"><small>Answers are stored only in this browser and included in your backup export. Nothing is submitted anywhere.</small></p></div><div class="actions"><button type="button" class="primary" data-vault-edit>Edit answers</button><button type="button" data-vault-clear>Clear profile</button></div></div>';
+  return;
+ }
+ if(db.vaultProfile&&db.vaultProfile.dismissedAt){
+  card.hidden=false;
+  card.innerHTML='<div class="vault-card-inner"><div><h3>✦ Personalize your vault</h3><p class="muted">10 quick questions narrow thousands of leads to the ones that fit you. Skippable, stored only in this browser.</p></div><div class="actions"><button type="button" class="primary" data-vault-edit>Start questionnaire</button></div></div>';
+  return;
+ }
+ card.hidden=false;
+ card.innerHTML='<div class="vault-card-inner"><div><h3>✦ '+(hasRecords?'Personalize your vault':'Unlock your vault profile')+'</h3><p class="muted">Answer <b>10 quick questions</b> and Winner Bot narrows the treasure: veteran, housing, kids &amp; pets, work, brands you use, account-bonus appetite, hauling capacity, and what you want most. Every question is skippable, there are no sensitive identifiers, and answers stay in this browser only.</p></div><div class="actions"><button type="button" class="primary" data-vault-edit>Start — 10 questions</button><button type="button" data-vault-dismiss>Skip for now</button></div></div>';
+}
+function vaultFieldHtml(f){
+ const v=vaultDraft[f.key];
+ if(f.type==='text')return '<label class="vault-field"><span>'+esc(f.label)+'</span><input type="text" data-vault-key="'+f.key+'" value="'+esc(v||'')+'" placeholder="'+esc(f.placeholder||'')+'" maxlength="'+(f.maxlength||60)+'" '+(f.inputmode?'inputmode="'+f.inputmode+'"':'')+' autocomplete="off"></label>';
+ const inputType=f.type==='checkbox'?'checkbox':'radio';
+ const opts=f.options.map(([val,label])=>{
+  const checked=f.type==='checkbox'?(Array.isArray(v)&&v.includes(val)):(v===val);
+  return '<label class="vault-option'+(checked?' selected':'')+'"><input type="'+inputType+'" name="vault-'+f.key+'" data-vault-key="'+f.key+'" value="'+esc(val)+'"'+(checked?' checked':'')+'><span>'+esc(label)+'</span></label>';
+ }).join('');
+ return '<fieldset class="vault-field"><legend>'+esc(f.label)+'</legend><div class="vault-options">'+opts+'</div></fieldset>';
+}
+function renderVaultStep(){
+ const body=$('onboardingBody');if(!body)return;
+ const total=VAULT_QUESTIONS.length;
+ if(vaultStep>=total){
+  const c=profileSummaryCounts(vaultDraft);
+  const rows=VAULT_QUESTIONS.map(q=>{
+   const vals=q.fields.map(f=>vaultDraft[f.key]).filter(v=>v!==''&&v!==undefined&&!(Array.isArray(v)&&!v.length));
+   const label=vals.map((v,i)=>esc(vaultAnswerLabel(q.fields[i].key,v))).join(' · ');
+   return '<div class="vault-summary-row"><span>'+esc(q.title)+'</span><b>'+(label||'Skipped')+'</b></div>';
+  }).join('');
+  body.innerHTML='<div class="vault-progress" aria-hidden="true"><span style="width:100%"></span></div><p class="vault-step-meta">Your vault profile</p><h3 class="vault-q">Here is how your vault narrows</h3><p class="muted">'+(c.total?('Against the latest scan of <b>'+c.total+'</b> discoveries: <b>'+c.boosted+'</b> boosted for you, <b>'+c.deprioritized+'</b> deprioritized, <b>'+c.hidden+'</b> clearly mismatched tucked away (you can reveal them anytime).'):'Your answers will re-rank discoveries, opportunities, sweepstakes, samples, and Today actions.')+' Estimates only — eligibility is never invented; check official rules.</p><div class="vault-summary">'+rows+'</div><p class="muted"><small>Stored only in this browser (localStorage) and included in backup exports. No answers are sent anywhere.</small></p><div class="actions vault-nav"><button type="button" data-vault-back>Back</button><button type="button" class="primary" data-vault-finish>Save my vault profile</button></div>';
+  return;
+ }
+ const q=VAULT_QUESTIONS[vaultStep];
+ body.innerHTML='<div class="vault-progress" aria-hidden="true"><span style="width:'+Math.round(vaultStep/total*100)+'%"></span></div><p class="vault-step-meta">Question '+(vaultStep+1)+' of '+total+' · every question skippable</p><h3 class="vault-q">'+esc(q.title)+'</h3><p class="muted">'+esc(q.why)+'</p>'+q.fields.map(vaultFieldHtml).join('')+'<div class="actions vault-nav">'+(vaultStep>0?'<button type="button" data-vault-back>Back</button>':'')+'<button type="button" data-vault-skip>Skip question</button><button type="button" class="primary" data-vault-next>'+(vaultStep===total-1?'See my profile':'Next')+'</button></div><p class="muted"><small>Answers stay in this browser only. No SSN, birthdate, or account numbers — ever.</small></p>';
+}
+function collectVaultStep(){
+ const q=VAULT_QUESTIONS[vaultStep];if(!q)return;
+ for(const f of q.fields){
+  if(f.type==='text'){const el=document.querySelector('[data-vault-key="'+f.key+'"]');const v=el?el.value.trim():'';if(v)vaultDraft[f.key]=v.slice(0,f.maxlength||60);else delete vaultDraft[f.key]}
+  else if(f.type==='radio'){const el=document.querySelector('input[name="vault-'+f.key+'"]:checked');if(el)vaultDraft[f.key]=el.value;else delete vaultDraft[f.key]}
+  else{const vals=[...document.querySelectorAll('input[name="vault-'+f.key+'"]:checked')].map(el=>el.value);if(vals.length)vaultDraft[f.key]=vals;else delete vaultDraft[f.key]}
+ }
+}
+function openOnboarding(){
+ vaultDraft=structuredClone(vaultAnswers());vaultStep=0;renderVaultStep();
+ const d=$('onboardingDialog');if(d&&!d.open)d.showModal();
+}
+function saveVaultProfile(completed){
+ db.vaultProfile={answers:structuredClone(vaultDraft),completedAt:completed?new Date().toISOString():(db.vaultProfile&&db.vaultProfile.completedAt)||null,dismissedAt:null,version:1};
+ save();renderDiscoveryList();renderSweepstakes();
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-vault-edit]')){openOnboarding();return}
+ if(e.target.closest('[data-vault-dismiss]')){db.vaultProfile={answers:{},completedAt:null,dismissedAt:new Date().toISOString(),version:1};save();return}
+ if(e.target.closest('[data-vault-clear]')){if(confirm('Clear your vault profile? Rankings return to unpersonalized. Your opportunities, wins, and samples are untouched.')){db.vaultProfile={answers:{},completedAt:null,dismissedAt:new Date().toISOString(),version:1};save();renderDiscoveryList();renderSweepstakes()}return}
+ if(e.target.closest('[data-vault-next]')){collectVaultStep();vaultStep++;renderVaultStep();return}
+ if(e.target.closest('[data-vault-back]')){if(vaultStep<VAULT_QUESTIONS.length)collectVaultStep();vaultStep=Math.max(0,vaultStep-1);renderVaultStep();return}
+ if(e.target.closest('[data-vault-skip]')){const q=VAULT_QUESTIONS[vaultStep];if(q)for(const f of q.fields)delete vaultDraft[f.key];vaultStep++;renderVaultStep();return}
+ if(e.target.closest('[data-vault-finish]')){saveVaultProfile(true);$('onboardingDialog').close();tab('today');return}
+ if(e.target.closest('[data-vault-close]')){collectVaultStep();if(Object.keys(vaultDraft).length)saveVaultProfile(false);$('onboardingDialog').close();return}
+});
+document.addEventListener('change',e=>{
+ const el=e.target.closest('#onboardingBody .vault-option input');if(!el)return;
+ if(el.type==='radio')document.querySelectorAll('input[name="'+el.name+'"]').forEach(x=>x.closest('.vault-option')?.classList.toggle('selected',x.checked));
+ else el.closest('.vault-option')?.classList.toggle('selected',el.checked);
+});
+
+/* ===== App shell: PWA, bottom nav, motion, toasts, badges, settings ===== */
+const APP_TABS=['today','board','discoveries','sweepstakes','samples','queue','routines','wins','ideas','about','settings'];
+let currentTab='today';const tabScroll={};
+function toast(message){
+ let host=$('toastHost');if(!host){host=document.createElement('div');host.id='toastHost';host.setAttribute('aria-live','polite');document.body.appendChild(host)}
+ const el=document.createElement('div');el.className='toast';el.textContent=message;host.appendChild(el);
+ requestAnimationFrame(()=>el.classList.add('show'));
+ setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),350)},3600);
+}
+/* Replace alert-style feedback with vault toasts (confirm() stays for destructive choices). */
+window.alert=message=>toast(String(message));
+function updateBadges(){
+ const pending=db.opportunities.filter(o=>o.status==='pending').length;
+ const disc=(discoveryData.items||[]).length;
+ const set=(id,n)=>{const el=$(id);if(!el)return;el.textContent=n>99?'99+':String(n);el.hidden=!n};
+ set('queueBadge',pending);set('bottomQueueBadge',pending);set('bottomMoreBadge',pending);
+ set('bottomDiscoveryBadge',disc);
+ const sc=$('settingsCounts');if(sc)sc.textContent=pending+' approval(s) waiting · '+disc+' discoveries in latest scan · '+(vaultHasProfile()?'vault profile set':'no vault profile yet');
+}
+const _renderTodayBase=renderToday;
+renderToday=function(){_renderTodayBase();updateBadges()};
+/* Tab switching with direction-aware transition + scroll restore */
+const _tabBase=tab;
+tab=function(name){
+ if(!APP_TABS.includes(name))name='today';
+ tabScroll[currentTab]=window.scrollY;
+ const dir=APP_TABS.indexOf(name)>=APP_TABS.indexOf(currentTab)?1:-1;
+ currentTab=name;_tabBase(name);
+ document.querySelectorAll('.bottom-nav button[data-bottom-tab]').forEach(b=>b.classList.toggle('active',b.dataset.bottomTab===name||(b.dataset.bottomTab==='more'&&['board','samples','queue','routines','ideas','about','settings'].includes(name))));
+ const section=$(name);
+ if(section){section.classList.remove('view-enter-left','view-enter-right');void section.offsetWidth;section.classList.add(dir>=0?'view-enter-right':'view-enter-left')}
+ requestAnimationFrame(()=>window.scrollTo({top:tabScroll[name]||0,behavior:'instant'}));
+ updateBadges();
+};
+document.querySelectorAll('.bottom-nav button[data-bottom-tab]').forEach(b=>b.addEventListener('click',()=>{
+ if(b.dataset.bottomTab==='more'){$('moreSheet').showModal();return}
+ tab(b.dataset.bottomTab);
+}));
+document.querySelectorAll('[data-more-tab]').forEach(b=>b.addEventListener('click',()=>{$('moreSheet').close();tab(b.dataset.moreTab)}));
+/* Swipe between main tabs (guarded: not on forms, dialogs, tab strips, toolbars) */
+let touchStart=null;
+document.addEventListener('touchstart',e=>{
+ const t=e.touches[0];
+ touchStart={x:t.clientX,y:t.clientY,scrollY:window.scrollY,target:e.target,time:Date.now()};
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(!touchStart)return;
+ const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
+ const target=touchStart.target;
+ const guarded=target.closest('dialog,input,textarea,select,.tabs,.toolbar,.bottom-nav,.vault-options');
+ if(!guarded&&Math.abs(dx)>80&&Math.abs(dy)<45&&Date.now()-touchStart.time<600){
+  const i=APP_TABS.indexOf(currentTab);
+  const next=APP_TABS[i+(dx<0?1:-1)];
+  if(next)tab(next);
+ }
+ /* Pull-to-refresh discoveries from the very top */
+ if(!guarded&&touchStart.scrollY<=0&&dy>110&&Math.abs(dx)<60&&['today','discoveries','sweepstakes','samples'].includes(currentTab)){
+  toast('Refreshing discoveries…');
+  loadDiscoveries().then(ok=>toast(ok?'Discoveries refreshed':'Refresh failed — showing last scan'));
+ }
+ touchStart=null;
+},{passive:true});
+/* Search clear buttons */
+document.querySelectorAll('.toolbar input[type="search"],.toolbar input:not([type])').forEach(input=>{
+ if(!/search/i.test(input.id))return;
+ const wrap=document.createElement('span');wrap.className='search-wrap';
+ input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+ const clear=document.createElement('button');clear.type='button';clear.className='search-clear';clear.textContent='✕';clear.setAttribute('aria-label','Clear search');clear.hidden=true;
+ wrap.appendChild(clear);
+ input.addEventListener('input',()=>{clear.hidden=!input.value});
+ clear.addEventListener('click',()=>{input.value='';clear.hidden=true;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()});
+});
+/* Install prompt + iOS hint, dismissible, never nagging */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;renderInstallCard()});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;localStorage.setItem('fve-install-dismissed','1');renderInstallCard();toast('Winner Bot installed — welcome to the vault')});
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}
+function renderInstallCard(){
+ const card=$('installCard');if(!card)return;
+ if(isStandalone()){card.innerHTML='<h3>✦ Installed</h3><p class="muted">Winner Bot is running as an installed app. The vault shell works offline; discoveries refresh when you are back online.</p>';return}
+ const dismissed=localStorage.getItem('fve-install-dismissed')==='1';
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ if(deferredInstall){
+  card.innerHTML='<h3>✦ Install Winner Bot</h3><p class="muted">Add the vault to your home screen for full-screen, offline-ready access.</p><div class="actions"><button type="button" class="primary" id="installNowBtn">Install app</button>'+(dismissed?'':'<button type="button" id="installDismissBtn">Not now</button>')+'</div>';
+ }else if(ios){
+  card.innerHTML='<h3>✦ Add to Home Screen</h3><p class="muted">On iPhone/iPad: tap the Share button in Safari, then “Add to Home Screen” for the full-screen vault app.</p>'+(dismissed?'':'<div class="actions"><button type="button" id="installDismissBtn">Got it</button></div>');
+ }else{
+  card.innerHTML='<h3>✦ Install Winner Bot</h3><p class="muted">In Chrome/Edge, use the install icon in the address bar (or menu → Install app) to add the vault to your device. It then works offline.</p>';
+ }
+ const now=$('installNowBtn');if(now)now.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();const choice=await deferredInstall.userChoice;if(choice.outcome==='accepted')toast('Installing Winner Bot…');deferredInstall=null;renderInstallCard()};
+ const dis=$('installDismissBtn');if(dis)dis.onclick=()=>{localStorage.setItem('fve-install-dismissed','1');renderInstallCard()};
+}
+/* Settings actions */
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-settings-export]'))downloadBackup();
+ if(e.target.closest('[data-settings-import]'))$('importFile').click();
+});
+/* Service worker: offline shell, network-first HTML/data */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+   reg.addEventListener('updatefound',()=>{
+    const worker=reg.installing;if(!worker)return;
+    worker.addEventListener('statechange',()=>{
+     if(worker.state==='installed'&&navigator.serviceWorker.controller)toast('Vault updated — reopen Winner Bot for the newest version');
+    });
+   });
+  }).catch(()=>{});
+ });
+}
+renderInstallCard();updateBadges();
 
 render();
 tab('today');
