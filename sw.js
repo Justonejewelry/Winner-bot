@@ -1,7 +1,7 @@
 /* Winner Bot service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-v1';
+const CACHE = 'winner-bot-v2';
 const SHELL = [
   './',
   './index.html',
@@ -87,6 +87,31 @@ self.addEventListener('fetch', event => {
         return res;
       }).catch(() => hit);
       return hit || network;
+    })
+  );
+});
+
+/* Daily auto-run reminder (best-effort; browsers may throttle periodic sync).
+   The worker cannot read localStorage, so this is a generic nudge; the app
+   itself shows the exact due count and sends a precise notification on open. */
+self.addEventListener('periodicsync', event => {
+  if (event.tag === 'winner-auto-run') {
+    event.waitUntil(self.registration.showNotification("Winner Bot: today's auto-run", {
+      body: 'Your sweepstakes entries and sample claims are built and waiting. Tap to run them.',
+      icon: 'assets/icon-192.svg',
+      tag: 'winner-auto-run'
+    }));
+  }
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('./');
     })
   );
 });

@@ -201,13 +201,37 @@ button:active{transform:scale(.97)}
  body:not([data-view="today"]) .hero,body:not([data-view="today"]) .metrics{display:none}
 }
 @media(prefers-reduced-motion:reduce){.view-enter-right,.view-enter-left,.skeleton-card{animation:none!important}}
+
+/* ===== Auto-run: checkbox enrollment + daily run mode ===== */
+.auto-card{margin:0 0 16px;border:1px solid var(--gold);border-radius:18px;background:linear-gradient(150deg,#1d1607,#0b1626 55%);box-shadow:0 14px 36px #000a,0 0 24px #d4af3726;padding:20px 22px}
+.auto-card h3{margin:0 0 6px;font-family:Georgia,serif;color:var(--gold-hi);font-size:20px}
+.auto-master{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;border:1px solid #a8842c88;border-radius:16px;background:linear-gradient(155deg,#1a1408,#0b1626);padding:16px 18px;margin:14px 0}
+.auto-master h3{margin:0 0 4px;font-family:Georgia,serif;color:var(--gold-hi)}
+.auto-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:750;color:var(--gold-hi)}
+.auto-switch input{width:26px;height:26px;accent-color:#d4af37;cursor:pointer}
+.auto-enroll{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 13px;border:1px solid #8a6d2f88;border-radius:12px;background:#0b1626;cursor:pointer;font-weight:700}
+.auto-enroll input{width:22px;height:22px;accent-color:#d4af37;cursor:pointer;flex:none}
+.auto-enroll small{display:block;color:var(--muted);font-weight:500}
+.auto-enroll.on{border-color:var(--gold);background:linear-gradient(160deg,#2a2110,#171106);color:var(--gold-hi)}
+.auto-stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.auto-stats span{border:1px solid #8a6d2f66;border-radius:99px;padding:6px 12px;background:#0a1626;color:var(--muted);font-size:13px}
+.auto-stats b{color:var(--gold-hi)}
+#autoRunDialog{width:min(680px,94vw);max-height:92dvh;overflow:auto;border:1px solid var(--gold);border-radius:20px;background:linear-gradient(165deg,#101d31,#070f1d 70%);color:var(--text);padding:24px;box-shadow:0 30px 80px #000d,0 0 40px #d4af3733}
+#autoRunDialog::backdrop{background:#02040add;backdrop-filter:blur(4px)}
+.auto-copy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.auto-copy-grid button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto-run-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.auto-run-actions .primary{grid-column:1/-1;font-size:17px;padding:15px}
+.auto-checklist{margin:12px 0;padding:12px 16px;border:1px solid #8a6d2f66;border-radius:12px;background:#0a1626}
+.auto-checklist li{margin:5px 0}
+@media(max-width:560px){.auto-run-actions{grid-template-columns:1fr}.auto-card{padding:16px}}
 </style></head>
 <body>
 <header class="top"><div class="brand"><div class="brandmark" aria-hidden="true"><img src="assets/icon-192.svg" alt=""></div><div><p class="eyebrow">PERSONAL OPPORTUNITY INTELLIGENCE</p><h1>WINNER <span>BOT</span></h1></div></div><div class="actions"><span class="tag">$0 SPENDING AUTHORIZATION</span><span class="tag">LOCAL-ONLY MODE</span><button id="vaultProfileBtn" type="button" data-vault-edit>✦ Vault profile</button><button id="export">Export backup</button><button id="import">Import backup</button><button id="helpToggle" class="help-toggle" type="button" aria-pressed="true">Helpers: On</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
 <main>
-<section class="panel hero"><div><p class="eyebrow">FIND · VERIFY · TRACK</p><h2>Value without losing control.</h2><p class="muted">Track legitimate refunds, free resources, no-fee income opportunities and savings. This app does not automatically enter, claim, purchase, subscribe or contact anyone.</p></div><img class="hero-art" src="assets/hundred-dollar-frame.svg" alt="Ornate gold frame with jewel inlays presenting a cropped hundred-dollar bill" loading="lazy"><div><strong id="pending">0</strong><div class="muted">awaiting approval</div></div></section>
+<section class="panel hero"><div><p class="eyebrow">FIND · VERIFY · TRACK</p><h2>Value without losing control.</h2><p class="muted">Track legitimate refunds, free resources, no-fee income opportunities and savings. Auto-run builds your daily entry/claim run — you tap enter on each official page; this app never submits, purchases, subscribes or contacts anyone for you.</p></div><img class="hero-art" src="assets/hundred-dollar-frame.svg" alt="Ornate gold frame with jewel inlays presenting a cropped hundred-dollar bill" loading="lazy"><div><strong id="pending">0</strong><div class="muted">awaiting approval</div></div></section>
 <section class="metrics"><article class="metric"><span>Confirmed cash</span><strong id="cash">$0</strong><small>Recorded as received</small></article><article class="metric"><span>Confirmed value</span><strong id="realized">$0</strong><small>Cash + merchandise</small></article><article class="metric"><span>Potential value</span><strong id="potential">$0</strong><small>Estimates, not earnings</small></article><article class="metric"><span>Recorded spend</span><strong id="spent">$0</strong><small>Target authorization: $0</small></article></section>
-<nav class="tabs"><button class="tab tab-primary active" data-tab="today">Today</button><button class="tab" data-tab="board">Opportunities</button><button class="tab" data-tab="discoveries">Live discoveries <span id="discoveryCount" class="tag">0</span></button><button class="tab" data-tab="sweepstakes">Sweepstakes <span id="sweepCount" class="tag">0</span></button><button class="tab" data-tab="samples">Free samples <span id="sampleCount" class="tag">0</span></button><button class="tab" data-tab="queue">Approval queue <span id="queueBadge" class="tab-badge" hidden>0</span></button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button><button class="tab" data-tab="about">About</button><button class="tab" data-tab="settings">⚙ Settings</button></nav>
+<nav class="tabs"><button class="tab tab-primary active" data-tab="today">Today</button><button class="tab" data-tab="board">Opportunities</button><button class="tab" data-tab="discoveries">Live discoveries <span id="discoveryCount" class="tag">0</span></button><button class="tab" data-tab="sweepstakes">Sweepstakes <span id="sweepCount" class="tag">0</span><span id="sweepDueBadge" class="tab-badge" hidden>0</span></button><button class="tab" data-tab="samples">Free samples <span id="sampleCount" class="tag">0</span></button><button class="tab" data-tab="queue">Approval queue <span id="queueBadge" class="tab-badge" hidden>0</span></button><button class="tab" data-tab="routines">Routines</button><button class="tab" data-tab="wins">Wins ledger</button><button class="tab" data-tab="ideas">Ideas</button><button class="tab" data-tab="about">About</button><button class="tab" data-tab="settings">⚙ Settings</button></nav>
 <section id="today">
   <div class="today-hero">
     <div><div class="today-kicker">Your opportunity cockpit</div><h2>Make today count.</h2><p class="muted">A clear view of what needs attention, what is coming up, and the value you have actually earned. Every action stays under your control.</p></div>
@@ -215,6 +239,7 @@ button:active{transform:scale(.97)}
   </div>
   <div id="firstRunBanner" class="first-run" hidden></div>
   <section id="vaultProfileCard" hidden aria-label="Your vault profile"></section>
+  <section id="autoTodayCard" class="auto-card" aria-label="Daily auto-run"></section>
   <p id="todayScanMeta" class="scan-meta" aria-live="polite">Last scan: loading…</p>
   <div class="today-grid">
     <article class="today-stat"><span>Needs approval</span><strong id="todayPending">0</strong><small>Waiting for your review</small></article>
@@ -243,15 +268,15 @@ button:active{transform:scale(.97)}
 </section>
 <section id="sweepstakes" class="hidden"><figure class="vault-banner"><img src="assets/category-sweepstakes.svg" alt="Golden sweepstakes drum with ruby inlays" loading="lazy"><figcaption>The Sweepstakes Vault</figcaption></figure>
 <div class="sectionhead"><div><h2>Sweepstakes finder</h2><p class="muted" id="sweepMeta">Loading sweepstakes feeds…</p></div><button type="button" id="sweepReload">Refresh listings</button></div>
-<div class="notice">These are discovery leads from third-party directories, not sponsor-verified entries. Open the sponsor's own page and read the official rules. Confirm no-purchase entry, state/age eligibility, entry frequency, deadline and privacy terms before tracking or entering. Winner Bot never submits entries.</div>
-<div class="toolbar"><input id="sweepSearch" placeholder="Search prizes, brands, sweepstakes…"><select id="sweepFrequency" aria-label="Filter sweepstakes frequency"><option value="all">All entry types</option><option value="daily">Daily entry</option><option value="instant">Instant win</option><option value="one">One-time entry</option></select><select id="sweepSort" aria-label="Sort sweepstakes"><option value="new">Newest discoveries</option><option value="deadline">Soonest deadline</option><option value="title">Prize / title A–Z</option></select></div>
+<div class="notice">These are discovery leads from third-party directories, not sponsor-verified entries. Open the sponsor's own page and read the official rules. Confirm no-purchase entry, state/age eligibility, entry frequency, deadline and privacy terms before tracking or entering. Check “Run this for me daily” and Winner Bot builds your daily entry run automatically — it opens each official page, keeps your answers one tap away, and tracks what you confirm. It cannot submit entries on sponsor sites for you (browsers block that); you tap enter, the app does the rest.</div>
+<div id="autoSweepPanel"></div><div class="toolbar"><input id="sweepSearch" placeholder="Search prizes, brands, sweepstakes…"><select id="sweepFrequency" aria-label="Filter sweepstakes frequency"><option value="all">All entry types</option><option value="daily">Daily entry</option><option value="instant">Instant win</option><option value="one">One-time entry</option></select><select id="sweepSort" aria-label="Sort sweepstakes"><option value="new">Newest discoveries</option><option value="deadline">Soonest deadline</option><option value="title">Prize / title A–Z</option></select></div>
 <div id="sweepList" class="grid"><div class="empty panel">No sweepstakes loaded yet.</div></div>
 </section>
-<section id="samples" class="hidden"><figure class="vault-banner"><img src="assets/category-samples.svg" alt="Gold gift box of luxury samples with sapphire inlays" loading="lazy"><figcaption>The Sample Vault</figcaption></figure><div class="sectionhead"><div><h2>Free Samples Center</h2><p class="muted" id="sampleMeta">Track product samples and product-testing offers.</p></div><div class="actions"><button id="refreshSamples">Refresh sample offers</button><button class="primary" id="addSample">＋ Add sample offer</button></div></div><div class="notice">Automation finds and organizes public offers, checks duplicates, and prepares reusable answers. It cannot safely submit third-party forms or access your address on another website. Open the official offer, verify it, and submit it yourself. Never pay shipping or enter payment details for a supposedly free sample.</div><div class="actions"><a href="https://www.freeflys.com/free-samples/" target="_blank" rel="noopener noreferrer">Freeflys sample directory ↗</a><a href="https://www.freeflys.com/free-samples-by-mail/" target="_blank" rel="noopener noreferrer">Free samples by mail ↗</a><a href="https://www.tryspree.com/" target="_blank" rel="noopener noreferrer">TrySpree ↗</a></div><div class="toolbar"><input id="sampleSearch" placeholder="Search samples, brands, categories…"><select id="sampleStatus"><option value="all">All statuses</option><option>New</option><option>Reviewed</option><option>Requested</option><option>Approved</option><option>Shipped</option><option>Received</option><option>Closed</option><option>Not eligible</option></select><select id="sampleType" aria-label="Filter sample type"><option value="all">All offer types</option><option value="sample">Free samples</option><option value="testing">Product testing</option><option value="freebie">Other freebies</option></select><select id="sampleSort" aria-label="Sort sample offers"><option value="new">Newest first</option><option value="title">Title A–Z</option><option value="deadline">Soonest deadline</option></select></div><div class="metrics"><article class="metric"><span>Tracked offers</span><strong id="sampleTotal">0</strong></article><article class="metric"><span>New to review</span><strong id="sampleNew">0</strong></article><article class="metric"><span>Requested</span><strong id="sampleRequested">0</strong></article><article class="metric"><span>Received</span><strong id="sampleReceived">0</strong></article></div><div id="sampleList" class="grid"></div><div class="sectionhead"><h2>Reusable form answers</h2><button id="saveSampleProfile">Save answer profile</button></div><p class="muted">Optional convenience fields stored only in this browser. Use browser autofill for your shipping address; Winner Bot deliberately does not store your street address, birth date, passwords, payment details, or government IDs.</p><div class="panel formgrid"><label>Preferred name<input id="sampleName" autocomplete="name" placeholder="Name you use on sample forms"></label><label>Email<input id="sampleEmail" type="email" autocomplete="email" placeholder="Email for sample confirmations"></label><label class="wide">Product interests / reusable notes<textarea id="sampleInterests" rows="2" placeholder="e.g. coffee, household, skincare, pet products"></textarea></label><div class="actions wide"><button data-copy-profile="sampleName">Copy name</button><button data-copy-profile="sampleEmail">Copy email</button><button data-copy-profile="sampleInterests">Copy interests</button><button id="copySampleProfileJson">Copy answer profile JSON</button><button id="copySampleBookmarklet">Copy browser form helper</button></div><div class="notice wide"><b>Browser form helper setup:</b> Copy the helper, create a browser bookmark named “Winner Bot Form Helper,” and paste the copied code into the bookmark’s URL field. On a sample offer page, first copy your answer profile JSON here, then click the bookmark and paste it when prompted. It highlights matching fields and asks before filling. It never submits a form. Some websites block bookmarklets.</div><small class="wide">Only copy answers into an official form after reviewing its privacy policy. Profile data is included in your local JSON backup. This helper only fills visible name, email and interests fields; it skips addresses, phone numbers, dates of birth, passwords, payment fields and hidden inputs.</small></div></section><section id="queue" class="hidden"><figure class="vault-banner"><img src="assets/vault-door.svg" alt="Massive gold-engraved treasure vault door with jewel inlays" loading="lazy"><figcaption>Guarded by Your Approval</figcaption></figure><div class="sectionhead"><h2>Human approval queue</h2></div><div id="queueList" class="stack"></div></section>
+<section id="samples" class="hidden"><figure class="vault-banner"><img src="assets/category-samples.svg" alt="Gold gift box of luxury samples with sapphire inlays" loading="lazy"><figcaption>The Sample Vault</figcaption></figure><div class="sectionhead"><div><h2>Free Samples Center</h2><p class="muted" id="sampleMeta">Track product samples and product-testing offers.</p></div><div class="actions"><button id="refreshSamples">Refresh sample offers</button><button class="primary" id="addSample">＋ Add sample offer</button></div></div><div class="notice">Check “Claim this for me” and Winner Bot builds your daily claim run automatically. Honest boundary: no website can silently submit forms on other sites for you — browsers block that, and claim pages use CAPTCHA/confirmation. So the run opens each official offer, puts your saved answers one tap away, and tracks what you confirm. You tap submit; the app does everything else. Never pay shipping or enter payment details for a supposedly free sample.</div><div id="autoSamplePanel"></div><div class="actions"><a href="https://www.freeflys.com/free-samples/" target="_blank" rel="noopener noreferrer">Freeflys sample directory ↗</a><a href="https://www.freeflys.com/free-samples-by-mail/" target="_blank" rel="noopener noreferrer">Free samples by mail ↗</a><a href="https://www.tryspree.com/" target="_blank" rel="noopener noreferrer">TrySpree ↗</a></div><div class="toolbar"><input id="sampleSearch" placeholder="Search samples, brands, categories…"><select id="sampleStatus"><option value="all">All statuses</option><option>New</option><option>Reviewed</option><option>Requested</option><option>Approved</option><option>Shipped</option><option>Received</option><option>Closed</option><option>Not eligible</option></select><select id="sampleType" aria-label="Filter sample type"><option value="all">All offer types</option><option value="sample">Free samples</option><option value="testing">Product testing</option><option value="freebie">Other freebies</option></select><select id="sampleSort" aria-label="Sort sample offers"><option value="new">Newest first</option><option value="title">Title A–Z</option><option value="deadline">Soonest deadline</option></select></div><div class="metrics"><article class="metric"><span>Tracked offers</span><strong id="sampleTotal">0</strong></article><article class="metric"><span>New to review</span><strong id="sampleNew">0</strong></article><article class="metric"><span>Requested</span><strong id="sampleRequested">0</strong></article><article class="metric"><span>Received</span><strong id="sampleReceived">0</strong></article></div><div id="sampleList" class="grid"></div><div class="sectionhead"><h2>Reusable form answers</h2><button id="saveSampleProfile">Save answer profile</button></div><p class="muted">Optional autofill vault, stored only in this browser inside your local backup — never transmitted anywhere by Winner Bot. Fill in only what you want one tap away during a run. No birth date, passwords, payment details, or government IDs — ever.</p><div class="panel formgrid"><label>Full name<input id="sampleName" data-profile-field="name" autocomplete="name" placeholder="Name you use on entry/claim forms"></label><label>Email<input id="sampleEmail" data-profile-field="email" type="email" autocomplete="email" placeholder="Email for confirmations"></label><label>Phone (optional)<input id="samplePhone" data-profile-field="phone" type="tel" autocomplete="tel" placeholder="Only if forms ask"></label><label class="wide">Mailing address (optional)<input id="sampleAddress" data-profile-field="address" autocomplete="street-address" placeholder="Street address for sample shipping"></label><label>City<input id="sampleCity" data-profile-field="city" autocomplete="address-level2" placeholder="San Antonio"></label><label>State<input id="sampleState2" data-profile-field="state" autocomplete="address-level1" placeholder="TX" maxlength="2"></label><label>ZIP<input id="sampleZip" data-profile-field="zip" autocomplete="postal-code" inputmode="numeric" placeholder="78223" maxlength="10"></label><label class="wide">Product interests / reusable notes<textarea id="sampleInterests" data-profile-field="interests" rows="2" placeholder="e.g. coffee, household, skincare, pet products"></textarea></label><div class="actions wide"><button data-copy-profile="sampleName">Copy name</button><button data-copy-profile="sampleEmail">Copy email</button><button data-copy-profile="sampleInterests">Copy interests</button><button type="button" data-profile-clear>Clear autofill vault</button><button id="copySampleProfileJson">Copy answer profile JSON</button><button id="copySampleBookmarklet">Copy browser form helper</button></div><div class="notice wide"><b>Browser form helper setup:</b> Copy the helper, create a browser bookmark named “Winner Bot Form Helper,” and paste the copied code into the bookmark’s URL field. On a sample offer page, first copy your answer profile JSON here, then click the bookmark and paste it when prompted. It highlights matching fields and asks before filling. It never submits a form. Some websites block bookmarklets.</div><small class="wide">Only copy answers into an official form after reviewing its privacy policy. Profile data is included in your local JSON backup — guard that file. The helper only fills visible name, email and interests fields; during a run you can one-tap copy address/phone yourself. It skips dates of birth, passwords, payment fields and hidden inputs.</small></div></section><section id="queue" class="hidden"><figure class="vault-banner"><img src="assets/vault-door.svg" alt="Massive gold-engraved treasure vault door with jewel inlays" loading="lazy"><figcaption>Guarded by Your Approval</figcaption></figure><div class="sectionhead"><h2>Human approval queue</h2></div><div id="queueList" class="stack"></div></section>
 <section id="routines" class="hidden"><figure class="vault-banner"><img src="assets/gold-bars.svg" alt="Stacks of gold bars inlaid with emeralds and diamonds" loading="lazy"><figcaption>Routines That Compound</figcaption></figure><div class="sectionhead"><h2>Automation center</h2><span class="tag">One button per task</span></div><p class="muted">Local actions run immediately. GitHub workflow buttons open the workflow page; GitHub requires you to confirm “Run workflow” there. Discovery also runs automatically each day.</p><div class="automation-grid"><button id="autoRefresh"><strong>Refresh discoveries</strong><small>Load the latest published scan</small></button><button id="autoImport"><strong>Import all new leads</strong><small>Add unseen listings as candidates</small></button><button id="autoDeadlines"><strong>Check deadlines</strong><small>Find overdue and upcoming items</small></button><button id="autoPlan"><strong>Build action plan</strong><small>Prioritize your best next steps</small></button><button id="autoDedupe"><strong>Remove duplicates</strong><small>Keep one record per source URL</small></button><button id="autoUndo"><strong>Undo cleanup</strong><small>Restore the last deduplicated list</small></button><button id="autoBackup"><strong>Download backup</strong><small>Save all browser data as JSON</small></button><button id="autoScan"><strong>Run discovery workflow</strong><small>Open GitHub to start a fresh scan</small></button><button id="autoValidate"><strong>Validate app</strong><small>Run the code and data checks</small></button><button id="autoDeploy"><strong>Deploy website</strong><small>Open the Pages deployment workflow</small></button></div><div id="automationReport" class="automation-report" aria-live="polite">Choose an automation above to run it.</div><div class="sectionhead"><h2>Repeatable routines</h2><span class="tag">Manual run logging</span></div><div id="routineList" class="panel"></div></section>
-<section id="wins" class="hidden"><figure class="vault-banner"><img src="assets/trophy.svg" alt="Gold trophy surrounded by gemstones" loading="lazy"><figcaption>Your Trophy Case</figcaption></figure><div class="sectionhead"><h2>Wins ledger</h2><div class="actions"><button id="exportWins">Export CSV</button><button id="addWin">＋ Record a win</button></div></div><div id="winSummary" class="wins-summary"></div><div id="winList" class="stack"></div></section>
+<section id="wins" class="hidden"><figure class="vault-banner"><img src="assets/trophy.svg" alt="Gold trophy surrounded by gemstones" loading="lazy"><figcaption>Your Trophy Case</figcaption></figure><div class="sectionhead"><h2>Wins ledger</h2><div class="actions"><button id="exportWins">Export CSV</button><button id="addWin">＋ Record a win</button></div></div><div id="winSummary" class="wins-summary"></div><div id="autoStatsCard"></div><div id="winList" class="stack"></div></section>
 <section id="ideas" class="hidden"><figure class="vault-banner"><img src="assets/gemstones.svg" alt="Faceted emerald, ruby, sapphire and diamond in gold settings" loading="lazy"><figcaption>Uncut Gems</figcaption></figure><div class="sectionhead"><h2>Research backlog</h2><button id="addIdea">＋ Add idea</button></div><div id="ideaList" class="grid"></div></section>
-<section id="about" class="hidden"><div class="sectionhead"><h2>About Winner Bot</h2><span class="tag">Free · Local-first · Human-controlled</span></div><div class="grid"><article class="card"><h3>What it does</h3><p class="muted">Winner Bot helps you find, evaluate, organize and track legitimate opportunities to recover money, reduce bills, access free resources, pursue no-fee income or sweepstakes, and discover and track free product samples.</p></article><article class="card"><h3>How automation works</h3><p class="muted">A scheduled public-source scan builds a discovery index from Grants.gov, a sweepstakes feed and the Freeflys sample directory. Sample leads are automatically deduplicated and imported into the Free Samples Center when the index refreshes. In-app buttons review deadlines, prioritize next steps, deduplicate records and create backups. GitHub workflow actions still require your confirmation.</p></article><article class="card"><h3>Your data and privacy</h3><p class="muted">Opportunity records stay in this browser profile using local storage. They are not synced to an account or uploaded by this static app. Export a backup before clearing browser data or switching devices. Never store passwords, Social Security numbers or bank details here.</p></article><article class="card"><h3>Zero-spend guardrail</h3><p class="muted">The default spending authorization is $0. Winner Bot does not submit entries, claims, applications, payments, purchases or personal information. The Free Samples Center tracks sample offers and stores optional reusable name, email and interests answers locally; it deliberately does not store street addresses, birth dates, passwords, payment details or government IDs. The optional browser form helper is a bookmarklet: it identifies visible name, email and interests fields, shows you exactly what it plans to fill, and waits for confirmation. It skips sensitive field types and never clicks Submit. You must inspect the completed form and submit it yourself; some websites block bookmarklets.</p></article><article class="card"><h3>Discovery is not verification</h3><p class="muted">Public listings are leads, not endorsements. Confirm the official source, eligibility, deadline, no-purchase method, fees, privacy terms and legitimacy. Grants may be limited to eligible organizations.</p></article><article class="card"><h3>How value is measured</h3><p class="muted">Potential value is an estimate weighted by your success probability. The Wins Ledger records cash and merchandise actually received, less any out-of-pocket cost you record. Estimates are never counted as earnings.</p></article></div><div class="vault-gallery">
+<section id="about" class="hidden"><div class="sectionhead"><h2>About Winner Bot</h2><span class="tag">Free · Local-first · Human-controlled</span></div><div class="grid"><article class="card"><h3>What it does</h3><p class="muted">Winner Bot helps you find, evaluate, organize and track legitimate opportunities to recover money, reduce bills, access free resources, pursue no-fee income or sweepstakes, and discover and track free product samples.</p></article><article class="card"><h3>How automation works</h3><p class="muted">A scheduled public-source scan builds a discovery index from Grants.gov, a sweepstakes feed and the Freeflys sample directory. Sample leads are automatically deduplicated and imported into the Free Samples Center when the index refreshes. In-app buttons review deadlines, prioritize next steps, deduplicate records and create backups. GitHub workflow actions still require your confirmation.</p></article><article class="card"><h3>Your data and privacy</h3><p class="muted">Opportunity records stay in this browser profile using local storage. They are not synced to an account or uploaded by this static app. Export a backup before clearing browser data or switching devices. Never store passwords, Social Security numbers or bank details here.</p></article><article class="card"><h3>Zero-spend guardrail</h3><p class="muted">The default spending authorization is $0. Winner Bot does not submit entries, claims, applications, payments, purchases or personal information. The Daily Auto-Run enrolls sweepstakes and samples by checkbox and builds each day's run; the optional autofill vault (name, email, phone, mailing address, interests) is stored only in this browser for one-tap copy during runs. Winner Bot never stores birth dates, passwords, payment details or government IDs, and never transmits your answers anywhere. The optional browser form helper is a bookmarklet: it identifies visible name, email and interests fields, shows you exactly what it plans to fill, and waits for confirmation. It skips sensitive field types and never clicks Submit. You must inspect the completed form and submit it yourself; some websites block bookmarklets.</p></article><article class="card"><h3>Discovery is not verification</h3><p class="muted">Public listings are leads, not endorsements. Confirm the official source, eligibility, deadline, no-purchase method, fees, privacy terms and legitimacy. Grants may be limited to eligible organizations.</p></article><article class="card"><h3>How value is measured</h3><p class="muted">Potential value is an estimate weighted by your success probability. The Wins Ledger records cash and merchandise actually received, less any out-of-pocket cost you record. Estimates are never counted as earnings.</p></article></div><div class="vault-gallery">
 <figure><img src="assets/crown.svg" alt="Ornate golden crown with emerald, ruby, sapphire and diamond inlays" loading="lazy"><figcaption>The Winner Bot Crown</figcaption></figure>
 <figure><img src="assets/category-grants.svg" alt="Gold-sealed grant scroll with emerald inlays" loading="lazy"><figcaption>Grants</figcaption></figure>
 <figure><img src="assets/category-sweepstakes.svg" alt="Golden sweepstakes drum with ruby inlays" loading="lazy"><figcaption>Sweepstakes</figcaption></figure>
@@ -264,23 +289,25 @@ button:active{transform:scale(.97)}
 <p class="muted" id="settingsCounts">Loading…</p>
 <div class="settings-grid">
 <article class="card"><h3>✦ Vault profile</h3><p class="muted">Your 10-question onboarding answers personalize ranking everywhere. Stored only in this browser, included in backups.</p><div class="actions"><button type="button" class="primary" data-vault-edit>Edit questionnaire answers</button><button type="button" data-vault-clear>Clear profile</button></div></article>
+<article class="card"><h3>🎟 Daily auto-run</h3><p class="muted">Checkbox enrollment for sweepstakes + free samples. Winner Bot builds each day's run, opens official pages, and tracks what you confirm — it cannot submit on other sites for you.</p><div id="autoSettingsPanel"></div></article>
+<article class="card"><h3>🗝 Autofill vault</h3><p class="muted">Optional name/email/phone/address for one-tap copy during runs. Stored only in this browser, included in backups, never transmitted by the app. No SSN, birth date, or payment fields.</p><div class="panel formgrid" data-profile-form><label>Full name<input data-profile-field="name" autocomplete="name"></label><label>Email<input data-profile-field="email" type="email" autocomplete="email"></label><label>Phone<input data-profile-field="phone" type="tel" autocomplete="tel"></label><label class="wide">Mailing address<input data-profile-field="address" autocomplete="street-address"></label><label>City<input data-profile-field="city" autocomplete="address-level2"></label><label>State<input data-profile-field="state" autocomplete="address-level1" maxlength="2"></label><label>ZIP<input data-profile-field="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10"></label><label class="wide">Interests<textarea data-profile-field="interests" rows="2"></textarea></label><div class="actions wide"><button type="button" class="primary" data-profile-save>Save autofill vault</button><button type="button" data-profile-clear>Clear</button></div></div></article>
 <article class="card" id="installCard"><h3>✦ Install Winner Bot</h3><p class="muted">Checking install options…</p></article>
 <article class="card"><h3>💾 Your data</h3><p class="muted">Everything lives in this browser (localStorage). Export a backup regularly; importing replaces local data after a preview, and a safety backup downloads first.</p><div class="actions"><button type="button" data-settings-export>Export backup</button><button type="button" data-settings-import>Import backup</button></div></article>
-<article class="card"><h3>🏰 About this app</h3><p class="muted">Winner Bot is a personal organization tool, not financial, legal, tax, or benefits advice. It never auto-enters, claims, purchases, subscribes, or contacts anyone. The app shell works offline; discoveries refresh online.</p><div class="actions"><button type="button" data-more-tab="about">About Winner Bot</button></div></article>
+<article class="card"><h3>🏰 About this app</h3><p class="muted">Winner Bot is a personal organization tool, not financial, legal, tax, or benefits advice. Auto-run builds your daily sweepstakes/sample run and tracks what you confirm; it never submits entries or claims on other sites, purchases, subscribes, or contacts anyone. The app shell works offline; discoveries refresh online.</p><div class="actions"><button type="button" data-more-tab="about">About Winner Bot</button></div></article>
 </div></section>
 <footer>Data stays in this browser unless you export it. Clearing browser storage deletes local records. Back up regularly. Public discovery runs daily through GitHub Actions; buttons provide on-demand refresh, import, deadline review, prioritization, deduplication, backup, validation and deployment shortcuts. The sample-form helper only fills approved fields after confirmation; submissions, entries, claims, purchases and sensitive personal-data disclosures always require your separate human action.</footer>
 </main>
 <nav class="bottom-nav" aria-label="Main">
 <button type="button" data-bottom-tab="today" class="active"><span class="bn-icon">✦</span>Today</button>
 <button type="button" data-bottom-tab="discoveries"><span class="bn-icon">🗺</span>Discoveries<span id="bottomDiscoveryBadge" class="tab-badge" hidden>0</span></button>
-<button type="button" data-bottom-tab="sweepstakes"><span class="bn-icon">🎟</span>Sweeps</button>
+<button type="button" data-bottom-tab="sweepstakes"><span class="bn-icon">🎟</span>Sweeps<span id="bottomSweepBadge" class="tab-badge" hidden>0</span></button>
 <button type="button" data-bottom-tab="wins"><span class="bn-icon">🏆</span>Wins</button>
 <button type="button" data-bottom-tab="more"><span class="bn-icon">☰</span>More<span id="bottomMoreBadge" class="tab-badge" hidden>0</span></button>
 </nav>
 <dialog class="dialog" id="moreSheet" aria-label="More sections"><div class="dialoghead"><h2>✦ The rest of the vault</h2><button type="button" data-close>✕</button></div>
 <div class="more-grid">
 <button type="button" data-more-tab="board"><strong>Opportunities</strong><small>Your board</small></button>
-<button type="button" data-more-tab="samples"><strong>Free samples</strong><small>Samples &amp; testing</small></button>
+<button type="button" data-more-tab="samples"><strong>Free samples</strong><small>Samples &amp; testing</small><span id="moreSampleBadge" class="tab-badge" hidden>0</span></button>
 <button type="button" data-more-tab="queue"><strong>Approval queue</strong><small>Waiting for you</small><span id="bottomQueueBadge" class="tab-badge" hidden>0</span></button>
 <button type="button" data-more-tab="routines"><strong>Routines</strong><small>Automation center</small></button>
 <button type="button" data-more-tab="ideas"><strong>Ideas</strong><small>Research backlog</small></button>
@@ -293,10 +320,11 @@ button:active{transform:scale(.97)}
 <dialog class="dialog" id="winDialog"><form id="winForm"><div class="dialoghead"><h2>Record a realized win</h2><button type="button" data-close>✕</button></div><div class="formgrid"><label class="wide">Description<input id="winTitle" required></label><label>Cash received ($)<input id="winCash" type="number" min="0" step=".01" value="0"></label><label>Merchandise value ($)<input id="winMerch" type="number" min="0" step=".01" value="0"></label><label>Out-of-pocket cost ($)<input id="winSpent" type="number" min="0" step=".01" value="0"></label><label>Date received<input id="winDate" type="date"></label><label class="wide">Evidence / notes<textarea id="winNotes" rows="2"></textarea></label></div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Record received value</button></div></form></dialog>
 <dialog class="dialog" id="sampleDialog"><form id="sampleForm"><div class="dialoghead"><h2>Add / edit sample offer</h2><button type="button" data-close>✕</button></div><input id="sampleId" type="hidden"><div class="formgrid"><label class="wide">Offer / product title<input id="sampleTitle" required maxlength="140"></label><label>Brand / category<input id="sampleCategory" placeholder="Beauty, food, household…"></label><label>Status<select id="sampleState"><option>New</option><option>Reviewed</option><option>Requested</option><option>Approved</option><option>Shipped</option><option>Received</option><option>Closed</option><option>Not eligible</option></select></label><label class="wide">Official offer URL<input id="sampleUrl" type="url" required placeholder="https://brand.example/offer"></label><label>Shipping / fees<select id="sampleCost"><option value="unknown">Unknown — verify</option><option value="free">Confirmed free</option><option value="fee">Fee required — avoid</option></select></label><label>Offer deadline<input id="sampleDeadline" type="date"></label><label class="wide">Eligibility / verification notes<textarea id="sampleNotes" rows="3" placeholder="Age/state limits, one per household, expiry, privacy terms…"></textarea></label></div><div class="notice">Only mark “Confirmed free” after checking the official offer. Do not enter payment details or accept a paid trial.</div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save sample offer</button></div></form></dialog><dialog class="dialog" id="ideaDialog"><form id="ideaForm"><div class="dialoghead"><h2>Add research idea</h2><button type="button" data-close>✕</button></div><label>Idea<input id="ideaTitle" required></label><label>Category<input id="ideaCategory" placeholder="Recovery, income, free goods…"></label><label>Notes<textarea id="ideaNotes" rows="3"></textarea></label><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save idea</button></div></form></dialog>
 <dialog id="onboardingDialog" aria-label="Vault profile questionnaire"><div class="dialoghead"><h2>✦ Personalize your vault</h2><button type="button" data-vault-close aria-label="Close questionnaire">✕</button></div><div id="onboardingBody"></div></dialog>
+<dialog id="autoRunDialog" aria-label="Daily auto-run"><div class="dialoghead"><h2>✦ Today's auto-run</h2><button type="button" data-auto-close aria-label="Close auto-run">✕</button></div><div id="autoRunBody"></div></dialog>
 <dialog class="dialog help-dialog" id="helpDialog"><h2 id="helpTitle">Help</h2><p id="helpBody"></p><div class="actions"><button type="button" data-close>Close</button></div></dialog>
 <script>
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(n)||0),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',email:'',interests:''},vaultProfile:null,ideas:[{title:'Texas unclaimed property',category:'Recovery',notes:'Use the official Texas Comptroller portal; verify identity and evidence before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
+const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',email:'',interests:'',phone:'',address:'',city:'',state:'',zip:''},vaultProfile:null,autoRun:null,ideas:[{title:'Texas unclaimed property',category:'Recovery',notes:'Use the official Texas Comptroller portal; verify identity and evidence before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
 let db;try{db=JSON.parse(localStorage.getItem('fve-v1'))||structuredClone(seed)}catch{db=structuredClone(seed)}
 db.sampleRequests ||= [];db.sampleProfile ||= {name:'',email:'',interests:''};db.vaultProfile=db.vaultProfile&&typeof db.vaultProfile==='object'?db.vaultProfile:null;db.opportunities ||= [];db.opportunities.forEach(o=>{o.entryFrequency ||= 'none';o.dailyLimit ||= 1;o.entryHistory ||= [];o.rulesUrl ||= '';});
 let discoveryData={generatedAt:null,items:[],errors:[]};
@@ -413,7 +441,7 @@ function renderSamples(){
  $('sampleReceived').textContent=items.filter(x=>x.status==='Received').length;
  $('sampleMeta').textContent=items.length+' tracked offers · '+items.filter(x=>x.status==='New').length+' new to review · '+items.filter(x=>/testing|tester|product test/i.test(x.category||'')).length+' testing programs';
  $('sampleName').value=db.sampleProfile.name||'';$('sampleEmail').value=db.sampleProfile.email||'';$('sampleInterests').value=db.sampleProfile.interests||'';
- $('sampleList').innerHTML=visible.length?visible.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.status)+'</span><span class="tag">'+esc(x.cost==='free'?'Free shipping confirmed':x.cost==='fee'?'Fee required':'Cost / shipping unverified')+'</span>'+(x.deadline?'<span class="tag">Deadline '+esc(x.deadline)+'</span>':'')+'</div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.category||'Uncategorized')+' · '+esc(x.notes||'No notes yet.')+'</p>'+(safeExternalUrl(x.url)?'<p><a href="'+safeExternalUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open source / official program ↗</a></p>':'')+'<div class="actions"><button data-sample-edit="'+esc(x.id)+'">Edit</button><button data-sample-status="'+esc(x.id)+'">Next status</button><button data-sample-delete="'+esc(x.id)+'">Delete</button></div></article>').join(''):'<div class="empty panel">No sample offers match. Add an offer or refresh the public discovery scan.</div>';
+ $('sampleList').innerHTML=visible.length?visible.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.status)+'</span><span class="tag">'+esc(x.cost==='free'?'Free shipping confirmed':x.cost==='fee'?'Fee required — skip':'Cost / shipping unverified')+'</span>'+(x.deadline?'<span class="tag">Deadline '+esc(x.deadline)+'</span>':'')+(x.claimedAt?'<span class="tag">Claimed '+esc(x.claimedAt)+'</span>':'')+(x.expectedWindow?'<span class="tag">Expected: '+esc(x.expectedWindow)+'</span>':'')+'</div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.category||'Uncategorized')+' · '+esc(x.notes||'No notes yet.')+'</p>'+(x.cost==='fee'?'<p class="muted">Not enrolled in auto-claim: a fee is required, and free means free.</p>':'<label class="auto-enroll'+(isAutoEnrolled(autoKey('sample',x.url,x.id))?' on':'')+'"><input type="checkbox" data-auto-sample="'+esc(x.id)+'" '+(isAutoEnrolled(autoKey('sample',x.url,x.id))?'checked':'')+'><span>Claim this for me<small>'+esc(autoCardStatus(autoKey('sample',x.url,x.id)))+'</small></span></label>')+(safeExternalUrl(x.url)?'<p><a href="'+safeExternalUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open source / official program ↗</a></p>':'')+'<div class="actions"><button data-sample-edit="'+esc(x.id)+'">Edit</button><button data-sample-status="'+esc(x.id)+'">Next status</button><button data-sample-delete="'+esc(x.id)+'">Delete</button></div></article>').join(''):'<div class="empty panel">No sample offers match. Add an offer or refresh the public discovery scan.</div>';
 }
 function openSample(x){$('sampleForm').reset();$('sampleId').value=x?.id||'';for(const [id,key] of Object.entries({sampleTitle:'title',sampleCategory:'category',sampleState:'status',sampleUrl:'url',sampleCost:'cost',sampleDeadline:'deadline',sampleNotes:'notes'}))$(id).value=x?.[key]??({sampleState:'New',sampleCost:'unknown'}[id]||'');$('sampleDialog').showModal()}
 $('addSample').onclick=()=>openSample();$('refreshSamples').onclick=async()=>{const ok=await loadDiscoveries();alert(ok?'Sample offers refreshed. Check the New to review count below.':'Could not refresh sample offers. Try again later.');tab('samples')};$('sampleForm').onsubmit=e=>{e.preventDefault();const id=$('sampleId').value,record={id:id||crypto.randomUUID(),title:$('sampleTitle').value.trim(),category:$('sampleCategory').value.trim(),status:$('sampleState').value,url:$('sampleUrl').value.trim(),cost:$('sampleCost').value,deadline:$('sampleDeadline').value,notes:$('sampleNotes').value.trim(),updated:Date.now()};if(record.cost==='fee'&&!confirm('This offer requires a fee. Save it only as a warning/reminder, not as a free sample?'))return;if(id)db.sampleRequests=db.sampleRequests.map(x=>x.id===id?record:x);else db.sampleRequests.unshift(record);$('sampleDialog').close();save()};
@@ -450,7 +478,7 @@ $('winList').onclick=e=>{const b=e.target.closest('[data-delete-win]');if(!b)ret
 $('addIdea').onclick=()=>$('ideaDialog').showModal();$('ideaForm').onsubmit=e=>{e.preventDefault();db.ideas.push({title:$('ideaTitle').value,category:$('ideaCategory').value,notes:$('ideaNotes').value});$('ideaDialog').close();save()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('export').onclick=downloadBackup;
-$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const file=e.target.files?.[0];if(!file)return;const d=JSON.parse(await file.text());if(!d||typeof d!=='object'||!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error('Invalid backup structure');const preview='BACKUP PREVIEW\n\nOpportunities: '+d.opportunities.length+'\nRoutines: '+d.routines.length+'\nWins: '+d.wins.length+'\nIdeas: '+d.ideas.length+'\nSamples: '+(Array.isArray(d.sampleRequests)?d.sampleRequests.length:0)+'\nVault profile: '+(d.vaultProfile&&d.vaultProfile.answers&&Object.keys(d.vaultProfile.answers).length?'included':'none')+'\n\nThis replaces the data currently in this browser. A safety backup will download first. Continue?';if(!confirm(preview))return;const clean={sampleRequests:Array.isArray(d.sampleRequests)?d.sampleRequests.filter(x=>x&&typeof x==='object'):[],sampleProfile:d.sampleProfile&&typeof d.sampleProfile==='object'?d.sampleProfile:{name:'',email:'',interests:''},vaultProfile:sanitizeVaultProfile(d.vaultProfile),opportunities:d.opportunities.filter(x=>x&&typeof x==='object'),routines:d.routines.filter(x=>x&&typeof x==='object'),wins:d.wins.filter(x=>x&&typeof x==='object'),ideas:d.ideas.filter(x=>x&&typeof x==='object')};saveBeforeReplace();const previous=db;db=clean;if(!save()){db=previous;throw Error('Could not save imported data')}alert('Backup imported successfully.')}catch(error){alert('Backup not imported: '+(error.message||'file is invalid.'))}finally{e.target.value=''}};
+$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const file=e.target.files?.[0];if(!file)return;const d=JSON.parse(await file.text());if(!d||typeof d!=='object'||!Array.isArray(d.opportunities)||!Array.isArray(d.routines)||!Array.isArray(d.wins)||!Array.isArray(d.ideas))throw Error('Invalid backup structure');const preview='BACKUP PREVIEW\n\nOpportunities: '+d.opportunities.length+'\nRoutines: '+d.routines.length+'\nWins: '+d.wins.length+'\nIdeas: '+d.ideas.length+'\nSamples: '+(Array.isArray(d.sampleRequests)?d.sampleRequests.length:0)+'\nVault profile: '+(d.vaultProfile&&d.vaultProfile.answers&&Object.keys(d.vaultProfile.answers).length?'included':'none')+'\nAuto-run enrollments: '+(d.autoRun&&d.autoRun.items?Object.keys(d.autoRun.items).length:0)+'\n\nThis replaces the data currently in this browser. A safety backup will download first. Continue?';if(!confirm(preview))return;const clean={sampleRequests:Array.isArray(d.sampleRequests)?d.sampleRequests.filter(x=>x&&typeof x==='object'):[],sampleProfile:d.sampleProfile&&typeof d.sampleProfile==='object'?d.sampleProfile:{name:'',email:'',interests:''},vaultProfile:sanitizeVaultProfile(d.vaultProfile),autoRun:sanitizeAutoRun(d.autoRun),opportunities:d.opportunities.filter(x=>x&&typeof x==='object'),routines:d.routines.filter(x=>x&&typeof x==='object'),wins:d.wins.filter(x=>x&&typeof x==='object'),ideas:d.ideas.filter(x=>x&&typeof x==='object')};saveBeforeReplace();const previous=db;db=clean;if(!save()){db=previous;throw Error('Could not save imported data')}alert('Backup imported successfully.')}catch(error){alert('Backup not imported: '+(error.message||'file is invalid.'))}finally{e.target.value=''}};
 function saveBeforeReplace(){try{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='winner-bot-before-import-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(error){console.warn('Safety backup download failed',error)}};
 
 function importSampleDiscoveries(){const found=(discoveryData.items||[]).filter(i=>String(i.category||'').toLowerCase().includes('sample')||String(i.category||'').toLowerCase().includes('freebie'));const seen=new Set(db.sampleRequests.map(x=>normalizeUrl(x.url)));let added=0;for(const i of found){const key=normalizeUrl(i.url);if(!key||seen.has(key))continue;seen.add(key);db.sampleRequests.unshift({id:crypto.randomUUID(),title:i.title,category:i.category,status:'New',url:i.url,cost:'unknown',deadline:parseDiscoveryDate(i.closeDate),notes:'Found via '+(i.source||'public index')+'. Verify the brand’s official offer, shipping, eligibility and privacy terms.',updated:Date.now()});added++}return added}
@@ -480,7 +508,7 @@ function renderSweepstakes(){
  matches.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='deadline'?(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999'):(profileMatch(b).delta-profileMatch(a).delta)||String(b.discoveredAt||'').localeCompare(String(a.discoveredAt||'')));
  $('sweepCount').textContent=String(all.length);
  $('sweepMeta').textContent=all.length+' sweepstakes leads · '+all.filter(x=>/daily/i.test(x.category+' '+x.summary)).length+' daily-entry tagged · '+all.filter(x=>/instant win/i.test(x.category+' '+x.summary)).length+' instant-win tagged. All require sponsor-rule review.';
- $('sweepList').innerHTML=matches.length?matches.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.category)+'</span><span class="tag needs-check">Sponsor rules not verified</span>'+profileTag(x)+(x.closeDate?'<span class="tag">Closes '+esc(parseDiscoveryDate(x.closeDate))+'</span>':'')+'</div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.summary||'Open the directory listing and verify the sponsor rules.')+'</p><p class="muted"><small>Found via '+esc(x.source||'public directory')+(x.alsoFoundAt?' · Also listed by '+esc(x.alsoFoundAt.join(', ')):'')+'</small></p><div class="actions"><a href="'+safeDiscoveryUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>'+(x.status==='directory'?'<span class="muted">Directory only — choose a contest from the source</span>':'<button data-add-sweep="'+x._index+'">Track this sweepstakes</button>')+'</div></article>').join(''):'<div class="empty panel">No sweepstakes match these filters. Try another entry type or refresh the scan.</div>';
+ $('sweepList').innerHTML=matches.length?matches.map(x=>'<article class="card"><div class="meta"><span class="tag">'+esc(x.category)+'</span><span class="tag needs-check">Sponsor rules not verified</span>'+profileTag(x)+(x.closeDate?'<span class="tag">Closes '+esc(parseDiscoveryDate(x.closeDate))+'</span>':'')+'<span class="tag">'+esc(autoFreqLabel(sweepFreq(x)))+'</span><span class="tag">'+esc(autoEligibilityNote(x))+'</span></div><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(x.summary||'Open the directory listing and verify the sponsor rules.')+'</p><p class="muted"><small>Found via '+esc(x.source||'public directory')+(x.alsoFoundAt?' · Also listed by '+esc(x.alsoFoundAt.join(', ')):'')+'</small></p>'+(x.status==='directory'?'<p class="muted">Directory only — choose a contest from the source</p>':'<label class="auto-enroll'+(isAutoEnrolled(autoKey('sweep',x.url,x.id))?' on':'')+'"><input type="checkbox" data-auto-sweep="'+x._index+'" '+(isAutoEnrolled(autoKey('sweep',x.url,x.id))?'checked':'')+'><span>Run this for me daily<small>'+esc(autoCardStatus(autoKey('sweep',x.url,x.id)))+'</small></span></label>')+'<div class="actions"><a href="'+safeDiscoveryUrl(x.url)+'" target="_blank" rel="noopener noreferrer">Open listing ↗</a>'+(x.status==='directory'?'':'<button data-add-sweep="'+x._index+'">Track this sweepstakes</button>')+'</div></article>').join(''):'<div class="empty panel">No sweepstakes match these filters. Try another entry type or refresh the scan.</div>';
 }
 $('discoverySearch').addEventListener('input',renderDiscoveryList);$('showProfileMismatch').addEventListener('change',renderDiscoveryList);
 $('discoveryType').addEventListener('change',renderDiscoveryList);$('discoveryVerification').addEventListener('change',renderDiscoveryList);$('discoveryDeadline').addEventListener('change',renderDiscoveryList);$('discoveryEligibility').addEventListener('change',renderDiscoveryList);$('sweepSearch').addEventListener('input',renderSweepstakes);$('sweepFrequency').addEventListener('change',renderSweepstakes);$('sweepSort').addEventListener('change',renderSweepstakes);$('sweepReload').onclick=loadDiscoveries;
@@ -923,6 +951,387 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
   }).catch(()=>{});
  });
 }
+/* ===== Auto-run: checkbox enrollment, daily run engine, autofill vault =====
+   Honest boundary: this static app cannot silently submit entries/claims on
+   third-party sites (browsers block cross-site form submission; sites use
+   CAPTCHA/confirmation). It automates everything legitimate: enrollment,
+   daily due computation, opening official pages, one-tap copy of saved
+   answers, step-through run mode, tracking, streaks, reminders. An item is
+   only marked entered/claimed when the user confirms it in run mode. */
+function sanitizeAutoRun(raw){
+ const base={sweepMaster:false,sampleMaster:false,reminder:false,items:{},optOuts:{},log:[],lastNotified:null};
+ if(!raw||typeof raw!=='object')return base;
+ base.sweepMaster=!!raw.sweepMaster;base.sampleMaster=!!raw.sampleMaster;base.reminder=!!raw.reminder;
+ base.lastNotified=typeof raw.lastNotified==='string'?raw.lastNotified:null;
+ if(raw.items&&typeof raw.items==='object')for(const [k,v] of Object.entries(raw.items)){
+  if(!v||typeof v!=='object'||!v.title||!v.url)continue;
+  base.items[k]={kind:v.kind==='sample'?'sample':'sweep',title:String(v.title),url:String(v.url),
+   deadline:parseDiscoveryDate(v.deadline)||'',frequency:['daily','weekly','one'].includes(v.frequency)?v.frequency:'daily',
+   enrolledAt:v.enrolledAt||null,lastDone:parseDiscoveryDate(v.lastDone)||null,skippedDate:parseDiscoveryDate(v.skippedDate)||null,
+   retired:!!v.retired,source:String(v.source||''),eligibility:String(v.eligibility||'')};
+ }
+ if(raw.optOuts&&typeof raw.optOuts==='object')for(const k of Object.keys(raw.optOuts))base.optOuts[k]=true;
+ if(Array.isArray(raw.log))base.log=raw.log.filter(x=>x&&x.date&&x.action).slice(-1000);
+ return base;
+}
+function ensureAuto(){
+ if(!db.autoRun||typeof db.autoRun!=='object'||!db.autoRun.items)db.autoRun=sanitizeAutoRun(db.autoRun);
+ db.sampleProfile=db.sampleProfile&&typeof db.sampleProfile==='object'?db.sampleProfile:{};
+ for(const f of ['name','email','interests','phone','address','city','state','zip'])db.sampleProfile[f]=String(db.sampleProfile[f]||'');
+ if(!db.sampleProfile.zip&&typeof vaultAnswers==='function'&&vaultAnswers().zip)db.sampleProfile.zip=String(vaultAnswers().zip);
+ if(!db.sampleProfile.state&&db.sampleProfile.zip)db.sampleProfile.state='TX';
+ return db.autoRun;
+}
+function autoKey(kind,url,id){return kind+':'+(normalizeUrl(url)||String(id||''))}
+function isAutoEnrolled(key){return !!(db.autoRun&&db.autoRun.items&&db.autoRun.items[key])}
+function sweepFreq(item){
+ const text=(String(item.category||'')+' '+String(item.summary||'')+' '+((item.alsoFoundAt||[]).join(' '))).toLowerCase();
+ if(/one[- ]time|one entry|single entry/.test(text))return 'one';
+ if(/weekly/.test(text))return 'weekly';
+ return 'daily';
+}
+function autoFreqLabel(f){return f==='one'?'One-time entry':f==='weekly'?'Weekly entry':'Daily entry'}
+function autoEligibilityNote(item){
+ const text=(String(item.title||'')+' '+String(item.summary||'')+' '+String(item.eligibilityNote||'')).toLowerCase();
+ if(/texas|\btx\b/.test(text))return 'Texas mentioned — verify in rules';
+ if(/not open to|excludes? (texas|tx)|void in/.test(text))return 'Check Texas eligibility in rules';
+ return 'TX eligibility: verify in rules';
+}
+function sweepSnapshot(item){return{kind:'sweep',title:item.title,url:item.url,deadline:parseDiscoveryDate(item.closeDate)||'',frequency:sweepFreq(item),source:item.source||'',eligibility:autoEligibilityNote(item)}}
+function sampleSnapshot(x){return{kind:'sample',title:x.title,url:x.url,deadline:x.deadline||'',frequency:'one',source:x.category||'',eligibility:'Verify brand offer + shipping'}}
+function autoAddDays(dateStr,days){const d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+days);return localDateStr(d)}
+function autoNextDue(item,today){
+ today=today||localDateStr();
+ if(item.retired)return null;
+ if(item.deadline&&item.deadline<today)return null;
+ if(item.frequency==='one')return item.lastDone?null:today;
+ if(!item.lastDone)return today;
+ if(item.frequency==='weekly')return autoAddDays(item.lastDone,7);
+ return autoAddDays(item.lastDone,1);
+}
+function autoIsDue(item,today){
+ today=today||localDateStr();
+ if(item.skippedDate===today)return false;
+ const next=autoNextDue(item,today);
+ return !!next&&next<=today;
+}
+function autoDueItems(kind,today){
+ ensureAuto();today=today||localDateStr();
+ return Object.entries(db.autoRun.items)
+  .filter(([k,v])=>(!kind||v.kind===kind)&&autoIsDue(v,today))
+  .map(([key,v])=>({key,...v}))
+  .sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999')||a.title.localeCompare(b.title));
+}
+function autoCardStatus(key){
+ ensureAuto();const item=db.autoRun.items[key],today=localDateStr();
+ if(!item)return 'Adds it to your automatic daily run';
+ if(item.retired)return 'Done — retired from the run';
+ if(item.deadline&&item.deadline<today)return 'Deadline passed';
+ if(autoIsDue(item,today))return 'In your run · due today';
+ const next=autoNextDue(item,today);
+ if(item.skippedDate===today)return 'In your run · skipped today, back tomorrow';
+ return 'In your run · next '+(next===autoAddDays(today,1)?'tomorrow':next||'—');
+}
+function autoEnroll(key,snap){
+ ensureAuto();delete db.autoRun.optOuts[key];
+ const prior=db.autoRun.items[key];
+ db.autoRun.items[key]={...snap,enrolledAt:prior?.enrolledAt||new Date().toISOString(),lastDone:prior?.lastDone||null,skippedDate:prior?.skippedDate||null,retired:prior?.retired||false};
+}
+function autoUnenroll(key,optOut){
+ ensureAuto();delete db.autoRun.items[key];
+ if(optOut)db.autoRun.optOuts[key]=true;
+}
+function autoEligibleSweeps(){return (discoveryData.items||[]).filter(x=>String(x.category||'').toLowerCase().includes('sweepstakes')&&x.status!=='directory'&&x.url&&!(parseDiscoveryDate(x.closeDate)&&parseDiscoveryDate(x.closeDate)<localDateStr()))}
+function autoEligibleSamples(){return (db.sampleRequests||[]).filter(x=>x.url&&x.cost!=='fee'&&!['Received','Closed','Not eligible'].includes(x.status))}
+function autoEnrollAll(kind){
+ ensureAuto();let added=0;
+ if(kind==='sweep')for(const item of autoEligibleSweeps()){const k=autoKey('sweep',item.url,item.id);if(!db.autoRun.items[k]&&!db.autoRun.optOuts[k]){autoEnroll(k,sweepSnapshot(item));added++}}
+ else for(const x of autoEligibleSamples()){const k=autoKey('sample',x.url,x.id);if(!db.autoRun.items[k]&&!db.autoRun.optOuts[k]){autoEnroll(k,sampleSnapshot(x));added++}}
+ return added;
+}
+function autoStats(){
+ ensureAuto();const today=localDateStr(),weekAgo=autoAddDays(today,-6);
+ const done=db.autoRun.log.filter(x=>x.action==='done');
+ const doneDates=new Set(done.map(x=>x.date));
+ let streak=0,cursor=doneDates.has(today)?today:autoAddDays(today,-1);
+ while(doneDates.has(cursor)){streak++;cursor=autoAddDays(cursor,-1)}
+ return{
+  enrolledSweep:Object.values(db.autoRun.items).filter(x=>x.kind==='sweep').length,
+  enrolledSample:Object.values(db.autoRun.items).filter(x=>x.kind==='sample').length,
+  dueSweep:autoDueItems('sweep').length,dueSample:autoDueItems('sample').length,
+  weekSweep:done.filter(x=>x.kind==='sweep'&&x.date>=weekAgo).length,
+  weekSample:done.filter(x=>x.kind==='sample'&&x.date>=weekAgo).length,
+  totalDone:done.length,streak
+ };
+}
+function autoStatsHtml(){
+ const s=autoStats();
+ return '<div class="auto-stats"><span>🔥 Streak <b>'+s.streak+' day'+(s.streak===1?'':'s')+'</b></span><span>🎟 Entries this week <b>'+s.weekSweep+'</b></span><span>🧴 Samples claimed this week <b>'+s.weekSample+'</b></span><span>Enrolled <b>'+s.enrolledSweep+' sweepstakes · '+s.enrolledSample+' samples</b></span></div>';
+}
+function autoMasterHtml(kind){
+ ensureAuto();const on=kind==='sweep'?db.autoRun.sweepMaster:db.autoRun.sampleMaster;
+ const s=autoStats();
+ const title=kind==='sweep'?'Auto-run my sweepstakes every day':'Auto-claim free samples';
+ const sub=kind==='sweep'
+  ?'On = every eligible sweepstakes is enrolled automatically, new finds included. Each morning your run is built for you: one button steps through today\'s entries.'
+  :'On = every eligible free sample is enrolled automatically, new finds included. Your claim run is built for you — fee-required offers are always excluded.';
+ const due=kind==='sweep'?s.dueSweep:s.dueSample;
+ return '<div class="auto-master"><div><h3>✦ '+title+'</h3><p class="muted">'+sub+'</p>'+autoStatsHtml()+'</div>'
+  +'<label class="auto-switch"><input type="checkbox" data-auto-master="'+kind+'" '+(on?'checked':'')+'> '+(on?'ON':'OFF')+'</label>'
+  +(due?'<button type="button" class="primary" data-auto-run="'+kind+'">▶ Run today\'s '+(kind==='sweep'?'entries':'claims')+' ('+due+' due)</button>':'')
+  +'</div>';
+}
+function renderAutoPanels(){
+ ensureAuto();
+ const sp=$('autoSweepPanel');if(sp)sp.innerHTML=autoMasterHtml('sweep');
+ const sa=$('autoSamplePanel');if(sa)sa.innerHTML=autoMasterHtml('sample');
+ const st=$('autoSettingsPanel');if(st)st.innerHTML=autoMasterHtml('sweep')+autoMasterHtml('sample')
+  +'<div class="actions"><button type="button" data-auto-reminder>'+(db.autoRun.reminder?'🔔 Daily reminder on':'🔔 Enable daily reminder')+'</button>'
+  +'<button type="button" data-auto-stop-all>Stop all auto-run enrollments</button></div>'
+  +'<p class="muted" id="autoReminderNote">'+autoReminderNote()+'</p>';
+ const ws=$('autoStatsCard');if(ws)ws.innerHTML='<article class="card" style="margin:14px 0"><h3>🎟 Auto-run record</h3>'+autoStatsHtml()+'<p class="muted">Only entries/claims you confirmed in run mode are counted. Winner Bot never submits on other sites for you.</p></article>';
+}
+function autoReminderNote(){
+ if(!('Notification' in window))return 'This browser does not support notifications — your run will be waiting on Today each morning.';
+ if(Notification.permission==='denied')return 'Notifications are blocked in browser settings — your run will be waiting on Today each morning.';
+ if(db.autoRun.reminder&&Notification.permission==='granted')return 'Reminder on: when Winner Bot is installed/opened and items are due, you get one nudge per day. Background reminders depend on your browser.';
+ return 'Optional: one nudge per day when entries/claims are due.';
+}
+function renderAutoToday(){
+ ensureAuto();const card=$('autoTodayCard');if(!card)return;
+ const s=autoStats(),due=s.dueSweep+s.dueSample;
+ const anyMaster=db.autoRun.sweepMaster||db.autoRun.sampleMaster;
+ const anyEnrolled=s.enrolledSweep+s.enrolledSample>0;
+ if(!anyEnrolled&&!anyMaster){
+  card.innerHTML='<h3>🎟 Daily auto-run</h3><p class="muted">Make sweepstakes and free samples as easy as checking a box. Turn on auto-run and Winner Bot builds your run every day — opening each official page with your answers one tap away. You tap enter/claim; the app does everything else. It cannot submit on other sites for you, and it will never pretend it did.</p><div class="actions"><button type="button" class="primary" data-auto-master-on="sweep">Auto-run my sweepstakes every day</button><button type="button" data-auto-master-on="sample">Auto-claim free samples</button></div>';
+  return;
+ }
+ card.innerHTML='<h3>🎟 Today\'s auto-run: '+s.dueSweep+' sweepstakes + '+s.dueSample+' samples due</h3>'
+  +autoStatsHtml()
+  +(due?'<p class="muted">Your run is built. One button steps through each official page — copy your answers, tap enter/claim there, confirm here, next one loads.</p><div class="actions"><button type="button" class="primary" data-auto-run="all">▶ Run today\'s entries ('+due+')</button></div>'
+       :'<p class="muted">All caught up for today. Tomorrow\'s run builds itself — daily entries return, weekly ones on their day, one-time items retire after completion.</p>')
+  +'<p class="muted"><small>Honest boundary: Winner Bot cannot submit on sponsor/brand sites for you — browsers block it. “Entered” only counts when you confirm it in run mode.</small></p>';
+ maybeNotifyDue(due);
+}
+function syncProfileFields(){
+ ensureAuto();
+ document.querySelectorAll('[data-profile-field]').forEach(input=>{
+  if(document.activeElement===input)return;
+  input.value=db.sampleProfile[input.dataset.profileField]||'';
+ });
+}
+function renderAutoAll(){ensureAuto();renderAutoToday();renderAutoPanels();syncProfileFields();updateAutoBadges()}
+function updateAutoBadges(){
+ ensureAuto();const s=autoStats();
+ const set=(id,n)=>{const el=$(id);if(!el)return;el.textContent=n>99?'99+':String(n);el.hidden=!n};
+ set('sweepDueBadge',s.dueSweep);set('bottomSweepBadge',s.dueSweep);set('moreSampleBadge',s.dueSample);
+ const pending=db.opportunities.filter(o=>o.status==='pending').length;
+ set('bottomMoreBadge',pending+s.dueSample);
+}
+async function maybeNotifyDue(due){
+ ensureAuto();const today=localDateStr();
+ if(!due||!db.autoRun.reminder||db.autoRun.lastNotified===today)return;
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ db.autoRun.lastNotified=today;localStorage.setItem('fve-v1',JSON.stringify(db));
+ const title='Winner Bot: today\'s auto-run is ready';
+ const opts={body:due+' entr'+(due===1?'y':'ies')+'/claim(s) due. Tap to run them.',icon:'assets/icon-192.svg',tag:'winner-auto-run'};
+ try{
+  if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,opts)}
+  else new Notification(title,opts);
+ }catch(e){/* reminder is best-effort */}
+}
+/* ---- Run mode ---- */
+let autoRunQueue=[],autoRunIndex=0,autoRunResults={done:0,skipped:0,stopped:0};
+function autoPrefillUrl(url){
+ ensureAuto();const p=db.sampleProfile;
+ const parts=String(p.name||'').trim().split(/\s+/);
+ const map={name:p.name,first_name:parts[0]||'',last_name:parts.slice(1).join(' '),email:p.email,phone:p.phone,address:p.address,city:p.city,state:p.state,zip:p.zip};
+ let out=String(url||'');
+ for(const [k,v] of Object.entries(map))out=out.split('{'+k+'}').join(encodeURIComponent(v||''));
+ return out;
+}
+function autoProfileCopyButtons(){
+ ensureAuto();const p=db.sampleProfile,parts=String(p.name||'').trim().split(/\s+/).filter(Boolean);
+ const fields=[['Full name',p.name],['First name',parts[0]||''],['Last name',parts.slice(1).join(' ')],['Email',p.email],['Phone',p.phone],['Address',p.address],['City',p.city],['State',p.state],['ZIP',p.zip],['Interests',p.interests]].filter(([,v])=>String(v||'').trim());
+ if(!fields.length)return '<p class="muted">No autofill answers saved yet. Add them once in Settings → Autofill vault and they will be one tap away on every run.</p><div class="actions"><button type="button" data-auto-goto-settings>Add my answers</button></div>';
+ return '<p class="muted" style="margin-bottom:0">One-tap copy your answers:</p><div class="auto-copy-grid">'
+  +fields.map(([label,value])=>'<button type="button" data-auto-copy="'+esc(value)+'" title="Copy '+esc(label)+'">⧉ '+esc(label)+': '+esc(value)+'</button>').join('')+'</div>';
+}
+function startAutoRun(kind){
+ ensureAuto();
+ autoRunQueue=autoDueItems(kind==='all'?null:kind);
+ autoRunIndex=0;autoRunResults={done:0,skipped:0,stopped:0};
+ const dlg=$('autoRunDialog');
+ if(!dlg.open)dlg.showModal();
+ renderAutoRunStep();
+}
+function renderAutoRunStep(){
+ const body=$('autoRunBody');if(!body)return;
+ const total=autoRunQueue.length;
+ if(autoRunIndex>=total){
+  const s=autoStats();
+  body.innerHTML='<h3 class="vault-q">Run complete ✦</h3>'
+   +'<p>Confirmed: <b>'+autoRunResults.done+'</b> · Skipped today: <b>'+autoRunResults.skipped+'</b> · Stopped: <b>'+autoRunResults.stopped+'</b></p>'
+   +autoStatsHtml()
+   +'<p class="muted">Only what you confirmed is counted as entered/claimed. Tomorrow\'s run builds itself — daily items return, weekly items on their day, one-time items stay retired.</p>'
+   +'<div class="actions"><button type="button" class="primary" data-auto-close>Done</button></div>';
+  return;
+ }
+ const item=autoRunQueue[autoRunIndex];
+ const pct=Math.round(autoRunIndex/total*100);
+ const href=safeExternalUrl(autoPrefillUrl(item.url));
+ body.innerHTML='<p class="vault-step-meta">'+(item.kind==='sweep'?'🎟 Sweepstakes entry':'🧴 Free sample claim')+' · '+(autoRunIndex+1)+' of '+total+'</p>'
+  +'<div class="vault-progress"><span style="width:'+pct+'%"></span></div>'
+  +'<h3 class="vault-q">'+esc(item.title)+'</h3>'
+  +'<p class="muted">'+esc(autoFreqLabel(item.frequency))+(item.deadline?' · Ends '+esc(item.deadline):' · No end date in listing')+' · '+esc(item.eligibility||'Verify eligibility in official rules')+'</p>'
+  +'<ul class="auto-checklist"><li>Free entry/claim only — never pay, donate, or accept an upsell to enter.</li><li>Uncheck marketing/opt-in boxes you do not want.</li><li>Confirm Texas/age eligibility in the official rules.</li><li>CAPTCHA or confirmation step? That tap is yours — the app cannot do it for you.</li></ul>'
+  +(href?'<div class="actions"><a href="'+href+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">Open official '+(item.kind==='sweep'?'entry':'claim')+' page ↗</button></a></div>':'<p class="muted">No valid official link saved for this item.</p>')
+  +autoProfileCopyButtons()
+  +'<div class="auto-run-actions"><button type="button" class="primary" data-auto-confirm>I '+(item.kind==='sweep'?'entered':'claimed')+' it ✓</button>'
+  +'<button type="button" data-auto-skip>Skip today</button><button type="button" data-auto-stop>Stop running this one</button></div>'
+  +'<p class="muted"><small>Winner Bot did not submit anything — this records only what you confirm.</small></p>';
+}
+function autoExpectedWindow(x){
+ const text=String(x.notes||'')+' '+String(x.title||'');
+ const m=text.match(/(\d+)\s*[-–]\s*(\d+)\s*weeks?/i);
+ if(m)return m[1]+'–'+m[2]+' weeks after claim (per listing)';
+ const m2=text.match(/(\d+)\s*weeks?/i);
+ if(m2)return 'about '+m2[1]+' weeks after claim (per listing)';
+ return '';
+}
+function autoConfirmCurrent(){
+ const item=autoRunQueue[autoRunIndex];if(!item)return;
+ ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key];
+ if(rec){rec.lastDone=today;rec.skippedDate=null;if(rec.frequency==='one')rec.retired=true}
+ db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'done'});
+ if(item.kind==='sample'){
+  const x=(db.sampleRequests||[]).find(v=>autoKey('sample',v.url,v.id)===item.key);
+  if(x){x.status='Requested';x.claimedAt=today;x.expectedWindow=autoExpectedWindow(x);x.updated=Date.now()}
+ }
+ autoRunResults.done++;autoRunIndex++;save();renderAutoRunStep();
+}
+function autoSkipCurrent(){
+ const item=autoRunQueue[autoRunIndex];if(!item)return;
+ ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key];
+ if(rec)rec.skippedDate=today;
+ db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'skip'});
+ autoRunResults.skipped++;autoRunIndex++;save();renderAutoRunStep();
+}
+function autoStopCurrent(){
+ const item=autoRunQueue[autoRunIndex];if(!item)return;
+ autoUnenroll(item.key,true);
+ autoRunResults.stopped++;autoRunIndex++;save();renderAutoRunStep();
+}
+/* ---- Wiring ---- */
+document.addEventListener('change',e=>{
+ const sweepBox=e.target.closest('[data-auto-sweep]');
+ if(sweepBox){
+  const item=discoveryData.items[Number(sweepBox.dataset.autoSweep)];if(!item)return;
+  const key=autoKey('sweep',item.url,item.id);
+  if(sweepBox.checked){autoEnroll(key,sweepSnapshot(item));toast('Enrolled — it will be in your daily run')}
+  else{autoUnenroll(key,true);toast('Removed from your daily run')}
+  save();renderSweepstakes();return;
+ }
+ const sampleBox=e.target.closest('[data-auto-sample]');
+ if(sampleBox){
+  const x=(db.sampleRequests||[]).find(v=>v.id===sampleBox.dataset.autoSample);if(!x)return;
+  const key=autoKey('sample',x.url,x.id);
+  if(sampleBox.checked){autoEnroll(key,sampleSnapshot(x));toast('Enrolled — it will be in your claim run')}
+  else{autoUnenroll(key,true);toast('Removed from your claim run')}
+  save();return;
+ }
+ const master=e.target.closest('[data-auto-master]');
+ if(master){
+  ensureAuto();const kind=master.dataset.autoMaster;
+  if(kind==='sweep')db.autoRun.sweepMaster=master.checked;else db.autoRun.sampleMaster=master.checked;
+  let added=0;
+  if(master.checked)added=autoEnrollAll(kind);
+  save();renderSweepstakes();
+  toast(master.checked?('Auto-run ON — '+added+' newly enrolled, new finds enroll automatically'):'Auto-run master OFF — existing enrollments stay until you uncheck them');
+ }
+});
+document.addEventListener('click',async e=>{
+ const runBtn=e.target.closest('[data-auto-run]');
+ if(runBtn){startAutoRun(runBtn.dataset.autoRun);return}
+ const masterOn=e.target.closest('[data-auto-master-on]');
+ if(masterOn){
+  ensureAuto();const kind=masterOn.dataset.autoMasterOn;
+  if(kind==='sweep')db.autoRun.sweepMaster=true;else db.autoRun.sampleMaster=true;
+  const added=autoEnrollAll(kind);save();renderSweepstakes();
+  toast('Auto-run ON — '+added+' enrolled. Your run builds itself every day.');
+  return;
+ }
+ if(e.target.closest('[data-auto-confirm]')){autoConfirmCurrent();return}
+ if(e.target.closest('[data-auto-skip]')){autoSkipCurrent();return}
+ if(e.target.closest('[data-auto-stop]')){autoStopCurrent();return}
+ if(e.target.closest('[data-auto-close]')){const d=$('autoRunDialog');if(d.open)d.close();renderAutoAll();return}
+ if(e.target.closest('[data-auto-goto-settings]')){const d=$('autoRunDialog');if(d.open)d.close();tab('settings');return}
+ const copyBtn=e.target.closest('[data-auto-copy]');
+ if(copyBtn){
+  try{await navigator.clipboard.writeText(copyBtn.dataset.autoCopy);toast('Copied — paste it into the official form')}
+  catch(err){toast('Clipboard blocked — long-press to copy manually')}
+  return;
+ }
+ if(e.target.closest('[data-auto-reminder]')){
+  ensureAuto();
+  if(!('Notification' in window)){toast('This browser does not support notifications — your run waits on Today');return}
+  if(db.autoRun.reminder&&Notification.permission==='granted'){db.autoRun.reminder=false;save();toast('Daily reminder off');return}
+  const perm=await Notification.requestPermission();
+  if(perm==='granted'){
+   db.autoRun.reminder=true;db.autoRun.lastNotified=null;save();
+   try{
+    if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.ready;
+     if(reg.periodicSync)await reg.periodicSync.register('winner-auto-run',{minInterval:24*60*60*1000});}
+   }catch(err){/* periodic sync is optional */}
+   toast('Daily reminder on');
+  }else toast('Notifications not granted — your run will wait on Today each morning');
+  return;
+ }
+ if(e.target.closest('[data-auto-stop-all]')){
+  if(!confirm('Stop all auto-run enrollments? Your records, wins, and samples stay untouched.'))return;
+  ensureAuto();db.autoRun.items={};db.autoRun.sweepMaster=false;db.autoRun.sampleMaster=false;
+  save();renderSweepstakes();toast('Auto-run enrollments cleared');
+  return;
+ }
+ const saveProfile=e.target.closest('[data-profile-save]');
+ if(saveProfile){
+  ensureAuto();const form=saveProfile.closest('[data-profile-form]')||document;
+  form.querySelectorAll('[data-profile-field]').forEach(input=>{db.sampleProfile[input.dataset.profileField]=input.value.trim()});
+  save();toast('Autofill vault saved in this browser only');
+  return;
+ }
+ if(e.target.closest('[data-profile-clear]')){
+  if(!confirm('Clear your autofill vault (name, email, phone, address)? Enrollments and records stay.'))return;
+  ensureAuto();for(const f of ['name','email','interests','phone','address','city','state','zip'])db.sampleProfile[f]='';
+  save();toast('Autofill vault cleared');
+ }
+});
+/* Existing Samples save button now saves the full vault */
+const _saveSampleProfileBtn=$('saveSampleProfile');
+if(_saveSampleProfileBtn)_saveSampleProfileBtn.onclick=()=>{
+ ensureAuto();
+ document.querySelectorAll('#samples [data-profile-field]').forEach(input=>{db.sampleProfile[input.dataset.profileField]=input.value.trim()});
+ save();toast('Autofill vault saved in this browser only');
+};
+/* Wrap renderers so auto UI stays fresh without touching their logic */
+const _renderBaseAuto=render;
+render=function(){_renderBaseAuto();renderAutoAll()};
+const _updateBadgesBase=updateBadges;
+updateBadges=function(){_updateBadgesBase();updateAutoBadges()};
+const _loadDiscoveriesBase=loadDiscoveries;
+loadDiscoveries=async function(){
+ const ok=await _loadDiscoveriesBase();
+ if(ok){ensureAuto();let added=0;
+  if(db.autoRun.sweepMaster)added+=autoEnrollAll('sweep');
+  if(db.autoRun.sampleMaster)added+=autoEnrollAll('sample');
+  if(added){localStorage.setItem('fve-v1',JSON.stringify(db));toast(added+' new find(s) auto-enrolled in your run')}
+  renderSweepstakes();renderAutoAll();
+ }
+ return ok;
+};
+ensureAuto();
+window.WinnerAuto={due:autoDueItems,stats:autoStats,enrollAll:autoEnrollAll,nextDue:autoNextDue,isDue:autoIsDue,startRun:startAutoRun};
+
 renderInstallCard();updateBadges();
 
 render();
