@@ -102,7 +102,8 @@ for keyword in grant_keywords:
 sweep_feeds = [
     ("Infinite Sweeps — All Sweepstakes", "https://www.infinitesweeps.com/RSS/", "All sweepstakes"),
     ("Infinite Sweeps — Instant Wins", "https://www.infinitesweeps.com/RSS/instant-win/", "Instant win"),
-    ("Infinite Sweeps — Daily Entry", "https://www.infinitesweeps.com/RSS/daily-entry/", "Daily entry")
+    ("Infinite Sweeps — Daily Entry", "https://www.infinitesweeps.com/RSS/daily-entry/", "Daily entry"),
+    ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry")
 ]
 for source, url, feed_kind in sweep_feeds:
     try:
