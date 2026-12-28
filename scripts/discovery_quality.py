@@ -39,12 +39,3 @@ def annotate_quality(item):
     item['qualityLabel'] = 'Higher confidence source' if score >= 65 else 'Review source and details' if score >= 40 else 'Low confidence / incomplete'
     return item
 
-
-def request(url, data=None, content_type=None):
-    headers = {"User-Agent": "FreeValueIntelligenceEngine/1.0 (+read-only public opportunity index)"}
-    if content_type:
-        headers["Content-Type"] = content_type
-    req = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as response:
-        return response.read()
-
