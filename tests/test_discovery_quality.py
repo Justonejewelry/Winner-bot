@@ -13,6 +13,14 @@ class DiscoveryQualityTests(unittest.TestCase):
         self.assertEqual(kind, "individual-review")
         self.assertIn("unverified", note)
 
+    def test_boilerplate_summary_does_not_misclassify_every_grant_as_individual(self):
+        kind, _ = classify_eligibility(
+            "Fiscal Year Service Area Competition",
+            "Applicant eligibility and whether individuals may apply are not verified.",
+            "Federal grant — eligibility review"
+        )
+        self.assertEqual(kind, "unknown")
+
     def test_organization_only_is_flagged(self):
         kind, _ = classify_eligibility("Eligible organizations only", "", "grant")
         self.assertEqual(kind, "organization")
