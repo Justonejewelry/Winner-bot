@@ -257,3 +257,28 @@ assert.equal(k.kClean({goal:'recover',rows:[{...rows[0],url:'javascript:alert(1)
 assert.equal(k.kClean({goal:'recover',rows:[rows[0],rows[0]],review:true}).review,false);
 console.log('Passed Opportunity Stack distinct-source, zero-cost, geography, review and changed-record assertions');
 }
+
+{
+const ds={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),discoveryData:{items:[]}};
+vm.createContext(ds);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+'\nthis.d={sweepEntryUrl,sweepInfo,sweepFields,sweepActions};',ds);
+const d=ds.d,listing='https://www.infinitesweeps.com/sweepstake/319911-Test.html',entry='https://www.sweeppromo.com/fbsweeps/sweeps/Example',rules='https://www.sweeppromo.com/fbsweeps/pages/Example/rules';
+const lead={title:'Campaign',category:'Sweepstakes',url:listing,entryUrl:entry,rulesUrl:rules,entryLinkStatus:'sponsor-located',closeDate:'2026-12-31'};
+assert.equal(d.sweepInfo(lead).entry,entry);
+assert.equal(d.sweepInfo(lead).listing,listing);
+assert.equal(d.sweepInfo(lead).rules,rules);
+assert.equal(d.sweepInfo(lead,[],'2027-01-01').entry,'');
+assert.equal(d.sweepInfo({...lead,entryLinkStatus:''}).entry,'');
+assert.equal(d.sweepInfo({...lead,entryUrl:'https://infinitesweeps.com/click/?SID=123'}).entry,'');
+assert.equal(d.sweepEntryUrl('https://bit.ly/example'),'');
+assert.equal(d.sweepEntryUrl('https://user:pass@example.com/entry'),'');
+assert.equal(d.sweepEntryUrl('https://127.0.0.1/entry'),'');
+assert.equal(d.sweepInfo({kind:'sweep',title:'Campaign',url:listing},[lead]).entry,entry);
+assert.equal(d.sweepInfo({...lead,kind:'sweep'},[{...lead,entryUrl:''}]).entry,'');
+assert.equal(d.sweepInfo({title:'Personal entry',category:'Sweepstakes',status:'candidate',url:'https://example.com/enter',rulesUrl:'https://example.com/rules'}).rules,'https://example.com/rules');
+assert(d.sweepActions(lead).includes('Open sponsor entry page'));
+assert(d.sweepActions({...lead,entryUrl:''}).includes('Direct entry not located'));
+assert.equal(d.sweepFields(lead).listingUrl,listing);
+assert(html.includes('Direct entry links only'));
+console.log('Passed direct sweepstakes destination, fallback and saved record assertions');
+}
