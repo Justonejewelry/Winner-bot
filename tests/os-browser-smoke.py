@@ -34,6 +34,9 @@ with sync_playwright() as p:
         assert photo.is_visible()
         page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/sprite-20oz.png\"]').naturalWidth > 0")
         assert 'CC BY-SA 4.0' in page.locator('#sampleList').inner_text()
+        page.locator('#sampleType').select_option('photos')
+        assert page.locator('#sampleList .sample-photo-card').count() == 1
+        assert '1 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
