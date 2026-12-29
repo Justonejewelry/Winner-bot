@@ -65,3 +65,9 @@ python3 -m http.server 8000
 ```
 
 Then visit http://localhost:8000. The live discoveries panel fetches `data/discoveries.json` from the hosted site (or your local copy when available).
+
+## WINNER OS next-generation shell
+
+This preview introduces a focused Today screen, net recorded value, local financial missions, priority quadrants, discovery freshness, a primary Actions destination and updated PWA install icons. Existing local storage records and daily discovery jobs are preserved. Mission progress is a goal tracker, not an earnings forecast; the priority model is deterministic and not sponsor verification. Optional saved contact answers are kept local and must never be interpolated into outbound URL templates. Guided run confirmations require a user check of official terms and manual completion.
+
+See [competitive research and engineering roadmap](docs/WINNER-OS-NEXT.md).
