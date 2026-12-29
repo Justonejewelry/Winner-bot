@@ -10,8 +10,9 @@ with sync_playwright() as p:
         stamp = datetime.now(timezone.utc).isoformat()
         report = {'generatedAt':stamp,'items':[
             {'id':'new-lead','title':'New example opportunity','url':'https://example.org/new','category':'Official resource directory','status':'listed','changeStatus':'new','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
-            {'id':'old-lead','title':'Old example opportunity','url':'https://example.org/old','category':'Official resource directory','status':'listed','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':2,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':2,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
+            {'id':'old-lead','title':'Old example opportunity','url':'https://example.org/old','category':'Official resource directory','status':'listed','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
+            {'id':'sprite-example','title':'FREE 20oz Sprite','url':'https://www.freeflys.com/free-samples/free-20oz-sprite/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':3,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':3,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -24,6 +25,17 @@ with sync_playwright() as p:
         assert page.locator('#osNet').inner_text() == '$0.00'
         assert page.locator('#osIntelNew').inner_text() == '1'
         assert page.locator('#osIntelSources').inner_text() == '1/1'
+        page.goto('http://127.0.0.1:8765/?view=samples', wait_until='networkidle')
+        assert page.locator('#samples .photo-hero').is_visible()
+        photo = page.locator('#sampleList img[src="assets/sprite-20oz.png"]')
+        photo.scroll_into_view_if_needed()
+        assert photo.is_visible()
+        page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/sprite-20oz.png\"]').naturalWidth > 0")
+        assert 'CC BY-SA 4.0' in page.locator('#sampleList').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
+        page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
+        assert page.locator('#sweepstakes .photo-hero').is_visible()
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
         page.locator('#osIntelReview').click()
         assert page.locator('#discoveries').is_visible()
         assert page.locator('#discoveryChange').input_value() == 'fresh'
