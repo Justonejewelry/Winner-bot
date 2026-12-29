@@ -173,3 +173,36 @@ assert(!html.includes('VICTORIA /'));
 assert(script.includes('db.victoria'));
 assert(script.includes('window.WinnerChica'));
 console.log('Passed Chica rebrand and persistence compatibility assertions');
+
+{
+const rs={URL,nRegion:x=>['CA','NY','national'].includes(x)?x:'',nItemStates:x=>x.states||[],nMatches:(x,s)=>s==='national'?x.geography==='nationwide':!s||x.geography!=='state'||(x.states||[]).includes(s),nGeoLabel:x=>x.geography||'unknown',normalizeUrl:x=>x,cUrl:x=>/^https?:\/\//.test(x||'')?x:'',intelOfficial:x=>String(x.verification||'').startsWith('Official'),parseDiscoveryDate:x=>x||'',vDate:vs.f.vDate};
+vm.createContext(rs);vm.runInContext(extract('const R_TYPES=','let rSelected=')+'\nthis.r={rRule,rClean,rToken,rResults,rMatches,rMark,rAlertRows};',rs);const r=rs.r,today='2026-12-29';
+const watch=r.rRule({id:'test',name:'Money in CA',type:'recovery',region:'CA',query:'refund',official:true});
+const lead={id:'a',title:'Example refund notice',category:'Refund / recovery notice',purpose:'Recovery',url:'https://example.org/refund',verification:'Official notice',geography:'state',states:['CA'],closeDate:'2027-01-10',dateState:'open'};
+assert(watch);assert.equal(watch.active,true);
+assert.equal(r.rRule({...watch,query:'',type:'all'}),null);
+assert.equal(r.rClean({watches:[watch,watch]}).watches.length,1);
+assert.equal(r.rClean({watches:Array.from({length:15},(_,i)=>({...watch,id:'w'+i}))}).watches.length,12);
+assert.equal(r.rMatches(lead,watch,today),true);
+assert.equal(r.rMatches({...lead,states:['NY']},watch,today),false);
+assert.equal(r.rMatches({...lead,geography:'unknown'},watch,today),true);
+assert.equal(r.rMatches({...lead,eligibility:'organization'},watch,today),false);
+assert.equal(r.rMatches({...lead,eligibility:'organization'},{...watch,includeOrg:true},today),true);
+assert.equal(r.rMatches({...lead,verification:'Third-party'},watch,today),false);
+assert.equal(r.rMatches({...lead,url:'javascript:alert(1)'},watch,today),false);
+assert.equal(r.rMatches({...lead,closeDate:'2026-12-28'},watch,today),false);
+assert.equal(r.rMatches({...lead,closeDate:'2027-02-30'},watch,today),false);
+assert.equal(r.rMatches({...lead,title:'Other notice',category:'Other',purpose:'Benefits'},watch,today),false);
+const token=r.rToken(lead),read=r.rMark(watch,[token]);
+assert.equal(r.rToken({...lead,lastSeenAt:'2027-01-11',changeStatus:'new'}),token);
+assert.notEqual(r.rToken({...lead,summary:'Changed terms'}),token);
+assert.equal(r.rResults(watch,[lead,lead],today).total,1);
+assert.equal(r.rResults(read,[lead],today).unread,0);
+assert.equal(r.rResults(read,[{...lead,summary:'Changed terms'}],today).unread,1);
+const row=r.rResults(watch,[lead],today);
+assert.equal(r.rAlertRows({rows:[row]}).length,1);
+assert.equal(r.rAlertRows({rows:[{...row,watch:{...watch,active:false}}]}).length,0);
+assert.equal(r.rAlertRows({rows:[r.rResults(read,[lead],today)]}).length,0);
+assert.equal(r.rAlertRows({rows:[row]})[0].id,r.rAlertRows({rows:[row]})[0].id);
+console.log('Passed 23 Chica Money Radar watch, deduplication and alert assertions');
+}

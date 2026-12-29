@@ -44,6 +44,35 @@ with sync_playwright() as p:
         page.locator('#nationState').select_option('')
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Horizontal overflow'
+        # Personal Radar rules stay private, remember reviewed results and surface changed terms.
+        page.locator('#rTodayOpen').click()
+        assert page.locator('#rDialog').is_visible()
+        page.locator('#rName').fill('My example watch')
+        page.locator('#rType').select_option('all')
+        page.locator('#rQuery').fill('example opportunity')
+        page.locator('#rSave').click()
+        assert page.locator('#rResults .r-entry').count() == 2
+        assert page.locator('#rTodayNew').inner_text() == '2'
+        page.locator('#rMarkAll').click()
+        assert page.locator('#rTodayNew').inner_text() == '0'
+        page.locator('#rShowAll').click()
+        assert page.locator('#rResults .r-entry').count() == 2
+        page.locator('#rDialog [data-close]').click()
+        page.reload(wait_until='networkidle')
+        assert page.locator('#rTodayNew').inner_text() == '0'
+        assert page.locator('#rTodayWatches').inner_text() == '1'
+        report['items'][0]['summary'] = 'Updated example terms'
+        page.reload(wait_until='networkidle')
+        assert page.locator('#rTodayNew').inner_text() == '1'
+        page.locator('#cAlertsBtn').click()
+        page.get_by_role('button', name='My example watch: 1 unreviewed match', exact=False).click()
+        assert page.locator('#rDialog').is_visible()
+        assert page.locator('#rResults .r-entry').count() == 1
+        assert 'New example opportunity' in page.locator('#rResults').inner_text()
+        page.locator('#rResults [data-r-review]').click()
+        assert page.locator('#rTodayNew').inner_text() == '0'
+        page.locator('#rDialog [data-close]').click()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Radar horizontal overflow'
         page.locator('#osMissionEdit').click()
         page.locator('#osGoalName').fill('Utilities')
         page.locator('#osGoalTarget').fill('250')
@@ -173,7 +202,7 @@ with sync_playwright() as p:
         assert 'Veteran refund capture test' not in raw
         assert json.loads(raw)['format'] == 'winner-vault-v1'
         page.wait_for_function("!document.getElementById('cVaultDialog').open")
-        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));d.command.captures=[];localStorage.setItem('fve-v1',JSON.stringify(d))}""")
+        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));d.command.captures=[];d.radar={watches:[]};localStorage.setItem('fve-v1',JSON.stringify(d))}""")
         page.goto('http://127.0.0.1:8765/?view=settings', wait_until='networkidle')
         page.locator('#cVaultImport').click()
         page.locator('#cVaultFile').set_input_files(str(path))
@@ -182,6 +211,15 @@ with sync_playwright() as p:
         page.locator('#cVaultSubmit').click()
         page.wait_for_function("!document.getElementById('cVaultDialog').open")
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).command.captures[0].title") == 'Veteran refund capture test'
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].name") == 'My example watch'
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].seen.length") == 3
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        page.locator('#rTodayOpen').click()
+        page.locator('#rShowAll').click()
+        page.locator('#rResults [data-r-add]').first.click()
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities.at(-1).cost === ''")
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities.at(-1).status === 'candidate'")
+        page.locator('#rDialog [data-close]').click()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Command center horizontal overflow'
         assert not errors, errors
         print(name, 'passed navigation, mission, recovery, Autopilot, capture, search, notifications and encrypted backups')
