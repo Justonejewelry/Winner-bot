@@ -1,9 +1,3 @@
-# Victoria action desk
+# Moved
 
-Winner Bot's next step after discovery: make the decision, track the action the user actually took, and reconcile the result.
-
-- **Approval inbox**: review-ready, needs checks, and tomorrow. A near deadline overrides a deferral. Approval refuses missing source links, expired/invalid deadlines, missing or nonzero estimated costs, and sweepstakes without user-verified free-entry rules. It is local permission to pursue a lead, not permission to spend, disclose data, or submit anything.
-- **Recovery tracker**: create a follow-up from an approved opportunity or manually log an action already completed outside the app. The user specifies the date and next follow-up; the default is seven days. The tracker surfaces due cases before new work. A resolved case can be closed without receipt or linked to a new cash/merchandise ledger record. Deleting that ledger record reopens the linked case. If value was already recorded manually, do not record it twice.
-- **Opportunity DNA**: only linked receipts and explicitly closed cases contribute to category history. After at least two resolved cases in a category, the ranking gets a bounded adjustment from -8 to +8. This is a preference signal, not a calibrated probability or an income forecast. Actual recorded net value remains separate from estimated net value. The priority index also uses the user's estimated net value, time, deadline urgency, and local profile fit.
-- **Privacy and persistence**: all follow-ups, deferrals, and linked receipts stay in existing browser storage and the explicit backup file. Nothing private is added to the public discovery index. No new service, paid API, submissions, accounts, or purchases. Storage clearing removes local records. The import path now also preserves the existing mission goal.
-- **Limitations**: the background scan is public/read-only; personal rankings, due follow-ups, and the action desk calculate when the app opens or becomes visible. The app does not automatically contact providers or validate whether a user-reported claim was submitted/received. A source URL is only a link, not proof of eligibility. Close or reschedule cases yourself after checking the official source.
+The assistant is now named Chica. See [the updated documentation](CHICA-ACTION-DESK.md).
