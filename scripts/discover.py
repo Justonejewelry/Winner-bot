@@ -131,7 +131,7 @@ sweep_feeds = [
 for source, url, feed_kind in sweep_feeds:
     full_source = source + " (third-party index)"
     try:
-        rows = [row for row in parse_feed(url) if merchandise_lead(row[0])][:150]
+        rows = parse_feed(url)[:150]
         for title, link, description in rows:
             add_item({
                 "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
