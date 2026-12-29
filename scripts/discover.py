@@ -14,6 +14,7 @@ from xml.etree import ElementTree as ET
 from discovery_quality import annotate_quality
 from intelligence import canonical_url, enrich
 from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
+from sweep_links import explicit_links, load_registry, apply_curated_link
 
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
@@ -51,7 +52,7 @@ def local_text(node, name):
             return "".join(child.itertext()).strip()
     return ""
 
-def parse_feed(url):
+def parse_feed(url, include_entry=False):
     root = ET.fromstring(request(url))
     nodes = root.findall(".//item") or [n for n in root.iter() if n.tag.rsplit("}", 1)[-1] == "entry"]
     parsed = []
@@ -64,11 +65,12 @@ def parse_feed(url):
                     link = child.attrib.get("href", "")
                     if link:
                         break
-        description = local_text(node, "description") or local_text(node, "summary") or local_text(node, "content")
-        description = html.unescape(re.sub(r"<[^>]+>", " ", description))
+        markup = local_text(node, "description") or local_text(node, "summary") or local_text(node, "content")
+        rich = local_text(node, "encoded") or local_text(node, "content") or markup
+        description = html.unescape(re.sub(r"<[^>]+>", " ", markup))
         description = " ".join(description.split())[:700]
         if title and link.startswith(("https://", "http://")):
-            parsed.append((title, link, description))
+            parsed.append((title, link, description, explicit_links(rich, link)) if include_entry else (title, link, description))
     return parsed
 
 # Grants.gov: multiple focused searches and pagination instead of repeatedly taking only
@@ -126,13 +128,17 @@ sweep_feeds = [
     ("Infinite Sweeps — All Sweepstakes", "https://www.infinitesweeps.com/RSS/", "All sweepstakes"),
     ("Infinite Sweeps — Instant Wins", "https://www.infinitesweeps.com/RSS/instant-win/", "Instant win"),
     ("Infinite Sweeps — Daily Entry", "https://www.infinitesweeps.com/RSS/daily-entry/", "Daily entry"),
-    ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry")
+    ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry"),
+    ("Free Stuff Times Contests", "https://www.freestufftimes.com/contests/feed/", "All sweepstakes")
 ]
 for source, url, feed_kind in sweep_feeds:
     full_source = source + " (third-party index)"
     try:
-        rows = parse_feed(url)[:150]
-        for title, link, description in rows:
+        rows = parse_feed(url, include_entry=True)[:150]
+        # Supplementary feed: only retain leads with an explicit external entry link.
+        if source == "Free Stuff Times Contests":
+            rows = [row for row in rows if row[3].get("entryUrl")]
+        for title, link, description, entry in rows:
             add_item({
                 "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
                 "title": title,
@@ -144,7 +150,8 @@ for source, url, feed_kind in sweep_feeds:
                 "status": "listed",
                 "closeDate": "",
                 "agency": "",
-                "verification": "Not sponsor-verified by Winner Bot"
+                "verification": "Not sponsor-verified by Winner Bot",
+                **entry
             })
         source_result(full_source, url, "ok" if rows else "empty", len(rows))
     except Exception as exc:
@@ -367,7 +374,13 @@ except Exception as exc:
     source_result("FTC active refund notices", FTC, "error", 0)
     errors.append("FTC active refund notices: " + str(exc)[:180])
 
-# Deduplicate by normalized URL while retaining all source attribution.
+# Match exact independently researched campaign links and retain source listing identity.
+registry = load_registry()
+for item in items:
+    if "sweepstakes" in item.get("category", "").lower() and item.get("status") != "directory":
+        apply_curated_link(item, registry, datetime.now(timezone.utc).date())
+
+# Deduplicate by normalized listing URL while retaining all source attribution.
 dedup = {}
 for item in items:
     key = canonical_url(item["url"])
@@ -381,10 +394,23 @@ for item in items:
         if item.get("source") != prior.get("source"):
             source_names.add(item.get("source", "Unknown source"))
         prior["alsoFoundAt"] = sorted(source_names)
+        if not prior.get("entryUrl") and item.get("entryUrl"):
+            prior.update({k: v for k, v in item.items() if k.startswith("entryLink") or k in ("entryUrl", "rulesUrl", "entryFrequency")})
         if len(item.get("summary", "")) > len(prior.get("summary", "")):
             prior["summary"] = item["summary"]
 
-records = list(dedup.values())
+# Two discovery feeds may point to the same actual campaign form. Keep the
+# first listing identity and source provenance; never queue duplicate direct entries.
+records, entries = [], {}
+for item in dedup.values():
+    entry_key = canonical_url(item.get("entryUrl")) if "sweepstakes" in item.get("category", "").lower() else ""
+    if entry_key and entry_key in entries:
+        prior = entries[entry_key]
+        prior["alsoFoundAt"] = sorted(set(prior.get("alsoFoundAt", [])) | {item.get("source", "Unknown source")} | set(item.get("alsoFoundAt", [])))
+        continue
+    if entry_key:
+        entries[entry_key] = item
+    records.append(item)
 for item in records:
     annotate_quality(item)
 

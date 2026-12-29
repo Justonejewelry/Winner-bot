@@ -13,8 +13,10 @@ with sync_playwright() as p:
             {'id':'old-lead','title':'Old example opportunity','url':'https://example.org/old','category':'Official resource directory','status':'listed','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'sprite-example','title':'FREE 20oz Sprite','url':'https://www.freeflys.com/free-samples/free-20oz-sprite/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'},
             {'id':'property-example','title':'Unclaimed Property Search','url':'https://example.org/property','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
-            {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':5,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':5,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
+            {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
+            {'id':'sweep-direct','title':'Sponsor campaign test','url':'https://www.infinitesweeps.com/sweepstake/999-test.html','entryUrl':'https://example.org/sponsor/entry','rulesUrl':'https://example.org/sponsor/rules','entryLinkStatus':'sponsor-located','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'},
+            {'id':'sweep-unresolved','title':'Unresolved sweep test','url':'https://www.infinitesweeps.com/sweepstake/998-test.html','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':7,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':7,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -40,6 +42,19 @@ with sync_playwright() as p:
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
+        assert page.locator('#sweepList .sweep-enter').count() == 1
+        assert page.locator('#sweepList .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
+        assert 'Direct entry not located' in page.locator('#sweepList').inner_text()
+        page.locator('#sweepLinks').select_option('direct')
+        assert page.locator('#sweepList article').count() == 1
+        assert page.locator('#sweepList a[href="https://example.org/sponsor/rules"]').count() == 1
+        assert page.locator('#sweepList a[href="https://www.infinitesweeps.com/sweepstake/999-test.html"]').count() == 1
+        page.locator('#sweepList [data-auto-sweep]').check()
+        page.locator('#autoSweepPanel [data-auto-run="sweep"]').click()
+        assert page.locator('#autoRunDialog .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
+        page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
+        page.locator('#sweepList [data-auto-sweep]').uncheck()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sweep link overflow'
         page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
         # Opportunity Stacks use separate current leads and explicit compatibility review.
         page.locator('#kOpen').click()

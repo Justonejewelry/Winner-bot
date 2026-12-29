@@ -99,6 +99,8 @@ class IntelligenceTests(unittest.TestCase):
                 return Resp(b"<html><h2>Today's Free Samples by Mail:</h2><ul><li><a href='/free-samples/free-20oz-sprite/'>FREE 20oz Sprite</a></li><li><a href='/free-stuff-freebies/free-kong-toy-for-dogs-or-cats/'>FREE KONG Toy for Dogs or Cats</a></li><li><a href='/free-samples/gift-card/'>FREE Gift Card</a></li><li><a href='https://example.org/sample'>FREE Sample Box</a></li><li><a href='/free-samples/free-20oz-sprite/'>FREE 20oz Sprite</a></li></ul><h2>Other posts</h2><ul><li><a href='/free-samples/free-cream/'>FREE Cream Sample</a></li></ul></html>")
             if "reallyfreesamples" in url:
                 return Resp(b"<rss><channel></channel></rss>")
+            if "freestufftimes.com" in url:
+                return Resp(b"<rss><channel><item><title>Example direct sweep</title><link>https://www.freestufftimes.com/contests/example/</link><description><![CDATA[<a href='https://example.org/enter'>Enter giveaway</a><a href='https://example.org/rules'>Official Rules</a>]]></description></item></channel></rss>")
             return Resp(b"<rss><channel><item><title>Contest</title><link>https://example.org/prize?utm_source=feed</link><description>Read rules</description></item></channel></rss>")
         old = Path.cwd()
         try:
@@ -110,6 +112,7 @@ class IntelligenceTests(unittest.TestCase):
                     runpy.run_path(str(SCRIPTS/"discover.py"), run_name="__main__")
                     second = json.loads(Path("data/discoveries.json").read_text())
                 self.assertEqual(first["intelligence"]["summary"]["sourcesWithWarnings"], 2)
+                self.assertTrue(any(i.get("entryUrl") == "https://example.org/enter" and i.get("entryLinkStatus") == "source-reported" for i in first["items"]))
                 self.assertEqual({i["title"] for i in first["items"] if i.get("source") == "Freeflys sample directory"}, {"FREE 20oz Sprite", "FREE KONG Toy for Dogs or Cats"})
                 self.assertEqual(sum(i.get("geography") == "state" for i in first["items"]), 3)
                 self.assertTrue(any(i.get("states") == ["NY"] and i.get("purpose") == "Recovery" for i in first["items"]))
