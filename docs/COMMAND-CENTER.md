@@ -1,0 +1,11 @@
+# Winner Command Center
+
+The app shell exposes Search, Capture, Notifications and Settings from every view. The briefing and Autopilot adjust to the latest on-device state.
+
+- **Capture** accepts a pasted link/text and an optional PNG/JPEG/WebP screenshot. It extracts the first valid HTTP(S) URL from pasted text, never opens it or transmits it. Images are reduced to a JPEG thumbnail on-device (up to 180 KB of encoded data per item and 1.8 MB aggregate for new captures). The original image stays in the user's files. No OCR or cloud image processing. Avoid credentials or sensitive documents. Explicitly adding a captured item creates an unverified candidate with unknown cost, no inferred value/probability, and no approval. A matching URL is detected before adding.
+- **Universal search** queries saved opportunities, follow-ups, captures, samples, receipts, routines, ideas and the loaded public discovery catalogue. Results navigate back to the appropriate local workflow. No network search or external submissions occur.
+- **Notifications** prioritize overdue/due follow-ups, near deadlines, active timers, pending approvals, captured leads and fresh-scan changes. Read flags persist locally. Current alerts remain visible until the underlying action is resolved. The app computes them when open/on refresh; it does not introduce server push or guarantee background OS reminders.
+- **Encrypted backup** uses Web Crypto AES-256-GCM with a fresh 96-bit IV and key derived via PBKDF2-HMAC-SHA256 (600,000 iterations; fresh 128-bit salt). The format is versioned and authenticated. Use a strong unique passphrase (12–256 characters); loss cannot be recovered. Export/restore runs locally. Restoring previews and confirms record replacement and creates an encrypted safety export with the same supplied passphrase. Legacy JSON backups still work and are not encrypted. The live browser localStorage database is not encrypted at rest. The user can still delete local data with browser settings. This is not a password manager.
+- Installed app shortcuts open the capture or search dialog directly. Home-screen installation support depends on browser/platform.
+
+No additional paid service, credentials, external account creation, auto-submission or remote personal storage is introduced.

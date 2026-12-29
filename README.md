@@ -86,3 +86,7 @@ See [Victoria action desk](docs/VICTORIA-ACTION-DESK.md) for the approval inbox,
 ### Victoria Autopilot
 
 See [Victoria Autopilot](docs/VICTORIA-AUTOPILOT.md) for daily time budgets, persistent work sessions, overdue value tracking and weekly outcome review.
+
+### Winner Command Center
+
+See [command center](docs/COMMAND-CENTER.md) for universal search, quick capture, prioritized notifications and optional password-encrypted backups.

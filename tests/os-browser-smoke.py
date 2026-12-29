@@ -1,5 +1,5 @@
 """Browser checks for WINNER's app shell. Run with playwright and chromium installed."""
-import json, os
+import json, os, base64
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
@@ -111,7 +111,63 @@ with sync_playwright() as p:
         assert '$450.00/h' in page.locator('#pWeekRows').inner_text()
         assert '1 of 2' in page.locator('#pWeekCoverage').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Autopilot horizontal overflow'
+        # Quick capture keeps a local screenshot and promotes only an unverified candidate.
+        page.locator('#cCaptureBtn').click()
+        page.locator('#cCaptureTitle').fill('Veteran refund capture test')
+        page.locator('#cCaptureNotes').fill('Review https://example.org/demo-refund')
+        assert page.locator('#cCaptureUrl').input_value() == 'https://example.org/demo-refund'
+        png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=')
+        page.locator('#cCaptureImage').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png})
+        page.wait_for_function("document.getElementById('cCaptureImageStatus').textContent.includes('Thumbnail ready')")
+        page.locator('#cCaptureSave').click()
+        assert 'Veteran refund capture test' in page.locator('#cCaptureList').inner_text()
+        assert page.locator('#cCaptureList .c-thumb').count() == 1
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).command.captures[0].image.startsWith('data:image/jpeg;base64,')")
+        page.locator('#cCaptureList [data-c-promote]').click()
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities.at(-1).cost === ''")
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities.at(-1).status === 'candidate'")
+        page.locator('#cCaptureDialog [data-close]').click()
+        page.locator('#cSearchBtn').click()
+        page.locator('#cQuery').fill('veteran refund capture')
+        page.locator('#cScope').select_option('saved')
+        assert page.locator('#cSearchList [data-c-result]').count() == 1
+        page.locator('#cSearchList [data-c-result]').click()
+        assert page.locator('#detailDialog').is_visible()
+        assert page.locator('#detailTitle').inner_text() == 'Veteran refund capture test'
+        assert page.get_by_role('button', name='View original capture').is_visible()
+        page.locator('#detailDialog [data-close]').first.click()
+        page.locator('#cAlertsBtn').click()
+        assert page.locator('#cAlertList [data-c-alert]').count() > 0
+        page.locator('#cReadAll').click()
+        assert page.locator('#cReadAll').is_disabled()
+        page.locator('#cAlertDialog [data-close]').click()
+        assert page.locator('#cAlertBadge').is_hidden()
+        # Real browser-native encryption roundtrip and authentication failure.
+        crypto_result = page.evaluate("""async () => {const v=window.WinnerCommand;const data={title:'private 例',count:3};const pass='test-only-long-passphrase';const box=await v.encrypt(data,pass);const result=await v.decrypt(box,pass);let rejected=false;try{await v.decrypt(box,'wrong-test-passphrase')}catch(e){rejected=true}return {ok:result.title===data.title&&result.count===3,hidden:!JSON.stringify(box).includes(data.title),rejected}}""")
+        assert crypto_result == {'ok':True,'hidden':True,'rejected':True}
+        page.locator('.os-settings').click()
+        page.locator('#cVaultExport').click()
+        page.locator('#cVaultPass').fill('browser-test-passphrase')
+        page.locator('#cVaultConfirm').fill('browser-test-passphrase')
+        with page.expect_download() as download_info:
+            page.locator('#cVaultSubmit').click()
+        downloaded = download_info.value
+        path = downloaded.path()
+        raw = path.read_text()
+        assert 'Veteran refund capture test' not in raw
+        assert json.loads(raw)['format'] == 'winner-vault-v1'
+        page.wait_for_function("!document.getElementById('cVaultDialog').open")
+        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));d.command.captures=[];localStorage.setItem('fve-v1',JSON.stringify(d))}""")
+        page.goto('http://127.0.0.1:8765/?view=settings', wait_until='networkidle')
+        page.locator('#cVaultImport').click()
+        page.locator('#cVaultFile').set_input_files(str(path))
+        page.locator('#cVaultPass').fill('browser-test-passphrase')
+        page.once('dialog', lambda d: d.accept())
+        page.locator('#cVaultSubmit').click()
+        page.wait_for_function("!document.getElementById('cVaultDialog').open")
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).command.captures[0].title") == 'Veteran refund capture test'
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Command center horizontal overflow'
         assert not errors, errors
-        print(name, 'passed navigation, mission, recovery, approval, autopilot timer and outcome accounting')
+        print(name, 'passed navigation, mission, recovery, Autopilot, capture, search, notifications and encrypted backups')
         context.close()
     browser.close()

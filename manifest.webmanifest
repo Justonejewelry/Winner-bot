@@ -22,13 +22,23 @@
     }
   ],
   "id": "./",
-  "name": "Winner \u2014 Personal value intelligence",
+  "name": "Winner — Personal value intelligence",
   "orientation": "portrait-primary",
   "scope": "./",
   "short_name": "Winner",
   "start_url": "./",
   "theme_color": "#090d12",
   "shortcuts": [
+    {
+      "name": "Quick capture",
+      "short_name": "Capture",
+      "url": "./?action=capture"
+    },
+    {
+      "name": "Search Winner",
+      "short_name": "Search",
+      "url": "./?action=search"
+    },
     {
       "name": "Review actions",
       "short_name": "Actions",

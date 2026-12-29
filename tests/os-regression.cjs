@@ -103,3 +103,41 @@ assert.equal(p.pWeekly([pursuit],[receipt],[case1],today).measured,1);
 assert.equal(p.pWeekly([pursuit],[receipt],[case1,{...case2,oppId:'opp'}],today).measured,0);
 console.log('Passed 29 Victoria Autopilot planning and accounting assertions');
 }
+
+{
+const cs={URL, vText:(x,n=200)=>typeof x==='string'?x.trim().slice(0,n):'',V_CATEGORIES:['Recovery','Other'],vDate:vs.f.vDate,vStatus:vs.f.vStatus};
+vm.createContext(cs);
+vm.runInContext(extract('const C_IMAGE_MAX=','function cEntries(')+'\nthis.f={cUrl,cExtractUrl,cCaptureClean,cClean,cRankSearch,cAlertSet,cImageValid};',cs);
+const c=cs.f;
+assert.equal(c.cUrl('javascript:alert(1)'),'');
+assert.equal(c.cUrl('https://name:secret@example.org/'),'');
+assert.equal(c.cUrl('https://example.org/offer'),'https://example.org/offer');
+assert.equal(c.cExtractUrl('Open https://example.org/refund. Thanks'),'https://example.org/refund');
+assert.equal(c.cExtractUrl('nothing here'),'');
+assert.equal(c.cImageValid('data:image/svg+xml;base64,abcd'),false);
+assert.equal(c.cImageValid('data:image/jpeg;base64,abcd'),true);
+assert.equal(c.cImageValid('data:image/jpeg;base64,'+'a'.repeat(180000)),false);
+const cap={id:'cap-x',title:'Refund lead',notes:'Veteran refund',url:'https://example.org/refund',category:'Recovery',day:'2026-12-29'};
+assert.equal(c.cCaptureClean({...cap,image:'data:image/svg+xml;base64,abcd'}).image,'');
+assert.equal(c.cCaptureClean({id:'empty',title:'Empty'}),null);
+assert.equal(c.cClean({captures:[cap,cap]}).captures.length,1);
+assert.equal(c.cClean({read:['a','a',5]}).read.length,1);
+const entries=[{kind:'capture',title:'Refund lead',detail:'Saved',keywords:'Veteran refund'},{kind:'discovery',title:'Another offer',detail:'public',keywords:'veteran refund'},{kind:'opp',title:'Refund',detail:'veteran'}];
+assert.equal(c.cRankSearch(entries,'veteran refund').length,3);
+assert.equal(c.cRankSearch(entries,'refund','capture')[0].kind,'capture');
+assert.equal(c.cRankSearch(entries,'veteran refund','saved').length,1);
+assert.equal(c.cRankSearch(entries,'unknown').length,0);
+assert.equal(c.cRankSearch(entries,'').length,0);
+const today='2026-12-29',case1={id:'r',title:'Follow up',follow:'2026-12-28',closed:false},deadline={id:'o',title:'Deadline',status:'candidate',deadline:'2026-12-30'};
+const args={today,soon:'2027-01-01',cases:[case1],opportunities:[deadline],wins:[],captures:[cap],generatedAt:'scan',changes:2,fresh:true,active:null,pending:0};
+const alerts=c.cAlertSet(args);
+assert.equal(alerts[0].kind,'follow');
+assert.equal(alerts[1].kind,'opp');
+assert.equal(alerts[2].kind,'captures');
+assert.equal(alerts[3].kind,'discover');
+assert.equal(c.cAlertSet({...args,wins:[{recoveryId:'r'}]}).some(x=>x.kind==='follow'),false);
+assert.equal(c.cAlertSet({...args,captures:[{...cap,oppId:'o'}]}).some(x=>x.kind==='captures'),false);
+assert.equal(c.cAlertSet({...args,fresh:false}).some(x=>x.id==='stale:'+today),true);
+assert.equal(c.cAlertSet({...args,opportunities:[{...deadline,deadline:'2026-12-28'}]}).some(x=>x.kind==='opp'),false);
+console.log('Passed 25 command center capture, search and alert assertions');
+}
