@@ -18,6 +18,9 @@ with sync_playwright() as p:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         assert not errors, errors
+        assert 'CHICA /' in page.locator('#cBriefingTitle').inner_text()
+        assert 'CHICA AUTOPILOT' in page.locator('#pAutopilot').inner_text()
+        assert page.locator('[aria-label="Chica action desk"]').count() == 1
         assert page.locator('#osNet').inner_text() == '$0.00'
         assert page.locator('#osIntelNew').inner_text() == '1'
         assert page.locator('#osIntelSources').inner_text() == '1/1'

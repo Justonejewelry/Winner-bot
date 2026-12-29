@@ -56,7 +56,7 @@ vs.db.victoria={cases:[],snoozes:[{id:'one',until:'2026-12-30'},{id:'late',until
 assert.equal(v.vDecisions().later[0].o.id,'one');
 assert.equal(v.vDecisions().ready[0].o.id,'late');
 assert.equal(v.vDecisions().check[0].o.id,'fee');
-console.log('Passed 21 Victoria outcome and safety assertions');
+console.log('Passed 21 Chica outcome and safety assertions');
 
 {
 const ps={vText:(x,n=200)=>typeof x==='string'?x.trim().slice(0,n):'',V_CATEGORIES:['Recovery','Other'],vDate:vs.f.vDate,vAmount:n=>Number.isFinite(Number(n))&&Number(n)>=0?Number(n):0,vStatus:vs.f.vStatus,vLinkedWin:(c,w)=>w.find(x=>x.recoveryId===c.id),autoAddDays:vs.autoAddDays};
@@ -101,7 +101,7 @@ assert.equal(p.pWeekly([], [receipt], [case1],today).measured,0);
 const pursuit={...p.pTask({kind:'pursue',ref:'opp',title:'Pursue',category:'Recovery',minutes:15}),actual:10,day:today,id:'p1'};
 assert.equal(p.pWeekly([pursuit],[receipt],[case1],today).measured,1);
 assert.equal(p.pWeekly([pursuit],[receipt],[case1,{...case2,oppId:'opp'}],today).measured,0);
-console.log('Passed 29 Victoria Autopilot planning and accounting assertions');
+console.log('Passed 29 Chica Autopilot planning and accounting assertions');
 }
 
 {
@@ -165,3 +165,11 @@ assert.equal(n.nShield({url:'https://example.org',title:'Advance fee required'})
 assert.equal(n.nCategory({purpose:'Recovery'}),'Recovery');
 console.log('Passed 17 nationwide region and Scam Shield assertions');
 }
+
+assert(html.includes('CHICA AUTOPILOT'));
+assert(html.includes('CHICA / MORNING BRIEFING'));
+assert(html.includes('aria-label="Chica action desk"'));
+assert(!html.includes('VICTORIA /'));
+assert(script.includes('db.victoria'));
+assert(script.includes('window.WinnerChica'));
+console.log('Passed Chica rebrand and persistence compatibility assertions');

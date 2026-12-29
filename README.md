@@ -79,13 +79,13 @@ The Today briefing shows public discovery changes, source health and a local pro
 
 See [background intelligence architecture](docs/BACKGROUND-INTELLIGENCE.md).
 
-### Victoria action desk
+### Chica action desk
 
-See [Victoria action desk](docs/VICTORIA-ACTION-DESK.md) for the approval inbox, recovery tracker, linked receipts and outcome-based priority adjustment.
+See [Chica action desk](docs/CHICA-ACTION-DESK.md) for the approval inbox, recovery tracker, linked receipts and outcome-based priority adjustment.
 
-### Victoria Autopilot
+### Chica Autopilot
 
-See [Victoria Autopilot](docs/VICTORIA-AUTOPILOT.md) for daily time budgets, persistent work sessions, overdue value tracking and weekly outcome review.
+See [Chica Autopilot](docs/CHICA-AUTOPILOT.md) for daily time budgets, persistent work sessions, overdue value tracking and weekly outcome review.
 
 ### Winner Command Center
 
