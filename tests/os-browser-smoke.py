@@ -81,7 +81,37 @@ with sync_playwright() as p:
         page.locator('#queueList [data-approve=safe]').click()
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities[0].status") == 'approved'
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Actions horizontal overflow'
+        # Autopilot prioritizes an overdue follow-up within a strict budget.
+        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));const today=new Date();const date=n=>{const x=new Date(today);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};d.victoria.cases.push({id:'overdue',title:'Overdue reimbursement test',category:'Recovery',submitted:date(-3),follow:date(-1),expected:60,notes:'Test only',closed:false});localStorage.setItem('fve-v1',JSON.stringify(d))}""")
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        page.locator('#pBudget').select_option('10')
+        assert page.locator('#pOverdue').inner_text() == '1'
+        assert page.locator('#pPotential').inner_text() == '$60.00'
+        assert page.locator('#pPlanList [data-p-start]').count() == 1
+        assert 'Overdue reimbursement test' in page.locator('#pPlanList').inner_text()
+        page.locator('#pPlanList [data-p-start="follow:overdue"]').click()
+        assert page.locator('#queue').is_visible()
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        assert page.locator('#pActive').is_visible()
+        assert page.locator('#pActiveName').inner_text() == 'Overdue reimbursement test'
+        page.locator('#pFinish').click()
+        page.locator('#pLogMinutes').fill('8')
+        page.locator('#pLogForm button[type=submit]').click()
+        assert page.locator('#pTimeSpent').inner_text() == '8 min logged'
+        assert page.locator('#pTimeRemaining').inner_text() == '2 min left'
+        assert page.locator('#pPlanList [data-p-start]').count() == 0
+        page.locator('#pRecoveryBtn').click()
+        page.locator('#vRecoveryList [data-v-case-receive=overdue]').click()
+        page.locator('#winCash').fill('60')
+        page.locator('#winForm button.primary').click()
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        assert page.locator('#pOverdue').inner_text() == '0'
+        page.locator('#pWeekly summary').click()
+        assert page.locator('#pWeekTime').inner_text() == '8 min'
+        assert '$450.00/h' in page.locator('#pWeekRows').inner_text()
+        assert '1 of 2' in page.locator('#pWeekCoverage').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Autopilot horizontal overflow'
         assert not errors, errors
-        print(name, 'passed navigation, mission, persistence, matrix, settings, shortcut')
+        print(name, 'passed navigation, mission, recovery, approval, autopilot timer and outcome accounting')
         context.close()
     browser.close()

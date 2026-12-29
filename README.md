@@ -82,3 +82,7 @@ See [background intelligence architecture](docs/BACKGROUND-INTELLIGENCE.md).
 ### Victoria action desk
 
 See [Victoria action desk](docs/VICTORIA-ACTION-DESK.md) for the approval inbox, recovery tracker, linked receipts and outcome-based priority adjustment.
+
+### Victoria Autopilot
+
+See [Victoria Autopilot](docs/VICTORIA-AUTOPILOT.md) for daily time budgets, persistent work sessions, overdue value tracking and weekly outcome review.
