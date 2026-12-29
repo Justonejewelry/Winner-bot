@@ -14,7 +14,8 @@ from xml.etree import ElementTree as ET
 from discovery_quality import annotate_quality
 from intelligence import canonical_url, enrich
 from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
-from sweep_links import explicit_links, load_registry, apply_curated_link
+from sweep_links import (explicit_links, load_registry, apply_curated_link,
+                         retained_campaigns, CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL)
 
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
@@ -376,9 +377,17 @@ except Exception as exc:
 
 # Match exact independently researched campaign links and retain source listing identity.
 registry = load_registry()
+scan_day = datetime.now(timezone.utc).date()
 for item in items:
     if "sweepstakes" in item.get("category", "").lower() and item.get("status") != "directory":
-        apply_curated_link(item, registry, datetime.now(timezone.utc).date())
+        apply_curated_link(item, registry, scan_day)
+
+# Short RSS feeds may stop listing campaigns before official deadlines. Keep
+# recently researched, dated campaigns as separately attributed references.
+retained = list(retained_campaigns(items, registry, scan_day))
+for item in retained:
+    add_item(item)
+source_result(CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL, "directory", len(retained))
 
 # Deduplicate by normalized listing URL while retaining all source attribution.
 dedup = {}
