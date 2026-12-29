@@ -228,3 +228,32 @@ assert(html.includes('assets/sweepstakes-hero.png'));
 for(const file of ['assets/sprite-20oz.png','assets/kong-dog-toy.jpg','assets/sweepstakes-hero.png','assets/sample-photo-atlas.png'])assert(fs.statSync(file).size>1000);
 console.log('Passed approved merchandise photo matching, credits, and original illustration assertions');
 }
+
+{
+const ks={URL,N_STATES:{CA:'California',NY:'New York'},nRegion:x=>['CA','NY','national'].includes(x)?x:'',nItemStates:x=>x.states||[],nGeo:x=>x.geography||'unknown',nMatches:(x,s)=>s==='national'?x.geography==='nationwide':!s||x.geography!=='state'||(x.states||[]).includes(s),nShield:x=>x.url.startsWith('https://')?[]:['unsafe'],normalizeUrl:x=>x,cUrl:x=>/^https?:\/\//.test(x||'')?x:'',intelOfficial:x=>String(x.verification||'').startsWith('Official'),parseDiscoveryDate:x=>x||'',vDate:vs.f.vDate,vText:(x,n=200)=>typeof x==='string'?x.trim().slice(0,n):''};
+vm.createContext(ks);vm.runInContext(extract('function rHash','function rTypeMatch')+extract('const K_LANES=','function kCandidates')+'\nthis.k={kLane,kCandidate,kClean,kSuggest,kCheck};',ks);
+const k=ks.k,today='2026-12-29',a={title:'Unclaimed property search',category:'Recovery',purpose:'Recovery',url:'https://example.org/property',verification:'Official directory',geography:'nationwide',dateState:'none',qualityScore:80},b={...a,title:'Workers Owed Wages',url:'https://example.org/wages'},c={...a,title:'Refunds and settlements',url:'https://example.org/refund'},state={...a,geography:'state',states:['CA']};
+assert.equal(k.kLane(a),'property');
+assert.equal(k.kLane(b),'wages');
+assert.equal(k.kLane(c),'refund');
+assert.equal(k.kCandidate({...a,cost:1},'public','',today),null);
+assert.equal(k.kCandidate({...a,eligibility:'organization'},'public','',today),null);
+assert.equal(k.kCandidate({...a,closeDate:'2026-12-28'},'public','',today),null);
+assert.equal(k.kCandidate({...a,title:'Credit card signup bonus'},'public','',today),null);
+assert.equal(k.kCandidate(state,'public','',today),null);
+assert.equal(k.kCandidate(state,'public','NY',today),null);
+assert(k.kCandidate(state,'public','CA',today));
+const source=[a,a,b,c].map(x=>k.kCandidate(x,'public','',today)),rows=k.kSuggest(source,'recover');
+assert.equal(rows.length,3);
+assert.equal(new Set(rows.map(x=>x.key)).size,3);
+assert.equal(new Set(rows.map(x=>x.lane)).size,3);
+let plan=k.kClean({goal:'recover',region:'',rows:rows.map(x=>({...x,checked:true})),review:true});
+assert.equal(plan.rows.length,3);
+assert.equal(k.kCheck(plan,source,'').ready,true);
+assert.equal(k.kCheck(plan,source,'CA').ready,false);
+assert.equal(k.kCheck(plan,source.slice(0,2),'').ready,false);
+assert.equal(k.kCheck(plan,[...source.slice(0,3),k.kCandidate({...c,summary:'changed'},'public','',today)],'').ready,false);
+assert.equal(k.kClean({goal:'recover',rows:[{...rows[0],url:'javascript:alert(1)'}]}),null);
+assert.equal(k.kClean({goal:'recover',rows:[rows[0],rows[0]],review:true}).review,false);
+console.log('Passed Opportunity Stack distinct-source, zero-cost, geography, review and changed-record assertions');
+}
