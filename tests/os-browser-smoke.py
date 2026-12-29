@@ -12,11 +12,13 @@ with sync_playwright() as p:
             {'id':'new-lead','title':'New example opportunity','url':'https://example.org/new','category':'Official resource directory','status':'listed','changeStatus':'new','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'old-lead','title':'Old example opportunity','url':'https://example.org/old','category':'Official resource directory','status':'listed','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'sprite-example','title':'FREE 20oz Sprite','url':'https://www.freeflys.com/free-samples/free-20oz-sprite/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'},
+            {'id':'neilmed-example','title':'FREE NeilMed Sinus Rinse Kit or NasaFlo Neti Pot','url':'https://www.freeflys.com/free-samples/free-neilmed-sinus-rinse-bottle-kit/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'},
+            {'id':'kong-example','title':'FREE KONG Toy for Dogs or Cats','url':'https://www.freeflys.com/free-stuff-freebies/free-kong-toy-for-dogs-or-cats/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'},
             {'id':'property-example','title':'Unclaimed Property Search','url':'https://example.org/property','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-direct','title':'Sponsor campaign test','url':'https://www.infinitesweeps.com/sweepstake/999-test.html','entryUrl':'https://example.org/sponsor/entry','rulesUrl':'https://example.org/sponsor/rules','entryLinkStatus':'sponsor-located','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-unresolved','title':'Unresolved sweep test','url':'https://www.infinitesweeps.com/sweepstake/998-test.html','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':7,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':7,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':9,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -30,15 +32,21 @@ with sync_playwright() as p:
         assert page.locator('#osIntelNew').inner_text() == '1'
         assert page.locator('#osIntelSources').inner_text() == '1/1'
         page.goto('http://127.0.0.1:8765/?view=samples', wait_until='networkidle')
-        assert page.locator('#samples .photo-hero').is_visible()
+        assert page.locator('#samples .photo-hero').count() == 0
+        assert page.locator('#sampleList .sample-art').count() == 0
+        assert page.locator('#sampleList article').filter(has_text='FREE KONG Toy for Dogs or Cats').locator('img').count() == 0
         photo = page.locator('#sampleList img[src="assets/sprite-20oz.png"]')
         photo.scroll_into_view_if_needed()
         assert photo.is_visible()
         page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/sprite-20oz.png\"]').naturalWidth > 0")
         assert 'CC BY-SA 4.0' in page.locator('#sampleList').inner_text()
+        neilmed = page.locator('#sampleList img[src="assets/neilmed-sinus-rinse.jpg"]')
+        neilmed.scroll_into_view_if_needed()
+        assert neilmed.is_visible()
+        page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/neilmed-sinus-rinse.jpg\"]').naturalWidth > 0")
         page.locator('#sampleType').select_option('photos')
-        assert page.locator('#sampleList .sample-photo-card').count() == 1
-        assert '1 with actual photos' in page.locator('#sampleMeta').inner_text()
+        assert page.locator('#sampleList .sample-photo-card').count() == 2
+        assert '2 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
