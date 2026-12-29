@@ -131,6 +131,10 @@ def apply_curated_link(item, registry, today=None):
     item.update(entryUrl=entry, rulesUrl=rules, entryLinkStatus="sponsor-located",
                 entryLinkEvidence=rules or entry, entryLinkCheckedOn=str(checked),
                 entryLinkNote=str(row.get("note") or "")[:350])
+    # A sponsor may run multiple separately named prize packages with an
+    # identical directory title. A curated display name distinguishes them.
+    if row.get("displayTitle"):
+        item["title"] = str(row["displayTitle"])[:250]
     if close:
         item["closeDate"] = str(close)
     if row.get("entryFrequency") in ("daily", "weekly", "one"):
