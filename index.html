@@ -467,7 +467,7 @@ function importTopRecommendations(){
 }
 function buildTodayActions(){
  const today=localDateStr(),soon=localDateStr(new Date(Date.now()+7*86400000));
- const active=db.opportunities.filter(o=>['candidate','pending','approved'].includes(o.status));
+ const active=db.opportunities.filter(o=>['candidate','pending','approved'].includes(o.status)&&(!o.deadline||o.deadline>=today)&&!(Number(o.cost)>0));
  const actions=[],used=new Set();
  const addOpp=(o,priority,reason)=>{if(used.has('opp:'+o.id))return;used.add('opp:'+o.id);actions.push({kind:'opp',id:o.id,title:o.title,meta:o.category||'Opportunity',priority,reason,deadline:o.deadline||'9999',ev:((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,score:score(o),match:profileMatch(o).delta})};
  active.filter(o=>o.status==='pending').forEach(o=>addOpp(o,0,'Needs your approval'));
@@ -1448,7 +1448,7 @@ function osRender(){
  const wins=db.wins||[],cash=wins.reduce((v,w)=>v+osNum(w.cash),0),goods=wins.reduce((v,w)=>v+osNum(w.merch),0),cost=wins.reduce((v,w)=>v+osNum(w.spent),0);
  $('osNet').textContent=osMoney(cash+goods-cost);$('osCash').textContent=osMoney(cash);$('osGoods').textContent=osMoney(goods);$('osSpend').textContent=osMoney(cost);
  $('osDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
- const all=db.opportunities||[],pending=all.filter(o=>o.status==='pending'),today=localDateStr(),ready=all.filter(o=>['approved','candidate','pending'].includes(o.status)&&['urgent','cultivate'].includes(osQuadrant(o,today))).sort(osRank);
+ const all=db.opportunities||[],today=localDateStr(),allPending=all.filter(o=>o.status==='pending'),pending=allPending.filter(o=>(!o.deadline||o.deadline>=today)&&osNum(o.cost)<=0&&safeExternalUrl(o.url)),ready=all.filter(o=>['approved','candidate','pending'].includes(o.status)&&['urgent','cultivate'].includes(osQuadrant(o,today))).sort(osRank);
  const due=autoDueItems().length,expired=all.filter(o=>o.status!=='passed'&&o.deadline&&o.deadline<today).length;
  const focus=ready[0];$('osFocusTitle').textContent=pending.length?pending.length+' decision'+(pending.length===1?'':'s')+' waiting':focus?'Prioritize your strongest lead':due?due+' guided review'+(due===1?'':'s')+' due':'You’re caught up';
  $('osFocusText').textContent=pending.length?'Review the source, eligibility, estimated value and costs before approving an action.':focus?focus.title:due?'Your guided queue is prepared. Check the official rules before acting.':'Let the scheduled discovery scan surface fresh opportunities, then review only what matters.';
@@ -1458,7 +1458,7 @@ function osRender(){
  const goal=osGoal(),net=goal?wins.filter(w=>typeof w.date==='string'&&w.date>=goal.start&&w.date<=today).reduce((v,w)=>v+osNum(w.cash)+osNum(w.merch)-osNum(w.spent),0):0,pct=goal?Math.max(0,Math.min(100,net/Number(goal.target)*100)):0;
  $('osMissionTitle').textContent=goal?goal.name:'Set a financial goal';$('osMissionAmount').textContent=goal?osMoney(net)+' / '+osMoney(goal.target):'Not set';$('osMissionBar').style.width=pct+'%';$('osMissionBar').parentElement.setAttribute('aria-valuenow',String(Math.round(pct)));$('osMissionNote').textContent=goal?'Since '+goal.start+' · '+Math.round(pct)+'% of net-value target. Targets are not forecasts.':'Track actual recorded net value toward a personal goal.';
  const counts={urgent:0,cultivate:0,delegate:0,eliminate:0};all.forEach(o=>counts[osQuadrant(o,today)]++);['urgent','cultivate','delegate','eliminate'].forEach((k,i)=>$('osQ'+(i+1)).textContent=counts[k]);
- const badge=$('osActionsBadge');badge.textContent=pending.length>99?'99+':String(pending.length);badge.hidden=!pending.length;
+ const badge=$('osActionsBadge');badge.textContent=allPending.length>99?'99+':String(allPending.length);badge.hidden=!allPending.length;
  const stamp=Date.parse(discoveryData.generatedAt||''),age=(Date.now()-stamp)/3600000,issues=(discoveryData.errors||[]).length;
  $('osHealth').textContent=discoveryLoadState==='failed'?'Index unavailable. Local tracking still works; cached leads require rechecking.':discoveryLoadState==='loading'?'Checking the published read-only scan…':!Number.isFinite(stamp)?'No scan timestamp available. Verify source dates manually.':(age>36?'Stale index · ':'')+relativeScanTime(discoveryData.generatedAt)+' · '+(discoveryData.items||[]).length+' leads · '+issues+' source warning(s). Eligibility still requires review.';
  $('osConnection').classList.toggle('offline',!navigator.onLine);$('osConnection').innerHTML='<span class="os-dot"></span>'+(navigator.onLine?'Local mode':'Offline');
@@ -1472,7 +1472,8 @@ $('osMatrixList').onclick=e=>{const el=e.target.closest('[data-os-review]');if(e
 const osRenderBase=render;render=function(){osRenderBase();osRender();$('osMatrixList').replaceChildren()};
 const osRenderTodayBase=renderToday;renderToday=function(){osRenderTodayBase();osRender()};
 window.addEventListener('online',osRender);window.addEventListener('offline',osRender);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')osRender()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){osRender();if(navigator.onLine&&discoveryLoadState!=='loading'&&Date.now()-osLastRefresh>30*60*1000){osLastRefresh=Date.now();loadDiscoveries().catch(()=>{});}}});
+let osLastRefresh=Date.now();
 renderInstallCard();updateBadges();
 
 render();
