@@ -48,6 +48,58 @@ with sync_playwright() as p:
         assert page.locator('#sampleList .sample-photo-card').count() == 2
         assert '2 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
+        # Bulk form helper: real DOM inputs on a synthetic HTTPS sample page.
+        assert page.locator('#copySampleProfileJson').inner_text() == 'Copy all form answers'
+        helper = page.evaluate('wbFormHelper.toString()')
+        sample_bundle = page.evaluate("""wbContactPayload({name:'Alex Example',email:'alex@example.test',phone:'5551234567',address:'100 Test Street',city:'Test City',state:'TX',zip:'01234',interests:'coffee',password:'never-copy'})""")
+        assert 'never-copy' not in sample_bundle
+        assert 'winnerbot.contact.v1' in sample_bundle
+        assert page.evaluate("wbContactPayload({password:'never-copy'})") == ''
+        form_markup = """<!doctype html><html><body>
+        <form id="sample" onsubmit="window.submitted=true;return false">
+        <label>First name<input name="first_name" autocomplete="given-name"></label>
+        <label>Last name<input name="last_name" autocomplete="family-name"></label>
+        <label>Email<input type="email" autocomplete="email"></label>
+        <label>Phone<input type="tel" autocomplete="tel"></label>
+        <label>Street address<input autocomplete="street-address"></label>
+        <label>City<input autocomplete="address-level2"></label>
+        <label>State<select autocomplete="address-level1"><option value="">Choose</option><option value="Texas">Texas</option></select></label>
+        <label>ZIP<input autocomplete="postal-code"></label>
+        <label>Interests<textarea name="interests"></textarea></label>
+        <label>Full name<input id="already" value="Existing"></label>
+        <label>Birth date<input id="birth" autocomplete="bday"></label>
+        <input type="hidden" id="hidden" name="email">
+        <label><input type="checkbox" id="consent">Consent</label>
+        <label>Security code<input id="otp" autocomplete="one-time-code"></label>
+        <button type="submit">Submit</button></form>
+        <form id="signup"><label>Email<input type="email" id="other"></label></form>
+        <form id="payment"><label>Card number<input autocomplete="cc-number" id="card"></label><label>Email<input type="email" id="checkout-email"></label></form>
+        </body></html>"""
+        context.route('https://sample.example.test/form', lambda route: route.fulfill(status=200,content_type='text/html',body=form_markup))
+        helper_page = context.new_page()
+        helper_page.goto('https://sample.example.test/form',wait_until='domcontentloaded')
+        messages = []
+        def handle_form_dialog(dialog):
+            messages.append(dialog.message)
+            dialog.accept()
+        helper_page.on('dialog',handle_form_dialog)
+        helper_page.evaluate("async ([source,payload]) => {await (0,eval)('('+source+')')(payload)}",[helper,sample_bundle])
+        assert sum('Fill 9 empty contact field(s)?' in m for m in messages) == 1, messages
+        assert helper_page.locator('[autocomplete="given-name"]').input_value() == 'Alex'
+        assert helper_page.locator('[autocomplete="family-name"]').input_value() == 'Example'
+        assert helper_page.locator('#sample input[type=email]').input_value() == 'alex@example.test'
+        assert helper_page.locator('[autocomplete="tel"]').input_value() == '5551234567'
+        assert helper_page.locator('[autocomplete="street-address"]').input_value() == '100 Test Street'
+        assert helper_page.locator('[autocomplete="address-level2"]').input_value() == 'Test City'
+        assert helper_page.locator('select').input_value() == 'Texas'
+        assert helper_page.locator('[autocomplete="postal-code"]').input_value() == '01234'
+        assert helper_page.locator('textarea').input_value() == 'coffee'
+        assert helper_page.locator('#already').input_value() == 'Existing'
+        for field in ['#birth','#hidden','#otp','#other','#card','#checkout-email']:
+            assert helper_page.locator(field).input_value() == '', field
+        assert not helper_page.locator('#consent').is_checked()
+        assert helper_page.evaluate('!window.submitted')
+        helper_page.close()
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
         assert page.locator('#sweepList .sweep-enter').count() == 1
