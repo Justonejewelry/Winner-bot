@@ -1,1 +1,48 @@
-{"background_color":"#04070f","categories":["finance","productivity","utilities"],"description":"Find, verify, and track legitimate free value: sweepstakes, samples, settlements, grants, and unclaimed money. Local-first, $0 default, human-controlled.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"assets/icon-192.svg","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"assets/icon-512.svg","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"assets/icon-maskable-512.svg","type":"image/png"}],"id":"./","name":"Winner Bot — Opportunity Vault","orientation":"portrait-primary","scope":"./","short_name":"Winner Bot","start_url":"./","theme_color":"#04070f"}
+{
+  "background_color": "#090d12",
+  "categories": [
+    "finance",
+    "productivity",
+    "utilities"
+  ],
+  "description": "Find, verify, and track legitimate free value: sweepstakes, samples, settlements, grants, and unclaimed money. Local-first, $0 default, human-controlled.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "assets/winner-os-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/winner-os-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "name": "Winner \u2014 Personal value intelligence",
+  "orientation": "portrait-primary",
+  "scope": "./",
+  "short_name": "Winner",
+  "start_url": "./",
+  "theme_color": "#090d12",
+  "shortcuts": [
+    {
+      "name": "Review actions",
+      "short_name": "Actions",
+      "url": "./?view=queue"
+    },
+    {
+      "name": "Discover opportunities",
+      "short_name": "Discover",
+      "url": "./?view=discoveries"
+    },
+    {
+      "name": "Wins ledger",
+      "short_name": "Ledger",
+      "url": "./?view=wins"
+    }
+  ]
+}

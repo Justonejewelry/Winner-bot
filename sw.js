@@ -1,11 +1,14 @@
 /* Winner Bot service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-v2';
+const CACHE = 'winner-bot-os-v3';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/winner-os-180.png',
+  './assets/winner-os-192.png',
+  './assets/winner-os-512.png',
   './assets/icon-192.svg',
   './assets/icon-512.svg',
   './assets/icon-maskable-512.svg',
@@ -38,7 +41,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('winner-bot-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -57,11 +60,11 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(cache => cache.put(isHtml ? './index.html' : req, copy));
+          if (res.ok) { const copy = res.clone();
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put(isHtml ? './index.html' : './data/discoveries.json', copy))); }
           return res;
         })
-        .catch(() => caches.match(isHtml ? './index.html' : req, { ignoreSearch: true }))
+        .catch(() => caches.match(isHtml ? './index.html' : './data/discoveries.json', { ignoreSearch: true }))
     );
     return;
   }
@@ -98,7 +101,7 @@ self.addEventListener('periodicsync', event => {
   if (event.tag === 'winner-auto-run') {
     event.waitUntil(self.registration.showNotification("Winner Bot: today's auto-run", {
       body: 'Your sweepstakes entries and sample claims are built and waiting. Tap to run them.',
-      icon: 'assets/icon-192.svg',
+      icon: 'assets/winner-os-192.png',
       tag: 'winner-auto-run'
     }));
   }
