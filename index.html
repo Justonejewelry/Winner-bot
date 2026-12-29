@@ -760,7 +760,7 @@ function helpTextFor(el){
 function showHelp(title,body){$('helpTitle').textContent=title||'Help';$('helpBody').textContent=body||'Review the official source and verify details before acting.';$('helpDialog').showModal()}
 function installHelpDots(root=document){
  if(localStorage.getItem('fve-help-off')==='1')return;
- root.querySelectorAll('button:not(.help-dot):not(#helpToggle),input:not([type=file]),select,textarea').forEach(el=>{if(el.closest('#onboardingDialog,#vaultProfileCard,.bottom-nav,#moreSheet,.top'))return;
+ root.querySelectorAll('button:not(.help-dot):not(#helpToggle),input:not([type=file]),select,textarea').forEach(el=>{if(el.closest('#onboardingDialog,#vaultProfileCard,#rDialog,#rTodayCard,.bottom-nav,#moreSheet,.top'))return;
   if(el.dataset.helpReady)return;el.dataset.helpReady='1';
   const dot=document.createElement('button');dot.type='button';dot.className='help-dot';dot.textContent='?';dot.setAttribute('aria-label','Help for '+(el.id||el.innerText||el.name||'this control'));dot.title='What does this do?';
   dot.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const title=el.labels?.[0]?.innerText?.trim()||el.innerText?.trim()||el.getAttribute('aria-label')||el.placeholder||el.title||'How this works';showHelp(title,helpTextFor(el))});

@@ -52,6 +52,7 @@ with sync_playwright() as p:
         page.locator('#rQuery').fill('example opportunity')
         page.locator('#rSave').click()
         assert page.locator('#rResults .r-entry').count() == 2
+        assert page.locator('#rDialog').evaluate('(el) => el.scrollWidth <= el.clientWidth + 1'), 'Radar dialog horizontal overflow'
         assert page.locator('#rTodayNew').inner_text() == '2'
         page.locator('#rMarkAll').click()
         assert page.locator('#rTodayNew').inner_text() == '0'
@@ -65,7 +66,7 @@ with sync_playwright() as p:
         page.reload(wait_until='networkidle')
         assert page.locator('#rTodayNew').inner_text() == '1'
         page.locator('#cAlertsBtn').click()
-        page.get_by_role('button', name='My example watch: 1 unreviewed match', exact=False).click()
+        page.locator('#cAlertList [data-c-alert]').filter(has_text='My example watch: 1 unreviewed match').click()
         assert page.locator('#rDialog').is_visible()
         assert page.locator('#rResults .r-entry').count() == 1
         assert 'New example opportunity' in page.locator('#rResults').inner_text()
