@@ -1,7 +1,7 @@
 /* Winner Bot service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-os-v13';
+const CACHE = 'winner-bot-os-v14';
 const SHELL = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ const SHELL = [
   './assets/category-grants.svg',
   './assets/category-sweepstakes.svg',
   './assets/category-samples.svg',
+  './assets/sprite-20oz.png',
+  './assets/neilmed-sinus-rinse.jpg',
   './assets/category-testing.svg',
   './assets/category-benefits.svg',
   './assets/category-unclaimed.svg'

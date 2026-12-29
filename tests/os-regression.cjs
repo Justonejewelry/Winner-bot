@@ -210,23 +210,27 @@ console.log('Passed 23 Chica Money Radar watch, deduplication and alert assertio
 {
 const ms={URL,esc:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')};
 vm.createContext(ms);
-vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('const M_APPROVED_PHOTOS=','function renderSamples')+'\nthis.m={merchandisePhoto,sampleArtKind,samplePhoto};',ms);
-const m=ms.m, sprite={title:'FREE 20oz Sprite',url:'https://www.freeflys.com/free-samples/free-20oz-sprite/'},kong={title:'FREE KONG Toy for Dogs or Cats',url:'https://www.freeflys.com/free-stuff-freebies/free-kong-toy-for-dogs-or-cats/'};
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('const M_APPROVED_PHOTOS=','function renderSamples')+'\nthis.m={merchandisePhoto,samplePhoto};',ms);
+const m=ms.m, sprite={title:'FREE 20oz Sprite',url:'https://www.freeflys.com/free-samples/free-20oz-sprite/'},kong={title:'FREE KONG Toy for Dogs or Cats',url:'https://www.freeflys.com/free-stuff-freebies/free-kong-toy-for-dogs-or-cats/'},neilmed={title:'FREE NeilMed Sinus Rinse Kit or NasaFlo Neti Pot',url:'https://www.freeflys.com/free-samples/free-neilmed-sinus-rinse-bottle-kit/'};
 assert.equal(m.merchandisePhoto(sprite).asset,'assets/sprite-20oz.png');
 assert.equal(m.merchandisePhoto({...sprite,url:sprite.url+'?utm_source=example'}).license,'CC BY-SA 4.0');
 assert.equal(m.merchandisePhoto({...sprite,title:'FREE Sprite Zero'}),null);
 assert.equal(m.merchandisePhoto({...sprite,url:'https://example.org/wrong'}),null);
-assert.equal(m.merchandisePhoto(kong).asset,'assets/kong-dog-toy.jpg');
-assert(m.samplePhoto(kong).includes('exact model or cat toy may vary'));
+assert.equal(m.merchandisePhoto(neilmed).asset,'assets/neilmed-sinus-rinse.jpg');
+assert(m.samplePhoto(neilmed).includes('OathOn'));
+assert(m.samplePhoto(neilmed).includes('one listed product option'));
 assert(m.samplePhoto(sprite).includes('Famartin'));
-assert.equal(m.sampleArtKind({title:'FREE Dove Cream Mask Sample'}),'beauty');
-assert.equal(m.sampleArtKind({title:'FREE KONG Toy for Dogs or Cats'}),'pet');
-assert.equal(m.sampleArtKind({title:'FREE software download'}),'');
-assert.equal(m.sampleArtKind({title:'FREE Gift Card'}),'');
-assert(m.samplePhoto({title:'FREE protein bar'}).includes('illustrative only'));
+assert.equal(m.merchandisePhoto(kong),null);
+assert.equal(m.samplePhoto(kong),'');
+assert.equal(m.samplePhoto({title:'FREE Dove Cream Mask Sample'}),'');
+assert.equal(m.samplePhoto({title:'FREE protein bar'}),'');
+assert.equal(m.samplePhoto({title:'FREE software download'}),'');
+assert(!html.includes('sample-photo-atlas.png'));
+assert(!html.includes('sample-art-'));
+assert(!html.includes('photo-hero sample-hero'));
 assert(html.includes('assets/sweepstakes-hero.png'));
-for(const file of ['assets/sprite-20oz.png','assets/kong-dog-toy.jpg','assets/sweepstakes-hero.png','assets/sample-photo-atlas.png'])assert(fs.statSync(file).size>1000);
-console.log('Passed approved merchandise photo matching, credits, and original illustration assertions');
+for(const file of ['assets/sprite-20oz.png','assets/neilmed-sinus-rinse.jpg','assets/sweepstakes-hero.png'])assert(fs.statSync(file).size>1000);
+console.log('Passed exact product photo matching, credits, and no placeholder artwork assertions');
 }
 
 {
