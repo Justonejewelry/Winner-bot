@@ -58,6 +58,7 @@ assert.equal(v.vDecisions().ready[0].o.id,'late');
 assert.equal(v.vDecisions().check[0].o.id,'fee');
 console.log('Passed 21 Victoria outcome and safety assertions');
 
+{
 const ps={vText:(x,n=200)=>typeof x==='string'?x.trim().slice(0,n):'',V_CATEGORIES:['Recovery','Other'],vDate:vs.f.vDate,vAmount:n=>Number.isFinite(Number(n))&&Number(n)>=0?Number(n):0,vStatus:vs.f.vStatus,vLinkedWin:(c,w)=>w.find(x=>x.recoveryId===c.id),autoAddDays:vs.autoAddDays};
 vm.createContext(ps);
 vm.runInContext(extract('const P_BUDGETS=','function pCandidates(')+'\nthis.f={pTask,pClean,pRecovery,pPlan,pWeekly};',ps);
@@ -101,3 +102,4 @@ const pursuit={...p.pTask({kind:'pursue',ref:'opp',title:'Pursue',category:'Reco
 assert.equal(p.pWeekly([pursuit],[receipt],[case1],today).measured,1);
 assert.equal(p.pWeekly([pursuit],[receipt],[case1,{...case2,oppId:'opp'}],today).measured,0);
 console.log('Passed 29 Victoria Autopilot planning and accounting assertions');
+}
