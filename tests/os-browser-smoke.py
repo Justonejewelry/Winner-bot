@@ -26,6 +26,19 @@ with sync_playwright() as p:
         assert page.locator('#discoveryChange').input_value() == 'fresh'
         assert 'New example opportunity' in page.locator('#discoveryList').inner_text()
         assert 'Old example opportunity' not in page.locator('#discoveryList').inner_text()
+        # Region choice is independent of mailing address and persists locally.
+        page.locator('#nationState').select_option('CA')
+        assert page.locator('#nationLabel').inner_text() == 'California'
+        page.locator('#nationState').select_option('national')
+        assert 'New example opportunity' not in page.locator('#discoveryList').inner_text()
+        page.locator('#nationState').select_option('CA')
+        page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
+        assert page.locator('#nationTodayLabel').inner_text() == 'California'
+        page.locator('#nationToday').click()
+        assert page.locator('#nationState').input_value() == 'CA'
+        assert page.evaluate("!JSON.parse(localStorage.getItem('fve-v1')).sampleProfile.state")
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Nationwide panel horizontal overflow'
+        page.locator('#nationState').select_option('')
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Horizontal overflow'
         page.locator('#osMissionEdit').click()

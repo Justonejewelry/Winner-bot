@@ -141,3 +141,27 @@ assert.equal(c.cAlertSet({...args,fresh:false}).some(x=>x.id==='stale:'+today),t
 assert.equal(c.cAlertSet({...args,opportunities:[{...deadline,deadline:'2026-12-28'}]}).some(x=>x.kind==='opp'),false);
 console.log('Passed 25 command center capture, search and alert assertions');
 }
+
+{
+const ns={URL,db:{nationState:'CA'}};
+vm.createContext(ns);vm.runInContext(extract('const N_STATES=','const seed=')+'\nthis.n={N_STATES,nRegion,nGeo,nMatches,nRecommendation,nShield,nCategory,nGeoLabel};',ns);
+const n=ns.n;
+assert.equal(Object.keys(n.N_STATES).length,56);
+assert.equal(n.nRegion('CA'),'CA');
+assert.equal(n.nRegion('XX'),'');
+assert.equal(n.nRegion({}),'');
+assert.equal(n.nMatches({geography:'state',states:['NY']},'CA'),false);
+assert.equal(n.nMatches({geography:'state',states:['CA']},'CA'),true);
+assert.equal(n.nMatches({geography:'unknown'},'CA'),true);
+assert.equal(n.nMatches({geography:'unknown'},'national'),false);
+assert.equal(n.nMatches({geography:'nationwide'},'national'),true);
+assert.equal(n.nMatches({title:'Texas Unclaimed Property Search'},'NY'),false);
+assert.equal(n.nRecommendation({geography:'state',states:['CA']}),true);
+ns.db.nationState='';assert.equal(n.nRecommendation({geography:'state',states:['CA']}),false);
+assert.equal(n.nShield({url:'https://www.ftc.gov/enforcement/refunds'}).length,0);
+assert.equal(n.nShield({url:'https://name:secret@example.org'}).length,1);
+assert.equal(n.nShield({url:'https://bit.ly/example'}).length,1);
+assert.equal(n.nShield({url:'https://example.org',title:'Advance fee required'}).length,1);
+assert.equal(n.nCategory({purpose:'Recovery'}),'Recovery');
+console.log('Passed 17 nationwide region and Scam Shield assertions');
+}

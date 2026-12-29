@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 from discovery_quality import annotate_quality
 from intelligence import canonical_url, enrich
+from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
 
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
@@ -38,6 +39,7 @@ def request(url, data=None, content_type=None):
         return body
 
 def add_item(item):
+    item.setdefault("geography", "unknown")
     item.setdefault("discoveredAt", NOW)
     items.append(item)
     source_counts[item.get("source", "Unknown source")] = source_counts.get(item.get("source", "Unknown source"), 0) + 1
@@ -275,25 +277,67 @@ for title, url, summary in testing_programs:
 
 # Official resource finders are directories, not claims of current benefits.
 resource_items = [
-    ("USA.gov Benefits Finder", "https://www.usa.gov/benefit-finder", "USA.gov", "Official federal benefits finder. Eligibility and funding vary by program."),
-    ("CareerOneStop Training Finder", "https://www.careeronestop.org/LocalHelp/EmploymentAndTraining/find-WIOA-training-programs.aspx", "CareerOneStop / U.S. Department of Labor", "Search workforce training programs. Confirm local availability, costs and eligibility."),
-    ("Texas Unclaimed Property Search", "https://claimittexas.gov/", "Texas Comptroller of Public Accounts", "Search the official Texas unclaimed property program. A result is not proof of ownership."),
-    ("Texas 2-1-1 Assistance Directory", "https://www.211texas.org/", "Texas Health and Human Services", "Find local health and human-services resources. Availability and eligibility vary.")
+    ("USA.gov Benefits Finder", "https://www.usa.gov/benefit-finder", "USAGov", "Explore potential federal benefits by category. Eligibility and funding vary.", "Benefits"),
+    ("Unclaimed money: federal and state databases", "https://www.usa.gov/unclaimed-money", "USAGov", "Check multiple official money recovery databases, including states where you previously lived.", "Recovery"),
+    ("Search every state for unclaimed property", NAUPA, "NAUPA state directory", "Choose each state where you have lived or done business. Use the official state program; never pay a finder.", "Recovery"),
+    ("Search participating states together", "https://www.missingmoney.com/", "NAUPA MissingMoney", "Free multi-state search; not every state participates. Confirm any match at the state program.", "Recovery"),
+    ("Workers Owed Wages", "https://webapps.dol.gov/wow", "U.S. Department of Labor", "Search for unpaid wages already collected by the Wage and Hour Division; this is not a guarantee of payment.", "Recovery"),
+    ("FTC active refund programs", FTC, "FTC refund directory", "Review the official refund list. Some refunds are automatic or have closed application periods; verify the specific case.", "Recovery"),
+    ("State social service agencies", SOCIAL, "USAGov state directory", "Find the agency for your state or territory and check local program availability.", "Benefits"),
+    ("211 local help", "https://211.org/about-us/your-local-211", "United Way 211", "Find local food, housing and utility resources. Eligibility and availability vary.", "Benefits"),
+    ("VA Discover Your Benefits", "https://www.va.gov/discover-your-benefits/introduction", "U.S. Department of Veterans Affairs", "Explore potential benefits for veterans, family members, caregivers and survivors; the tool does not confirm eligibility.", "Veteran"),
+    ("CareerOneStop Training Finder", "https://www.careeronestop.org/LocalHelp/EmploymentAndTraining/find-WIOA-training-programs.aspx", "CareerOneStop / U.S. Department of Labor", "Search workforce training programs. Confirm local availability, costs and eligibility.", "Income")
 ]
-for title, url, source, summary in resource_items:
+for title, url, source, summary, purpose in resource_items:
     add_item({
         "id": "resource-" + hashlib.sha256(url.encode()).hexdigest()[:16],
-        "title": title,
-        "category": "Official resource directory",
-        "url": url,
-        "source": source,
-        "sourceUrl": url,
-        "summary": summary,
-        "status": "directory",
-        "closeDate": "",
-        "agency": source,
-        "verification": "Official government directory; program requirements vary"
+        "title": title, "category": "Official resource directory",
+        "url": url, "source": source, "sourceUrl": url, "summary": summary,
+        "status": "directory", "closeDate": "", "agency": source,
+        "geography": "nationwide", "purpose": purpose,
+        "verification": "Official government directory; verify program requirements" if "gov" in url.split("/")[2] else "Reference directory; verify program requirements"
     })
+
+# State resource links come from authoritative national directories. No ZIP inference.
+# These are reference paths, not current local offers or eligibility determinations.
+for source, url, purpose, suffix in [
+    ("NAUPA state links", NAUPA, "Recovery", "unclaimed property"),
+    ("USAGov state agency links", SOCIAL, "Benefits", "social services"),
+]:
+    try:
+        rows = list(state_links(request(url), url))
+        for code, name, link in rows:
+            add_item({
+                "id": "state-" + purpose.lower() + "-" + code.lower(),
+                "title": name + " — " + suffix, "category": "Official resource directory",
+                "url": link, "source": source, "sourceUrl": url,
+                "summary": "Official state referral from the national directory. Confirm the destination, program availability and personal eligibility; never pay a finder.",
+                "status": "directory", "closeDate": "", "agency": source, "geography": "state",
+                "states": [code], "purpose": purpose,
+                "verification": "State agency link listed by national directory; not individually checked"
+            })
+        source_result(source, url, "ok" if rows else "empty", len(rows))
+    except Exception as exc:
+        source_result(source, url, "error", 0)
+        errors.append(source + ": " + str(exc)[:180])
+
+# Read-only official refund notices. An active program is not necessarily accepting claims.
+try:
+    rows = list(ftc_refunds(request(FTC)))
+    for title, link in rows:
+        add_item({
+            "id": "ftc-" + hashlib.sha256(link.encode()).hexdigest()[:16],
+            "title": title, "category": "Refund / recovery notice",
+            "url": link, "source": "FTC active refund notices", "sourceUrl": FTC,
+            "summary": "Listed in the FTC active refund program table. Read the exact case terms: payments may be automatic, limited to eligible consumers, or no longer accepting applications.",
+            "status": "listed", "closeDate": "", "agency": "Federal Trade Commission",
+            "geography": "unknown", "purpose": "Recovery",
+            "verification": "Official FTC notice; claim availability and eligibility not checked"
+        })
+    source_result("FTC active refund notices", FTC, "ok" if rows else "empty", len(rows))
+except Exception as exc:
+    source_result("FTC active refund notices", FTC, "error", 0)
+    errors.append("FTC active refund notices: " + str(exc)[:180])
 
 # Deduplicate by normalized URL while retaining all source attribution.
 dedup = {}
