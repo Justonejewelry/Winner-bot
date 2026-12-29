@@ -1,7 +1,7 @@
 /* Winner Bot service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-os-v10';
+const CACHE = 'winner-bot-os-v11';
 const SHELL = [
   './',
   './index.html',
@@ -73,8 +73,8 @@ self.addEventListener('fetch', event => {
     // Cache-first for vault art and icons.
     event.respondWith(
       caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(cache => cache.put(req, copy));
+        if (res.ok) { const copy = res.clone();
+        caches.open(CACHE).then(cache => cache.put(req, copy)); }
         return res;
       }))
     );

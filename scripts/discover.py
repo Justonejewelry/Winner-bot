@@ -5,6 +5,7 @@ import html
 import json
 import re
 import urllib.request
+from urllib.parse import urljoin, urlsplit
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -130,7 +131,7 @@ sweep_feeds = [
 for source, url, feed_kind in sweep_feeds:
     full_source = source + " (third-party index)"
     try:
-        rows = parse_feed(url)[:150]
+        rows = [row for row in parse_feed(url) if merchandise_lead(row[0])][:150]
         for title, link, description in rows:
             add_item({
                 "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
@@ -167,12 +168,21 @@ add_item({
 })
 
 # Free sample RSS feeds. Every offer remains a lead until the brand's own terms are checked.
+# A merchandise lead must describe an actual item, not merely a signup, prize or service.
+def merchandise_lead(title):
+    t = title.lower()
+    if not re.match(r"^(?:[\d,]+\s+)?free\b", t):
+        return False
+    if re.search(r"\b(?:gift cards?|cash|money|nielsen|retailer|fetch|sweepstakes|giveaway|winners?|membership|subscription|newsletter|gym|tickets?|download|software|film|admission|screening|amazon vine|companies|birthday freebies|free stuff|free samples by mail|free beauty samples|free perfume samples|free baby stuff)\b", t):
+        return False
+    return bool(re.search(r"\b(?:sample[s]?|product[s]?|toy[s]?|food|drink|sprite|snack[s]?|bar[s]?|perfume[s]?|parfum|cream|mask|gel|strips|pouches|wipes|kits?|treats|makeup|skincare|boxes?|rinse|pot|shampoo|conditioner|deodorant|body wash|chocolate|candy|lip|serum|saline|socks|laundry bag|ear plugs|calendars?|stickers?|diapers?|photo print)\b", t))
+
 sample_feeds = [
     ("Really Free Samples RSS", "https://www.reallyfreesamples.com/rss.xml"),
 ]
 for source, url in sample_feeds:
     try:
-        rows = parse_feed(url)[:150]
+        rows = [row for row in parse_feed(url) if merchandise_lead(row[0])][:150]
         for title, link, description in rows:
             add_item({
                 "id": "sample-" + hashlib.sha256(link.encode()).hexdigest()[:16],
@@ -192,44 +202,62 @@ for source, url in sample_feeds:
         source_result(source, url, "error", source_counts.get(source, 0))
         errors.append(source + ": " + str(exc)[:180])
 
-# Freeflys: tolerate markup changes by collecting heading links from articles and nearby cards.
+# The /free-samples/ landing page is a category directory; the by-mail page
+# actually contains individual offers. Limit parsing to the offer-list sections.
+SAMPLE_PAGE = "https://www.freeflys.com/free-samples-by-mail/"
 class SampleListingParser(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.article = False
-        self.heading = 0
-        self.current = None
+        self.heading = None
+        self.heading_text = ""
+        self.list_active = False
+        self.li_depth = 0
+        self.anchor = None
         self.items = []
+        self.seen = set()
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        classes = attrs.get("class", "").split()
-        if tag == "article":
-            self.article = True
-            self.current = {"title": "", "url": ""}
-        elif self.article and tag in ("h2", "h3") and self.current is not None:
-            self.heading += 1
-        elif self.article and self.heading and tag == "a" and attrs.get("href"):
-            self.current["url"] = attrs["href"]
+        if tag in ("h1", "h2", "h3"):
+            self.heading = tag
+            self.heading_text = ""
+            self.anchor = None
+        elif tag == "li":
+            self.li_depth += 1
+        elif self.list_active and self.li_depth and tag == "a" and attrs.get("href"):
+            self.anchor = [attrs["href"], ""]
 
     def handle_endtag(self, tag):
-        if tag in ("h2", "h3") and self.heading:
-            self.heading -= 1
-        elif tag == "article" and self.article:
-            title = " ".join((self.current or {}).get("title", "").split())
-            url = (self.current or {}).get("url", "")
-            if title and url.startswith("https://"):
-                self.items.append((title, url))
-            self.article = False
-            self.current = None
+        if self.heading == tag:
+            heading = " ".join(self.heading_text.lower().replace("’", "'").split())
+            self.list_active = heading.startswith("today's free samples by mail") or heading.startswith("more recent free samples by mail")
+            self.heading = None
+        elif tag == "li":
+            self.li_depth = max(0, self.li_depth - 1)
+        elif tag == "a" and self.anchor:
+            href, title = self.anchor
+            self.anchor = None
+            title = " ".join(title.split())
+            link = urljoin(SAMPLE_PAGE, href)
+            parsed = urlsplit(link)
+            if (parsed.scheme == "https" and parsed.hostname in ("www.freeflys.com", "freeflys.com")
+                and not parsed.username and not parsed.password
+                and re.match(r"^/(?:free-samples|free-stuff-freebies)/[^/]+/?$", parsed.path)
+                and merchandise_lead(title)):
+                link = "https://www.freeflys.com" + parsed.path.rstrip("/") + "/"
+                if link not in self.seen:
+                    self.seen.add(link)
+                    self.items.append((title, link))
 
     def handle_data(self, data):
-        if self.article and self.heading and self.current is not None:
-            self.current["title"] += data
+        if self.heading is not None:
+            self.heading_text += data
+        elif self.anchor:
+            self.anchor[1] += data
 
 try:
     parser = SampleListingParser()
-    parser.feed(request("https://www.freeflys.com/free-samples/").decode("utf-8", errors="replace"))
+    parser.feed(request(SAMPLE_PAGE).decode("utf-8", errors="replace"))
     for title, link in parser.items[:100]:
         add_item({
             "id": "sample-" + hashlib.sha256(link.encode()).hexdigest()[:16],
@@ -237,18 +265,18 @@ try:
             "category": "Free sample — official offer review required",
             "url": link,
             "source": "Freeflys sample directory",
-            "sourceUrl": "https://www.freeflys.com/free-samples/",
-            "summary": "Sample-directory lead. Confirm availability, free shipping, eligibility, limits, privacy terms and that no paid trial or purchase is required.",
+            "sourceUrl": SAMPLE_PAGE,
+            "summary": "Merchandise lead from a sample directory, not a confirmed brand offer. Check availability, redemption method, shipping, limits, eligibility, privacy and no-purchase/no-fee terms.",
             "status": "listed",
             "closeDate": "",
             "agency": "",
             "verification": "Directory listing; brand offer not independently verified"
         })
-    source_result("Freeflys sample directory", "https://www.freeflys.com/free-samples/", "ok" if parser.items else "empty", min(len(parser.items), 100))
+    source_result("Freeflys sample directory", SAMPLE_PAGE, "ok" if parser.items else "empty", min(len(parser.items), 100))
     if not parser.items:
-        errors.append("Freeflys: page loaded but no sample cards were parsed; check source markup")
+        errors.append("Freeflys: no specific merchandise leads parsed; check source markup")
 except Exception as exc:
-    source_result("Freeflys sample directory", "https://www.freeflys.com/free-samples/", "error", source_counts.get("Freeflys sample directory", 0))
+    source_result("Freeflys sample directory", SAMPLE_PAGE, "error", source_counts.get("Freeflys sample directory", 0))
     errors.append("Freeflys sample directory: " + str(exc)[:180])
 
 # Evergreen, official product-testing programs. These are enrollment directories, not
