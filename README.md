@@ -90,3 +90,7 @@ See [Victoria Autopilot](docs/VICTORIA-AUTOPILOT.md) for daily time budgets, per
 ### Winner Command Center
 
 See [command center](docs/COMMAND-CENTER.md) for universal search, quick capture, prioritized notifications and optional password-encrypted backups.
+
+## Nationwide opportunity network
+
+The private search-region selector supports all 50 states, DC and five U.S. territories; no ZIP or IP is used to infer a state. All-U.S. search includes all indexed locations, a selected state includes nationally scoped and unknown-geography leads (verify eligibility), and nationwide-only limits to explicitly national resources. The read-only collector adds NAUPA state unclaimed-property links, USAGov state social service links and FTC active refund notices. State links are references, not locally verified offers. FTC notices may be payment-only or no longer accepting claims. National directories remain available directly even if any source scan fails. Scam Shield flags link/payment warning signs, not a safety certification. No claims, purchases or account openings are performed by the collector.
