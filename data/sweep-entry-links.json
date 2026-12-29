@@ -147,7 +147,8 @@
     "closeDate": "2027-01-14",
     "entryFrequency": "daily",
     "note": "Direct no-donation entry form for the ABC package; 21+, U.S./DC. Airfare not included. No automated entry.",
-    "checkedOn": "2026-12-29"
+    "checkedOn": "2026-12-29",
+    "displayTitle": "V Foundation — Victory Challenge Super Bowl LXI (ABC package)"
   },
   {
     "listingUrl": "https://www.infinitesweeps.com/sweepstake/322321-Smartwater-Elevation-Summit-Sweepstakes.html",
@@ -217,6 +218,7 @@
     "closeDate": "2027-01-14",
     "entryFrequency": "daily",
     "note": "Direct no-donation entry form for the distinct ESPN Tailgate package (not ABC); 21+, U.S./DC. Airfare not included. No automated entry.",
-    "checkedOn": "2026-12-29"
+    "checkedOn": "2026-12-29",
+    "displayTitle": "V Foundation — Victory Challenge Super Bowl LXI (ESPN Tailgate package)"
   }
 ]
