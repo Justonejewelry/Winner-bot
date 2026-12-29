@@ -11,10 +11,20 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from discovery_quality import annotate_quality
+from intelligence import canonical_url, enrich
 
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
-items, errors, source_counts = [], [], {}
+items, errors, source_counts, source_results = [], [], {}, {}
+try:
+    previous = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+except (OSError, ValueError):
+    previous = {}
+
+
+def source_result(name, url, status, count):
+    source_results[name] = {"name": name, "url": url, "status": status, "recordsSeen": count}
+
 
 def request(url, data=None, content_type=None):
     headers = {"User-Agent": "WinnerBot/2.0 (+read-only public opportunity index)"}
@@ -22,7 +32,10 @@ def request(url, data=None, content_type=None):
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=25) as response:
-        return response.read()
+        body = response.read(5_000_001)
+        if len(body) > 5_000_000:
+            raise ValueError("Public source response exceeded the 5 MB limit")
+        return body
 
 def add_item(item):
     item.setdefault("discoveredAt", NOW)
@@ -62,6 +75,8 @@ grant_keywords = [
     "student", "rural", "community development", "technology"
 ]
 grant_ids = set()
+grant_failures = 0
+grant_successes = 0
 for keyword in grant_keywords:
     try:
         for page in range(2):
@@ -75,6 +90,7 @@ for keyword in grant_keywords:
             if raw.get("errorcode") != 0:
                 raise ValueError("Grants.gov API returned a non-zero error code")
             hits = raw.get("data", {}).get("oppHits", [])
+            grant_successes += 1
             for hit in hits:
                 ident = str(hit.get("id", "")).strip()
                 if not ident or ident in grant_ids:
@@ -96,7 +112,11 @@ for keyword in grant_keywords:
             if len(hits) < 30:
                 break
     except Exception as exc:
+        grant_failures += 1
         errors.append("Grants.gov (" + keyword + "): " + str(exc)[:180])
+source_result("Grants.gov public API", "https://www.grants.gov/",
+              "partial" if grant_failures and grant_successes else "error" if grant_failures else "ok" if grant_ids else "empty",
+              len(grant_ids))
 
 # Sweepstakes: separate all-entry, instant-win and daily-entry feeds to widen coverage.
 sweep_feeds = [
@@ -106,8 +126,10 @@ sweep_feeds = [
     ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry")
 ]
 for source, url, feed_kind in sweep_feeds:
+    full_source = source + " (third-party index)"
     try:
-        for title, link, description in parse_feed(url)[:150]:
+        rows = parse_feed(url)[:150]
+        for title, link, description in rows:
             add_item({
                 "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
                 "title": title,
@@ -121,7 +143,9 @@ for source, url, feed_kind in sweep_feeds:
                 "agency": "",
                 "verification": "Not sponsor-verified by Winner Bot"
             })
+        source_result(full_source, url, "ok" if rows else "empty", len(rows))
     except Exception as exc:
+        source_result(full_source, url, "error", source_counts.get(full_source, 0))
         errors.append(source + ": " + str(exc)[:180])
 
 # A larger sweepstakes directory is provided as a discovery directory, not misrepresented
@@ -146,7 +170,8 @@ sample_feeds = [
 ]
 for source, url in sample_feeds:
     try:
-        for title, link, description in parse_feed(url)[:150]:
+        rows = parse_feed(url)[:150]
+        for title, link, description in rows:
             add_item({
                 "id": "sample-" + hashlib.sha256(link.encode()).hexdigest()[:16],
                 "title": title,
@@ -160,7 +185,9 @@ for source, url in sample_feeds:
                 "agency": "",
                 "verification": "Third-party directory listing; brand offer not independently verified"
             })
+        source_result(source, url, "ok" if rows else "empty", len(rows))
     except Exception as exc:
+        source_result(source, url, "error", source_counts.get(source, 0))
         errors.append(source + ": " + str(exc)[:180])
 
 # Freeflys: tolerate markup changes by collecting heading links from articles and nearby cards.
@@ -215,9 +242,11 @@ try:
             "agency": "",
             "verification": "Directory listing; brand offer not independently verified"
         })
+    source_result("Freeflys sample directory", "https://www.freeflys.com/free-samples/", "ok" if parser.items else "empty", min(len(parser.items), 100))
     if not parser.items:
         errors.append("Freeflys: page loaded but no sample cards were parsed; check source markup")
 except Exception as exc:
+    source_result("Freeflys sample directory", "https://www.freeflys.com/free-samples/", "error", source_counts.get("Freeflys sample directory", 0))
     errors.append("Freeflys sample directory: " + str(exc)[:180])
 
 # Evergreen, official product-testing programs. These are enrollment directories, not
@@ -269,13 +298,16 @@ for title, url, source, summary in resource_items:
 # Deduplicate by normalized URL while retaining all source attribution.
 dedup = {}
 for item in items:
-    key = item["url"].split("#", 1)[0].rstrip("/").lower()
+    key = canonical_url(item["url"])
+    if not key:
+        continue
     if key not in dedup:
         dedup[key] = item
     else:
         prior = dedup[key]
         source_names = set(prior.get("alsoFoundAt", []))
-        source_names.add(item.get("source", "Unknown source"))
+        if item.get("source") != prior.get("source"):
+            source_names.add(item.get("source", "Unknown source"))
         prior["alsoFoundAt"] = sorted(source_names)
         if len(item.get("summary", "")) > len(prior.get("summary", "")):
             prior["summary"] = item["summary"]
@@ -284,16 +316,18 @@ records = list(dedup.values())
 for item in records:
     annotate_quality(item)
 
-sources = [
-    {"name": name, "url": next((x.get("sourceUrl") for x in records if x.get("source") == name), ""), "type": "Public discovery feed or official program directory", "recordsSeen": count}
-    for name, count in sorted(source_counts.items())
-]
-sources.extend([
-    {"name": "Sweepstakes Advantage directory", "url": "https://www.sweepsadvantage.com/", "type": "Third-party sweepstakes directory", "recordsSeen": 1},
-    {"name": "USA.gov / CareerOneStop / Texas official directories", "url": "https://www.usa.gov/", "type": "Official government resource directories", "recordsSeen": 4}
-])
+# Fixed directories are recorded explicitly, not described as live checks.
+for item in items:
+    name = item.get("source", "Unknown source")
+    if name not in source_results:
+        source_result(name, item.get("sourceUrl", ""), "directory", source_counts.get(name, 0))
+sources = [{"name": x["name"], "url": x["url"],
+            "type": "Reference directory (not checked live)" if x["status"] == "directory" else "Public read-only discovery source",
+            "recordsSeen": x["recordsSeen"]} for x in sorted(source_results.values(), key=lambda x: x["name"])]
+if not records:
+    raise SystemExit("No listings retrieved; refusing to publish an empty discovery index.")
 OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text(json.dumps({
+index = {
     "generatedAt": NOW,
     "count": len(records),
     "qualitySummary": {
@@ -306,7 +340,10 @@ OUT.write_text(json.dumps({
     "sources": sources,
     "items": sorted(records, key=lambda x: x.get("closeDate") or "9999-99-99"),
     "errors": errors
-}, indent=2), encoding="utf-8")
+}
+enrich(index, previous, list(source_results.values()))
+temp = OUT.with_suffix(".tmp")
+temp.write_text(json.dumps(index, indent=2), encoding="utf-8")
+temp.replace(OUT)
 print(f"Wrote {len(records)} unique discovery records from {len(sources)} sources; {len(errors)} source errors.")
-if not records:
-    raise SystemExit("No listings retrieved; refusing to publish an empty discovery index.")
+print(json.dumps(index["intelligence"]["summary"], sort_keys=True))

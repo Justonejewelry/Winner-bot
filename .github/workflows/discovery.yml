@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 11 * * *"
+    - cron: "17 5,11,17,23 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,10 +16,14 @@ concurrency:
 
 jobs:
   discover:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Build read-only discovery index
         run: python3 scripts/discover.py
       - name: Publish updated index with race-safe retries
