@@ -11,8 +11,10 @@ with sync_playwright() as p:
         report = {'generatedAt':stamp,'items':[
             {'id':'new-lead','title':'New example opportunity','url':'https://example.org/new','category':'Official resource directory','status':'listed','changeStatus':'new','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'old-lead','title':'Old example opportunity','url':'https://example.org/old','category':'Official resource directory','status':'listed','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
-            {'id':'sprite-example','title':'FREE 20oz Sprite','url':'https://www.freeflys.com/free-samples/free-20oz-sprite/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':3,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':3,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
+            {'id':'sprite-example','title':'FREE 20oz Sprite','url':'https://www.freeflys.com/free-samples/free-20oz-sprite/','category':'Free sample — official offer review required','status':'listed','changeStatus':'unchanged','verification':'Directory listing; brand offer not independently verified','source':'Freeflys sample directory','qualityScore':40,'eligibility':'unknown','dateState':'none'},
+            {'id':'property-example','title':'Unclaimed Property Search','url':'https://example.org/property','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
+            {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':5,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':5,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -36,6 +38,21 @@ with sync_playwright() as p:
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
         page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        # Opportunity Stacks use separate current leads and explicit compatibility review.
+        page.locator('#kOpen').click()
+        assert page.locator('#kDialog').is_visible()
+        page.locator('#kBuild').click()
+        assert page.locator('#kPlan .k-step').count() == 2
+        assert page.locator('#kReview').is_disabled()
+        page.locator('#kPlan [data-k-check="0"]').check()
+        page.locator('#kPlan [data-k-check="1"]').check()
+        assert page.locator('#kReview').is_enabled()
+        page.locator('#kReview').check()
+        assert 'Compatibility reviewed by you' in page.locator('#kReviewNote').inner_text()
+        page.locator('#kDialog [data-close]').click()
+        page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
+        assert page.locator('#kProgress').inner_text() == '2/2 reviewed'
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).stack.review === true")
         page.locator('#osIntelReview').click()
         assert page.locator('#discoveries').is_visible()
         assert page.locator('#discoveryChange').input_value() == 'fresh'
@@ -226,6 +243,7 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).command.captures[0].title") == 'Veteran refund capture test'
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].name") == 'My example watch'
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].seen.length") == 3
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).stack.rows.length") == 2
         page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
         page.locator('#rTodayOpen').click()
         page.locator('#rShowAll').click()
