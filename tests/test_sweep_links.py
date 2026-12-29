@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sweep_links import explicit_links, direct_url, apply_curated_link, load_registry
+from sweep_links import explicit_links, direct_url, apply_curated_link, load_registry, retained_campaigns, CAMPAIGN_LIBRARY_NAME, canonical_url
 from intelligence import fingerprint
 
 
@@ -33,6 +33,36 @@ class SweepLinksTests(unittest.TestCase):
         wrong = {"url": item["url"], "title": "Different campaign"}
         apply_curated_link(wrong, registry, date(2026, 12, 29))
         self.assertNotIn("entryUrl", wrong)
+
+    def test_campaign_library_retains_only_researched_current_absent_links(self):
+        import hashlib
+        row = {
+            "listingUrl": "https://www.infinitesweeps.com/sweepstake/a.html",
+            "title": "Example Campaign",
+            "entryUrl": "https://sponsor.example.com/campaign",
+            "rulesUrl": "https://sponsor.example.com/rules",
+            "checkedOn": "2026-12-29",
+            "closeDate": "2027-01-10",
+            "entryFrequency": "daily",
+        }
+        key = canonical_url(row["listingUrl"])
+        today = date(2026, 12, 30)
+        results = list(retained_campaigns([], {key: row}, today))
+        self.assertEqual(len(results), 1)
+        item = results[0]
+        self.assertEqual(item["id"], "sweep-" + hashlib.sha256(row["listingUrl"].encode()).hexdigest()[:16])
+        self.assertEqual(item["source"], CAMPAIGN_LIBRARY_NAME)
+        self.assertEqual(item["entryUrl"], row["entryUrl"])
+        self.assertEqual(item["rulesUrl"], row["rulesUrl"])
+        self.assertIn("not rechecked", item["entryLinkNote"])
+        self.assertEqual(item["closeDate"], row["closeDate"])
+        self.assertFalse(list(retained_campaigns([{"url": row["listingUrl"], "title": "Different campaign"}], {key: row}, today)))
+        for changes in ({"closeDate": ""}, {"closeDate": "2026-12-29"}, {"checkedOn": "2026-12-31"},
+                        {"checkedOn": "2026-11-01"}, {"entryUrl": "https://bit.ly/unsafe"}, {"closeDate": "invalid"}):
+            modified = {**row, **changes}
+            self.assertFalse(list(retained_campaigns([], {key: modified}, today)), changes)
+        self.assertEqual(len(list(retained_campaigns([], {key: row}, date(2027, 1, 10)))), 1)
+        self.assertFalse(list(retained_campaigns([], {key: row}, date(2027, 1, 11))))
 
     def test_link_changes_change_fingerprint(self):
         base = {"title":"Example", "url":"https://directory.example.com/abc"}

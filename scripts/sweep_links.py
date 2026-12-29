@@ -1,4 +1,5 @@
 """Read-only sweepstakes destination extraction. Never follows redirectors, signs in or submits."""
+import hashlib
 import ipaddress
 import json
 import re
@@ -130,7 +131,66 @@ def apply_curated_link(item, registry, today=None):
     item.update(entryUrl=entry, rulesUrl=rules, entryLinkStatus="sponsor-located",
                 entryLinkEvidence=rules or entry, entryLinkCheckedOn=str(checked),
                 entryLinkNote=str(row.get("note") or "")[:350])
+    # A sponsor may run multiple separately named prize packages with an
+    # identical directory title. A curated display name distinguishes them.
+    if row.get("displayTitle"):
+        item["title"] = str(row["displayTitle"])[:250]
     if close:
         item["closeDate"] = str(close)
     if row.get("entryFrequency") in ("daily", "weekly", "one"):
         item["entryFrequency"] = row["entryFrequency"]
+
+
+# Registry records are research references, not fresh network checks. A limited
+# retention window prevents a short or temporarily broken RSS feed from hiding
+# a known in-period campaign, without pretending that its form is still open.
+CAMPAIGN_LIBRARY_NAME = "Sponsor campaign library (previously located)"
+CAMPAIGN_LIBRARY_URL = "https://github.com/Justonejewelry/Winner-bot/blob/main/data/sweep-entry-links.json"
+RETENTION_DAYS = 30
+
+
+def retained_campaigns(items, registry, today=None):
+    """Yield registry-only campaigns with a known deadline and recent research.
+
+    A listing already present in this scan (even with a changed title) takes
+    precedence. Never retain an unknown deadline, expired or future-checked
+    campaign. Network availability is deliberately not inferred.
+    """
+    today = today or date.today()
+    seen = {canonical_url(item.get("url")) for item in items}
+    for key, row in registry.items():
+        if key in seen:
+            continue
+        try:
+            checked = date.fromisoformat(row["checkedOn"])
+            close = date.fromisoformat(row["closeDate"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if close < today or checked > today or (today - checked).days > RETENTION_DAYS:
+            continue
+        link = str(row.get("listingUrl") or "")
+        if not key or key != canonical_url(link) or not row.get("title"):
+            continue
+        # Preserve the original listing identity and the exact hash used by
+        # the feed collector; the same campaign will not reset user history.
+        frequency = row.get("entryFrequency")
+        kind = {"daily": "Daily entry", "one": "One-time entry", "weekly": "Weekly entry"}.get(frequency, "All sweepstakes")
+        item = {
+            "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
+            "title": row["title"],
+            "category": "Sweepstakes — " + kind + " — rules review required",
+            "url": link,
+            "source": CAMPAIGN_LIBRARY_NAME,
+            "sourceUrl": CAMPAIGN_LIBRARY_URL,
+            "status": "listed",
+            "closeDate": str(close),
+            "agency": "",
+            "summary": "Retained from the campaign library because it was previously located and the recorded deadline has not passed. The entry page was not rechecked in this scan; check current official rules and availability before entering.",
+            "verification": "Previously located sponsor destination; current availability and eligibility unverified",
+        }
+        apply_curated_link(item, registry, today)
+        if item.get("entryUrl"):
+            item["entryLinkNote"] = ("Previously located; not rechecked in this scan. " + item.get("entryLinkNote", ""))[:350]
+            if row.get("entryFrequency") == "daily" and "instant win" in row["title"].casefold():
+                item["category"] = "Sweepstakes — Instant win — rules review required"
+            yield item
