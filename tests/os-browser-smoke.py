@@ -78,7 +78,7 @@ with sync_playwright() as p:
         assert page.locator('#queueList [data-approve]').count() == 0
         page.locator('[data-v-filter=ready]').click()
         page.once('dialog', lambda d: d.accept())
-        page.locator('[data-approve=safe]').click()
+        page.locator('#queueList [data-approve=safe]').click()
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities[0].status") == 'approved'
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Actions horizontal overflow'
         assert not errors, errors
