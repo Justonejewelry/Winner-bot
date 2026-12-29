@@ -78,3 +78,7 @@ The public collector is scheduled approximately every six hours (GitHub Actions 
 The Today briefing shows public discovery changes, source health and a local profile-aware shortlist. Eligibility, actual availability and payout are unverified until you confirm official terms. Automatic sample import and sweepstakes enrollment avoid stale/offline indices; explicit review and manual completion remain necessary. No personal profile data, saved opportunities, account credentials, submissions, spending or payout information is sent to the background collector. Only public listing metadata and aggregate scan health are published.
 
 See [background intelligence architecture](docs/BACKGROUND-INTELLIGENCE.md).
+
+### Victoria action desk
+
+See [Victoria action desk](docs/VICTORIA-ACTION-DESK.md) for the approval inbox, recovery tracker, linked receipts and outcome-based priority adjustment.
