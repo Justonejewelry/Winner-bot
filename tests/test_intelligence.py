@@ -87,6 +87,12 @@ class IntelligenceTests(unittest.TestCase):
             url = req.full_url
             if "api.grants.gov" in url:
                 return Resp(json.dumps({"errorcode": 0, "data": {"oppHits": [{"id":"1","title":"Veteran program","closeDate":"", "oppStatus":"posted"}]}}).encode())
+            if url == "https://unclaimed.org/search/":
+                return Resp(b'<a href="https://example.gov/ca-property">California</a><a href="https://example.gov/ny-property">New York</a>')
+            if url == "https://www.usa.gov/state-social-services":
+                return Resp(b'<a href="https://example.gov/ca-benefits">California (CA)</a>')
+            if url == "https://www.ftc.gov/enforcement/refunds":
+                return Resp(b'<table><tr><td><a href="/enforcement/refunds/example">Example Refund</a></td></tr></table>')
             if "instant-win" in url:
                 raise OSError("source unavailable")
             if "freeflys" in url:
@@ -104,6 +110,9 @@ class IntelligenceTests(unittest.TestCase):
                     runpy.run_path(str(SCRIPTS/"discover.py"), run_name="__main__")
                     second = json.loads(Path("data/discoveries.json").read_text())
                 self.assertEqual(first["intelligence"]["summary"]["sourcesWithWarnings"], 2)
+                self.assertEqual(sum(i.get("geography") == "state" for i in first["items"]), 3)
+                self.assertTrue(any(i.get("states") == ["NY"] and i.get("purpose") == "Recovery" for i in first["items"]))
+                self.assertTrue(any(i["title"] == "Example Refund" and i["geography"] == "unknown" for i in first["items"]))
                 self.assertEqual(second["intelligence"]["summary"]["new"], 0)
                 self.assertEqual(second["intelligence"]["summary"]["unchanged"], len(first["items"]))
                 self.assertEqual(sum("/prize" in i["url"] for i in second["items"]), 1)
