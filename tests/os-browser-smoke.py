@@ -1,10 +1,10 @@
 """Browser checks for WINNER's app shell. Run with playwright and chromium installed."""
-import json
+import json, os
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+    browser = p.chromium.launch(headless=True, **({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
     for name, dimensions in [('mobile', {'width': 390, 'height': 844}), ('desktop', {'width': 1440, 'height': 900})]:
         context = browser.new_context(viewport=dimensions, service_workers='block')
         stamp = datetime.now(timezone.utc).isoformat()
@@ -44,6 +44,43 @@ with sync_playwright() as p:
         assert page.locator('#helpToggle').get_attribute('aria-pressed') == 'false'
         page.goto('http://127.0.0.1:8765/?view=queue', wait_until='networkidle')
         assert page.locator('#queue').is_visible()
+        # A personally completed action, followed by its single realized receipt.
+        page.locator('#vNewCase').click()
+        page.locator('#vCaseTitle').fill('Test recovery')
+        page.locator('#vCaseExpected').fill('95')
+        page.locator('#vCaseFollow').fill(datetime.now().date().isoformat())
+        page.locator('#vCaseConfirmed').check()
+        page.locator('#vCaseForm button[type=submit]').click()
+        assert 'Test recovery' in page.locator('#vRecoveryList').inner_text()
+        assert 'Follow-up due' in page.locator('#vRecoveryList').inner_text()
+        page.locator('[data-v-case-receive]').click()
+        page.locator('#winCash').fill('75')
+        page.locator('#winForm button.primary').click()
+        page.locator('[data-v-recovery=resolved]').click()
+        assert 'Received · ledger' in page.locator('#vRecoveryList').inner_text()
+        assert '$75.00' in page.locator('#vLearning').inner_text()
+        page.reload(wait_until='networkidle')
+        page.locator('[data-v-recovery=resolved]').click()
+        assert 'Received · ledger' in page.locator('#vRecoveryList').inner_text()
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).wins.length") == 1
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).wins[0].recoveryId")
+        # Seed safe, blocked and urgent decisions through the existing local data store.
+        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));const base={id:'safe',title:'Safe test',status:'pending',category:'Recovery',url:'https://example.org/test',cost:0,prob:50,cash:100,time:15};d.opportunities=[base,{...base,id:'fee',title:'Fee test',cost:10}];localStorage.setItem('fve-v1',JSON.stringify(d))}""")
+        page.reload(wait_until='networkidle')
+        assert 'Safe test' in page.locator('#queueList').inner_text()
+        assert 'Fee test' not in page.locator('#queueList').inner_text()
+        page.locator('[data-v-snooze=safe]').click()
+        page.locator('[data-v-filter=later]').click()
+        assert 'Safe test' in page.locator('#queueList').inner_text()
+        page.locator('[data-v-unsnooze=safe]').click()
+        page.locator('[data-v-filter=check]').click()
+        assert 'Cost is not confirmed as $0' in page.locator('#queueList').inner_text()
+        assert page.locator('#queueList [data-approve]').count() == 0
+        page.locator('[data-v-filter=ready]').click()
+        page.once('dialog', lambda d: d.accept())
+        page.locator('#queueList [data-approve=safe]').click()
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).opportunities[0].status") == 'approved'
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Actions horizontal overflow'
         assert not errors, errors
         print(name, 'passed navigation, mission, persistence, matrix, settings, shortcut')
         context.close()
