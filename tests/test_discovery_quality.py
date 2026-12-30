@@ -1,6 +1,6 @@
 import sys
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -43,6 +43,14 @@ class DiscoveryQualityTests(unittest.TestCase):
         value, state = normalize_deadline("2025-01-01", today=date(2026, 1, 1))
         self.assertEqual(value, "2025-01-01")
         self.assertEqual(state, "expired")
+
+    def test_exact_sponsor_cutoff_overrides_utc_date(self):
+        item = {"title":"Fixture", "closeDate":"2026-12-31", "entryFrequency":"daily", "entryLinkStatus":"sponsor-located", "entryActionLimit":1, "entryResetZone":"America/Los_Angeles", "entryClosesAt":"2027-01-01T07:59:00Z"}
+        before = datetime(2027, 1, 1, 7, 58, 59, tzinfo=timezone.utc)
+        exact = datetime(2027, 1, 1, 7, 59, tzinfo=timezone.utc)
+        self.assertEqual(annotate_quality(dict(item), before)["dateState"], "open")
+        self.assertEqual(annotate_quality(dict(item), exact)["dateState"], "expired")
+        self.assertEqual(annotate_quality({**item, "entryLinkStatus":"source-reported"}, before)["dateState"], "expired")
 
     def test_quality_score_is_bounded(self):
         item = annotate_quality({"title": "Example", "url": "https://example.org", "source": "USA.gov", "summary": "A listing"})

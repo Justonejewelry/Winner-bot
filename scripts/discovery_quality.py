@@ -1,5 +1,6 @@
 import re
 from datetime import datetime, timezone, date
+from sweep_links import verified_daily_window
 
 def classify_eligibility(title, summary, category):
     # Only interpret applicant language from the actual title/category. The generated
@@ -32,9 +33,14 @@ def normalize_deadline(value, today=None):
         return parsed.isoformat(), "expired"
     return parsed.isoformat(), "open"
 
-def annotate_quality(item):
+def annotate_quality(item, now=None):
     eligibility, note = classify_eligibility(item.get("title"), item.get("summary"), item.get("category"))
-    close, date_state = normalize_deadline(item.get("closeDate"))
+    now = now or datetime.now(timezone.utc)
+    close, date_state = normalize_deadline(item.get("closeDate"), now.date())
+    window = verified_daily_window(item) if item.get("entryLinkStatus") == "sponsor-located" else {}
+    if window and date_state in ("open", "expired"):
+        cutoff = datetime.fromisoformat(window["entryClosesAt"].replace("Z", "+00:00"))
+        date_state = "expired" if now >= cutoff else "open"
     item["closeDate"], item["dateState"] = close, date_state
     item["eligibility"], item["eligibilityNote"] = eligibility, note
     source = str(item.get("source", "")).lower()

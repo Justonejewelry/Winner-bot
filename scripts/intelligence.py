@@ -39,7 +39,7 @@ def identity(item):
 def fingerprint(item):
     fields = ("title", "category", "summary", "status", "closeDate", "agency", "verification")
     material = {k: " ".join(str(item.get(k) or "").split()) for k in fields}
-    for k in ("entryUrl", "rulesUrl", "entryLinkStatus", "entryFrequency", "entryMethod", "entryLinkNote", "sampleRoute", "sampleOfferUrl", "sampleEvidenceUrl", "sampleEvidenceType", "sampleCostEvidence", "sampleOfferNote", "sampleOfferDeadline"):
+    for k in ("entryUrl", "rulesUrl", "entryLinkStatus", "entryFrequency", "entryMethod", "entryLinkNote", "entryResetZone", "entryActionLimit", "entryClosesAt", "entryDrawingEntries", "sampleRoute", "sampleOfferUrl", "sampleEvidenceUrl", "sampleEvidenceType", "sampleCostEvidence", "sampleOfferNote", "sampleOfferDeadline"):
         if item.get(k):
             material[k] = str(item[k])
     return hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]

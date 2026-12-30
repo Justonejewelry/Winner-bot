@@ -485,16 +485,20 @@ function nStateFits(item){return nMatches(item,nState())}
 function nRecommendation(item){return nStateFits(item)&&(nGeo(item)!=='state'||Object.hasOwn(N_STATES,nState()))}
 function nRenderControls(){const el=$('nationState');if(!el)return;const region=nState();if(!el.options.length)el.innerHTML='<option value="">All U.S. locations</option><option value="national">Nationwide resources only</option>'+Object.entries(N_STATES).sort((a,b)=>a[1].localeCompare(b[1])).map(([code,name])=>'<option value="'+code+'">'+esc(name)+'</option>').join('');el.value=region;$('nationLabel').textContent=nRegionLabel(region);$('nationTodayLabel').textContent=nRegionLabel(region);$('nationContext').textContent=Object.hasOwn(N_STATES,region)?'Showing '+N_STATES[region]+', national resources and leads with unknown geography. Confirm eligibility.':'Choose a state to narrow known state listings; unknown locations are never assumed eligible.'}
 const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',email:'',interests:'',phone:'',address:'',city:'',state:'',zip:''},vaultProfile:null,autoRun:null,ideas:[{title:'Unclaimed property across America',category:'Recovery',notes:'Use official state programs in every state where you have lived or done business. Verify ownership before any claim.'},{title:'No-fee workforce training',category:'Income',notes:'Verify tuition, equipment, credential and placement costs.'},{title:'Free community tool libraries',category:'Free goods',notes:'Check membership rules, deposits and pickup costs.'},{title:'Utility assistance and rebates',category:'Expense reduction',notes:'Confirm current funding and eligibility with the official provider.'},{title:'Paid research studies',category:'Income',notes:'Verify organizer, compensation, privacy terms and travel.'}],routines:[{name:'Free-entry sweepstakes review',cadence:'Daily',active:true,runs:0},{name:'Free sample verification',cadence:'Daily',active:true,runs:0},{name:'Refunds and unclaimed property',cadence:'Weekly',active:true,runs:0},{name:'Veteran resources and grants',cadence:'Weekly',active:true,runs:0},{name:'Local free-value scan',cadence:'Daily',active:true,runs:0},{name:'Recurring expense audit',cadence:'Monthly',active:true,runs:0},{name:'No-fee income opportunity scan',cadence:'Weekly',active:true,runs:0}]};
-let db;try{db=JSON.parse(localStorage.getItem('fve-v1'))||structuredClone(seed)}catch{db=structuredClone(seed)}
+let db,lastSavedRaw=null;try{lastSavedRaw=localStorage.getItem('fve-v1');db=JSON.parse(lastSavedRaw)||structuredClone(seed)}catch{db=structuredClone(seed)}
 db.sampleRequests ||= [];db.sampleProfile ||= {name:'',email:'',interests:''};db.vaultProfile=db.vaultProfile&&typeof db.vaultProfile==='object'?db.vaultProfile:null;db.opportunities ||= [];db.opportunities.forEach(o=>{o.entryFrequency ||= 'none';o.dailyLimit ||= 1;o.entryHistory ||= [];o.rulesUrl ||= '';});
 let discoveryData={generatedAt:null,items:[],errors:[]};
 let discoveriesImportedThisSession=false,discoveryLoadState='idle',discoveryLoadError='';
-function save(){try{localStorage.setItem('fve-v1',JSON.stringify(db));render();return true}catch(error){alert('Could not save changes in this browser. Export a backup and free up browser storage before continuing.');console.error(error);return false}}
+function writeLocalDb(){const raw=JSON.stringify(db);localStorage.setItem('fve-v1',raw);lastSavedRaw=raw}
+function save(){try{writeLocalDb();render();return true}catch(error){alert('Could not save changes in this browser. Export a backup and free up browser storage before continuing.');console.error(error);return false}}
 function localDateStr(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 function safeExternalUrl(value){try{const u=new URL(String(value||''));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?esc(u.href):''}catch{return ''}}
 function score(o){let ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;let s=Math.min(70,Math.log10(1+ev)/Math.log10(1001)*70);s+=Math.max(0,15-(+o.time||0)/10);s+=Math.max(0,8-(+o.distance||0));s-=Math.min(20,(+o.cost||0)*2);s+=profileMatch(o).delta*.6;return Math.max(0,Math.min(100,Math.round(s)))}
-function renderDailyEntries(){const today=localDateStr();const eligible=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.freeEntryVerified&&o.entryFrequency==='daily'&&o.deadline>=today);const due=eligible.filter(o=>!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));$('dailyEntryList').innerHTML=due.length?due.map(o=>'<div class="routine"><div><b>'+esc(o.title)+'</b><div class="muted">'+(o.entryHistory||[]).filter(x=>x.date===today).length+' / '+(+o.dailyLimit||1)+' entries logged today · daily limit</div></div><div class="actions">'+sweepActions(o)+'<button data-log-daily="'+o.id+'">Log entry completed</button></div></div>').join(''):'<p class="muted">No daily entries due. Add a sweepstakes, verify its official rules, approve it, and set its frequency to Daily.</p>';$('dailyEntryQueue').querySelector('h3').textContent="Today's eligible sweepstakes entries ("+due.length+" due)"}
-
+function renderDailyEntries(){
+ const today=localDateStr(),due=db.opportunities.filter(o=>autoBoardDue(o,today));
+ $('dailyEntryList').innerHTML=due.length?due.map(o=>'<div class="routine"><div><b>'+esc(o.title)+'</b><div class="muted">'+autoBoardCount(o,today)+' / '+autoBoardLimit(o)+' actions logged · '+esc(autoSchedule({...o,kind:'sweep'})?sponsorWindowLabel(autoSchedule({...o,kind:'sweep'})):'device-day tracker; verify sponsor reset')+'</div></div><div class="actions">'+sweepActions(o)+'<button data-log-daily="'+o.id+'">Log action completed</button></div></div>').join(''):'<p class="muted">No daily actions due. Verify an official sweepstakes, approve it, and set its frequency to Daily.</p>';
+ $('dailyEntryQueue').querySelector('h3').textContent="Today's eligible sweepstakes entries ("+due.length+" due)";
+}
 function parseDiscoveryDate(value){const raw=String(value||'').trim();if(!raw)return '';const iso=raw.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;const m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):''}
 function relativeScanTime(iso){const t=Date.parse(iso||'');if(!Number.isFinite(t))return 'unknown';const mins=Math.round((Date.now()-t)/60000);if(mins<1)return 'just now';if(mins<60)return mins+' minute'+(mins===1?'':'s')+' ago';const hrs=Math.round(mins/60);if(hrs<24)return hrs+' hour'+(hrs===1?'':'s')+' ago';const days=Math.round(hrs/24);return days+' day'+(days===1?'':'s')+' ago'}
 function discoveryRank(item){
@@ -558,7 +562,7 @@ function buildTodayActions(){
  const radar=rSnapshot();if(radar.fresh&&radar.unread)addNav('radar',radar.unread+' new or changed watch match'+(radar.unread===1?'':'es'),2,'Money Radar','Public leads — review only');
  const addOpp=(o,priority,reason)=>{if(used.has('opp:'+o.id))return;used.add('opp:'+o.id);actions.push({kind:'opp',id:o.id,title:o.title,meta:o.category||'Opportunity',priority,reason,deadline:o.deadline||'9999',ev:((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,score:score(o),match:profileMatch(o).delta})};
  active.filter(o=>o.status==='pending').forEach(o=>addOpp(o,0,'Needs your approval'));
- active.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&((o.freeEntryVerified&&o.entryFrequency==='daily'&&(!o.deadline||o.deadline>=today)&&!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1))||o.deadline===today)).forEach(o=>addOpp(o,1,'Sweepstakes entry due today'));
+ active.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&(autoBoardDue(o,today)||o.deadline===today)).forEach(o=>addOpp(o,1,'Sweepstakes entry due today'));
  todaySampleReviews(today).forEach(x=>{if(used.has('sample:'+x.id))return;used.add('sample:'+x.id);actions.push({kind:'sample',id:x.id,title:x.title,meta:x.category||'Free sample',priority:2,reason:x.status==='New'?'New sample offer to review':'Sample offer to review',deadline:x.deadline||'9999',ev:0,score:0})});
  active.filter(o=>o.deadline&&o.deadline>=today&&o.deadline<=soon).forEach(o=>addOpp(o,3,'Deadline '+o.deadline));
  active.filter(o=>o.status==='candidate').sort((a,b)=>(((+b.cash||0)+(+b.merch||0))*(+b.prob||0))-(((+a.cash||0)+(+a.merch||0))*(+a.prob||0))||score(b)-score(a)||(b.created||0)-(a.created||0)).forEach(o=>{const ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;addOpp(o,4,ev>0?'High expected-value candidate — review':'Review candidate — verify eligibility and rules')});
@@ -776,8 +780,18 @@ function tab(name){document.body.dataset.view=name;document.querySelectorAll('ma
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.openTab)));['search','sort','filterCategory','filterStatus','boardQuickFilter'].forEach(id=>{ $(id).addEventListener('input',render);$(id).addEventListener('change',render) });
 function openOpp(o){$('oppForm').reset();$('oppId').value=o?.id||'';$('oppHeading').textContent=o?'Edit opportunity':'Add opportunity';for(let [id,key] of Object.entries({oppTitle:'title',oppCategory:'category',oppStatus:'status',oppUrl:'url',oppCash:'cash',oppMerch:'merch',oppProb:'prob',oppTime:'time',oppDistance:'distance',oppDeadline:'deadline',oppCost:'cost',oppNotes:'notes',oppEntryFrequency:'entryFrequency',oppDailyLimit:'dailyLimit',oppRulesUrl:'rulesUrl'}))$(id).value=o?.[key]??({oppCash:0,oppMerch:0,oppProb:25,oppTime:15,oppDistance:0,oppCost:0,oppEntryFrequency:'none',oppDailyLimit:1}[id]??'');$('oppDialog').showModal()}
-$('addOpp').onclick=()=>openOpp();$('oppForm').onsubmit=e=>{e.preventDefault();let id=$('oppId').value,prior=db.opportunities.find(x=>x.id===id),o={id:id||crypto.randomUUID(),created:prior?.created||Date.now(),freeEntryVerified:prior?.freeEntryVerified||false};for(let [a,b] of Object.entries({oppTitle:'title',oppCategory:'category',oppStatus:'status',oppUrl:'url',oppCash:'cash',oppMerch:'merch',oppProb:'prob',oppTime:'time',oppDistance:'distance',oppDeadline:'deadline',oppCost:'cost',oppNotes:'notes',oppEntryFrequency:'entryFrequency',oppDailyLimit:'dailyLimit',oppRulesUrl:'rulesUrl'}))o[b]=$(a).value;if(prior&&o.category==='Sweepstakes'&&o.url===prior.url){for(const k of ['listingUrl','entryUrl','entryLinkStatus','entryLinkNote'])if(prior[k])o[k]=prior[k]};if(prior&&o.category==='Sweepstakes'&&(o.url!==prior.url||o.rulesUrl!==prior.rulesUrl))o.freeEntryVerified=false;o.dailyLimit=Math.max(1,Math.min(100,Number(o.dailyLimit)||1));o.entryHistory=prior?.entryHistory||[];if(o.category!=='Sweepstakes'){o.entryFrequency='none';o.entryHistory=[]}if(o.entryFrequency==='daily'&&(!o.rulesUrl||!o.url)){alert('Daily entry tracking requires both the official entry page and official rules URL.');return}if(o.category==='Sweepstakes'&&!prior)o.freeEntryVerified=false;if(o.category==='Sweepstakes'&&['pending','approved'].includes(o.status)&&!o.freeEntryVerified){alert('Verify the sponsor’s official no-purchase rules before requesting or granting approval.');return}if(o.status==='approved'&&prior?.status!=='approved'&&vBlockers(o).length){alert(vBlockers(o).join(' · '));return}if(id)db.opportunities=db.opportunities.map(x=>x.id===id?o:x);else db.opportunities.push(o);$('oppDialog').close();save()};
-$('dailyEntryList').onclick=e=>{const b=e.target.closest('[data-log-daily]');if(!b)return;const o=db.opportunities.find(x=>x.id===b.dataset.logDaily);if(!o)return;const today=localDateStr(),count=(o.entryHistory||[]).filter(x=>x.date===today).length;if(o.category!=='Sweepstakes'||o.status!=='approved'||!o.freeEntryVerified||o.entryFrequency!=='daily'||o.deadline<today||autoBoardDone(o,today)||count>=(+o.dailyLimit||1)){alert('This sweepstakes is not currently eligible for another logged daily entry.');return}if(!confirm('Confirm you personally completed one entry today, using the official rules and entry method? Chica Ching will only record it.'))return;o.entryHistory||=[];o.entryHistory.push({date:today,loggedAt:Date.now()});save()};
+$('addOpp').onclick=()=>openOpp();$('oppForm').onsubmit=e=>{e.preventDefault();let id=$('oppId').value,prior=db.opportunities.find(x=>x.id===id),o={id:id||crypto.randomUUID(),created:prior?.created||Date.now(),freeEntryVerified:prior?.freeEntryVerified||false};for(let [a,b] of Object.entries({oppTitle:'title',oppCategory:'category',oppStatus:'status',oppUrl:'url',oppCash:'cash',oppMerch:'merch',oppProb:'prob',oppTime:'time',oppDistance:'distance',oppDeadline:'deadline',oppCost:'cost',oppNotes:'notes',oppEntryFrequency:'entryFrequency',oppDailyLimit:'dailyLimit',oppRulesUrl:'rulesUrl'}))o[b]=$(a).value;if(prior&&o.category==='Sweepstakes'&&o.url===prior.url){for(const k of ['listingUrl','entryUrl','entryLinkStatus','entryLinkNote','entryMethod','entryResetZone','entryActionLimit','entryClosesAt','entryDrawingEntries'])if(prior[k])o[k]=prior[k]};if(prior&&o.category==='Sweepstakes'&&(o.url!==prior.url||o.rulesUrl!==prior.rulesUrl))o.freeEntryVerified=false;o.dailyLimit=Math.max(1,Math.min(100,Number(o.dailyLimit)||1));o.entryHistory=prior?.entryHistory||[];if(o.category!=='Sweepstakes'){o.entryFrequency='none';o.entryHistory=[]}if(o.entryFrequency==='daily'&&(!o.rulesUrl||!o.url)){alert('Daily entry tracking requires both the official entry page and official rules URL.');return}if(o.category==='Sweepstakes'&&!prior)o.freeEntryVerified=false;if(o.category==='Sweepstakes'&&['pending','approved'].includes(o.status)&&!o.freeEntryVerified){alert('Verify the sponsor’s official no-purchase rules before requesting or granting approval.');return}if(o.status==='approved'&&prior?.status!=='approved'&&vBlockers(o).length){alert(vBlockers(o).join(' · '));return}if(id)db.opportunities=db.opportunities.map(x=>x.id===id?o:x);else db.opportunities.push(o);$('oppDialog').close();save()};
+$('dailyEntryList').onclick=async e=>{
+ const b=e.target.closest('[data-log-daily]');if(!b)return;
+ const o=db.opportunities.find(x=>x.id===b.dataset.logDaily);if(!o||!autoBoardDue(o,localDateStr())){toast('This sweepstakes is not currently due.');return}
+ if(!confirm('Confirm you personally completed one permitted action under the official rules. Chica Ching records only your confirmation.'))return;
+ await autoWithLock(()=>{
+  const now=Date.now(),today=localDateStr(new Date(now));
+  try{const raw=localStorage.getItem('fve-v1');if(raw!==lastSavedRaw){toast('Saved browser history changed. Reload before confirming.');return}const saved=JSON.parse(raw||'null'),row=saved?.opportunities?.find(x=>x.id===o.id);if(!row||!autoBoardDue(row,today,now,saved)||!autoBoardDue(o,today,now)){toast('Saved browser history changed. Reload before confirming.');return}}catch{toast('Could not check saved history. Reload before confirming.');return}
+  const window=autoSchedule({...o,kind:'sweep'});
+  vPersist(()=>{o.entryHistory||=[];o.entryHistory.push({date:today,loggedAt:now,...(window?{sponsorZone:window.zone,sponsorDay:sponsorDay(now,window.zone),actionCount:1,...(window.draw?{drawingEntries:window.draw}:{})}:{})})});
+ });
+};
 $('opps').onclick=e=>{let b=e.target.closest('button');if(!b)return;let o=db.opportunities.find(x=>x.id===(b.dataset.edit||b.dataset.pend||b.dataset.approve||b.dataset.pass||b.dataset.verifyfree));if(!o)return;if(b.dataset.edit){openOpp(o);return}if(b.dataset.verifyfree){if(confirm('I checked the sponsor’s official rules and confirmed that no purchase or payment is necessary to enter or win, the free entry method is valid, and the listing is open to my location and age group. Confirm only if all are true.')){o.freeEntryVerified=true;o.notes=(o.notes||'')+' User-verified against official rules; recheck deadline before entry.'}else return}if(b.dataset.pend){if(o.category==='Sweepstakes'&&!o.freeEntryVerified){alert('Verify the sponsor’s official no-purchase rules first.');return}o.status='pending'}if(b.dataset.approve){const checks=vBlockers(o);if(checks.length){alert(checks.join(' · '));return}o.status='approved'}if(b.dataset.pass)o.status='passed';save()};$('queueList').onclick=e=>{let b=e.target.closest('button');if(!b)return;let o=db.opportunities.find(x=>x.id===(b.dataset.approve||b.dataset.pass||b.dataset.edit));if(!o)return;if(b.dataset.edit){openOpp(o);return}if(b.dataset.approve){if(o.category==='Sweepstakes'&&!o.freeEntryVerified){alert('Official no-purchase rules must be verified before approval.');return}o.status='approved'}if(b.dataset.pass)o.status='passed';save()};
 function showOppDetail(o){currentDetailId=o.id;$('detailTitle').textContent=o.title;$('detailBody').innerHTML='<div class="meta"><span class="tag">'+esc(o.category||'Opportunity')+'</span><span class="tag">'+esc(o.status||'candidate')+'</span><span class="tag">Score '+score(o)+'/100</span></div><div class="review-facts"><div><small>Estimated value</small><b>'+money(((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100)+'</b></div><div><small>Deadline</small><b>'+esc(o.deadline||'Not set')+'</b></div><div><small>Estimated cost</small><b>'+money(o.cost)+'</b></div><div><small>Time required</small><b>'+Math.max(0,+o.time||0)+' min</b></div><div><small>Distance</small><b>'+Math.max(0,+o.distance||0)+' mi</b></div><div><small>Success estimate</small><b>'+Math.max(0,Math.min(100,+o.prob||0))+'%</b></div></div><p>'+esc(o.notes||'No verification notes recorded.')+'</p>'+(sweepIs(o)?sweepActions(o):safeExternalUrl(o.url)?'<p><a href="'+safeExternalUrl(o.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a></p>':'<p class="muted">No source URL recorded.</p>')+(o.category==='Sweepstakes'?'<p class="muted">No-purchase rules: '+(o.freeEntryVerified?'Marked as personally verified. Recheck official rules before each entry.':'Not verified yet.')+'</p>':'');$('detailDialog').showModal()}
 $('opps').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;const o=db.opportunities.find(x=>x.id===b.dataset.view);if(o)showOppDetail(o)});
@@ -822,9 +836,28 @@ function sweepEntryUrl(value,source=''){
   return u.href;
  }catch{return ''}
 }
-function sweepInfo(item,rows=[],today=localDateStr()){
+function sponsorDay(at,zone){
+ try{
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(at));
+  const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day;
+ }catch{return ''}
+}
+function sweepWindow(row){
+ if(row?.entryLinkStatus!=='sponsor-located'||(row.entryFrequency!=='daily'&&row.frequency!=='daily')||row.entryActionLimit!==1||!['America/Los_Angeles','America/New_York','America/Chicago','America/Denver'].includes(row.entryResetZone))return null;
+ const end=row.entryClosesAt,cutoff=Date.parse(end||''),zone=row.entryResetZone;
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(end||'')||!Number.isFinite(cutoff)||new Date(cutoff).toISOString().replace('.000Z','Z')!==end||sponsorDay(cutoff,zone)!==parseDiscoveryDate(row.closeDate||row.deadline))return null;
+ return {zone,cutoff,end,limit:1,draw:Number.isInteger(row.entryDrawingEntries)&&row.entryDrawingEntries>=1&&row.entryDrawingEntries<=10000?row.entryDrawingEntries:null};
+}
+function sweepWindowFields(window){
+ return window?{entryResetZone:window.zone,entryActionLimit:1,entryClosesAt:window.end,...(window.draw?{entryDrawingEntries:window.draw}:{})}:{};
+}
+function sponsorClockLabel(zone){return ({'America/Los_Angeles':'Pacific','America/New_York':'Eastern','America/Chicago':'Central','America/Denver':'Mountain'})[zone]||zone}
+function sponsorWindowLabel(window){
+ return window?'Sponsor day: midnight '+sponsorClockLabel(window.zone)+' · 1 action per day'+(window.draw&&window.draw>1?' · '+window.draw+' drawing entries per action':''):'Sponsor reset time not verified — check official rules.';
+}
+function sweepInfo(item,rows=[],today=localDateStr(),now=Date.now()){
  const listing=item.listingUrl||item.url||'',key=normalizeUrl(listing);
- const found=rows.find(x=>sweepIs(x)&&normalizeUrl(x.url)===key);
+ const found=rows.find(x=>sweepIs(x)&&normalizeUrl(x.url)===key)||rows.find(x=>sweepIs(x)&&item.entryUrl&&normalizeUrl(x.entryUrl)===normalizeUrl(item.entryUrl));
  const rec=found||item,marker=rec.entryLinkStatus;
  let status=['sponsor-located','source-reported','rules-located'].includes(marker)?marker:'';
  let entry=['sponsor-located','source-reported'].includes(status)&&rec.status!=='directory'?sweepEntryUrl(rec.entryUrl,listing):'';
@@ -832,10 +865,10 @@ function sweepInfo(item,rows=[],today=localDateStr()){
   entry=sweepEntryUrl(item.url);if(entry)status='saved';
  }
  const rules=sweepEntryUrl(rec.rulesUrl||item.rulesUrl,status==='saved'?'':listing);
- const close=parseDiscoveryDate(rec.closeDate||item.deadline),expired=rec.dateState==='expired'||(!!close&&close<today);
+ const close=parseDiscoveryDate(rec.closeDate||item.deadline),window=sweepWindow(rec),expired=window?now>=window.cutoff:rec.dateState==='expired'||(!!close&&close<today);
  const rulesOnly=status==='rules-located'&&!!rules&&rec.status!=='directory';
  if(!entry&&!rulesOnly)status='';
- return {entry:expired?'':entry,rules,status,rulesOnly,method:rulesOnly?rec.entryMethod||'manual-review':'',expired,listing:safeExternalUrl(listing)?listing:'',note:rec.entryLinkNote||'',close};
+ return {entry:expired?'':entry,rules,status,rulesOnly,method:rulesOnly?rec.entryMethod||'manual-review':'',expired,listing:safeExternalUrl(listing)?listing:'',note:rec.entryLinkNote||'',close,window};
 }
 function sweepCurrent(item){return sweepInfo(item,discoveryData.items||[])}
 function sweepActions(item){
@@ -843,12 +876,12 @@ function sweepActions(item){
  const lead=info.entry?'<a class="sweep-enter" href="'+esc(info.entry)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':info.expired?'<span class="tag urgency">Entry deadline passed</span>':item.status==='directory'?'<span class="muted">Directory only</span>' :info.rulesOnly?'<span class="tag needs-check">Official method located · '+esc(({'manual-email':'manual email entry','manual-newsletter':'newsletter / consent','manual-nomination':'nomination required','manual-contest':'judged / creative contest','manual-review':'manual review required'})[info.method]||'manual review required')+'</span>':'<span class="tag needs-check">Direct entry not located</span>';
  const rules=info.rules&&info.rules!==info.entry?'<a class="sweep-secondary" href="'+esc(info.rules)+'" target="_blank" rel="noopener noreferrer">'+(info.status==='source-reported'?'Rules link · source-reported':info.rulesOnly?'Official method / rules':'Official rules')+' ↗</a>':'';
  const source=info.listing&&info.listing!==info.entry?'<a class="sweep-secondary" href="'+safeExternalUrl(info.listing)+'" target="_blank" rel="noopener noreferrer">Source listing ↗</a>':'';
- return '<div class="sweep-destinations">'+lead+rules+source+'</div>'+(info.note?'<p class="muted sweep-link-note">'+esc(info.note)+'</p>':'');
+ return '<div class="sweep-destinations">'+lead+rules+source+'</div>'+(info.window?'<p class="muted sweep-link-note">'+esc(sponsorWindowLabel(info.window))+' · Review before cutoff '+esc(new Date(info.window.cutoff).toLocaleString('en-US',{timeZone:info.window.zone,timeZoneName:'short'}))+'</p>':'')+(info.note?'<p class="muted sweep-link-note">'+esc(info.note)+'</p>':'');
 }
 function sweepFields(item,primary=false){
  if(!sweepIs(item))return {};
  const info=sweepInfo(item);
- return {...(primary&&info.entry?{url:info.entry}:{}),listingUrl:item.url,entryUrl:info.entry||'',entryLinkStatus:info.status,entryLinkNote:info.note,entryMethod:info.method,rulesUrl:info.rules||''};
+ return {...(primary&&info.entry?{url:info.entry}:{}),listingUrl:item.url,entryUrl:info.entry||'',entryLinkStatus:info.status,entryLinkNote:info.note,entryMethod:info.method,rulesUrl:info.rules||'',...sweepWindowFields(info.window)};
 }
 
 function sweepInventory(items,today=localDateStr()){
@@ -1324,7 +1357,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
    answers, step-through run mode, tracking, streaks, reminders. An item is
    only marked entered/claimed when the user confirms it in run mode. */
 function sanitizeAutoRun(raw){
- const base={sweepMaster:false,sampleMaster:false,reminder:false,items:{},optOuts:{},log:[],completionVersion:1,completed:{},lastNotified:null};
+ const base={sweepMaster:false,sampleMaster:false,reminder:false,items:{},optOuts:{},log:[],completionVersion:2,completed:{},lastNotified:null};
  if(!raw||typeof raw!=='object')return base;
  base.sweepMaster=!!raw.sweepMaster;base.sampleMaster=!!raw.sampleMaster;base.reminder=!!raw.reminder;
  base.lastNotified=typeof raw.lastNotified==='string'?raw.lastNotified:null;
@@ -1332,24 +1365,27 @@ function sanitizeAutoRun(raw){
   if(!v||typeof v!=='object'||!v.title||!v.url)continue;
   base.items[k]={kind:v.kind==='sample'?'sample':'sweep',title:String(v.title),url:String(v.url),
    deadline:parseDiscoveryDate(v.deadline)||'',frequency:['daily','weekly','one'].includes(v.frequency)?v.frequency:'daily',
-   enrolledAt:v.enrolledAt||null,lastDone:parseDiscoveryDate(v.lastDone)||null,skippedDate:parseDiscoveryDate(v.skippedDate)||null,
-   retired:!!v.retired,source:String(v.source||''),eligibility:String(v.eligibility||''),listingUrl:String(v.listingUrl||''),entryUrl:String(v.entryUrl||''),rulesUrl:String(v.rulesUrl||''),entryLinkStatus:String(v.entryLinkStatus||''),entryMethod:String(v.entryMethod||''),entryLinkNote:String(v.entryLinkNote||''),entryLinkNote:String(v.entryLinkNote||'')};
+   enrolledAt:v.enrolledAt||null,lastDone:parseDiscoveryDate(v.lastDone)||null,lastDoneAt:autoValidAt(v.lastDoneAt)?v.lastDoneAt:null,skippedDate:parseDiscoveryDate(v.skippedDate)||null,skipWindow:v.skipWindow&&autoValidDate(v.skipWindow.day)?{day:v.skipWindow.day,zone:String(v.skipWindow.zone||'')}:null,
+   retired:!!v.retired,source:String(v.source||''),eligibility:String(v.eligibility||''),listingUrl:String(v.listingUrl||''),entryUrl:String(v.entryUrl||''),rulesUrl:String(v.rulesUrl||''),entryLinkStatus:String(v.entryLinkStatus||''),entryMethod:String(v.entryMethod||''),entryLinkNote:String(v.entryLinkNote||''),...sweepWindowFields(sweepWindow(v))};
  }
  if(raw.optOuts&&typeof raw.optOuts==='object')for(const k of Object.keys(raw.optOuts))base.optOuts[k]=true;
  if(raw.completed&&typeof raw.completed==='object')for(const [key,value] of Object.entries(raw.completed)){
-  if(autoValidAlias(key)&&autoValidDate(value?.date))autoRemember(base,[key],value.date,value.once===true,value.next);
+  if(autoValidAlias(key)&&autoValidDate(value?.date)){
+   autoRemember(base,[key],value.date,value.once===true,value.next,value.at);
+   if(autoValidAt(value.at)&&autoValidDate(value.legacyDate))autoRemember(base,[key],value.legacyDate,value.once===true,value.legacyNext);
+  }
  }
  // Build the durable index before any display filtering; legacy logs survive opt-out and reload.
  if(Array.isArray(raw.log))base.log=raw.log.filter(x=>x&&autoValidDate(x.date)&&['done','skip','stop'].includes(x.action));
  for(const x of base.log)if(x.action==='done'){
   const prior=base.items[x.key],aliases=[x.key,...(Array.isArray(x.aliases)?x.aliases:[]),...autoStoredAliases(prior||{},x.key)];
-  autoRemember(base,aliases,x.date,x.kind==='sample'||x.frequency==='one'||prior?.frequency==='one',autoAddDays(x.date,(x.frequency||prior?.frequency)==='weekly'?7:1));
+  autoRemember(base,aliases,x.date,x.kind==='sample'||x.frequency==='one'||prior?.frequency==='one',autoAddDays(x.date,(x.frequency||prior?.frequency)==='weekly'?7:1),x.confirmedAt);
  }
- for(const [key,item] of Object.entries(base.items))if(autoValidDate(item.lastDone))autoRemember(base,autoStoredAliases(item,key),item.lastDone,item.kind==='sample'||item.frequency==='one'||item.retired,autoAddDays(item.lastDone,item.frequency==='weekly'?7:1));
+ for(const [key,item] of Object.entries(base.items))if(autoValidDate(item.lastDone))autoRemember(base,autoStoredAliases(item,key),item.lastDone,item.kind==='sample'||item.frequency==='one'||item.retired,autoAddDays(item.lastDone,item.frequency==='weekly'?7:1),item.lastDoneAt);
  return base;
 }
 function ensureAuto(){
- if(!db.autoRun||typeof db.autoRun!=='object'||!db.autoRun.items||db.autoRun.completionVersion!==1||!db.autoRun.completed)db.autoRun=sanitizeAutoRun(db.autoRun);
+ if(!db.autoRun||typeof db.autoRun!=='object'||!db.autoRun.items||db.autoRun.completionVersion!==2||!db.autoRun.completed)db.autoRun=sanitizeAutoRun(db.autoRun);
  db.sampleProfile=db.sampleProfile&&typeof db.sampleProfile==='object'?db.sampleProfile:{};
  for(const f of ['name','email','interests','phone','address','city','state','zip'])db.sampleProfile[f]=String(db.sampleProfile[f]||'');
  if(!db.sampleProfile.zip&&typeof vaultAnswers==='function'&&vaultAnswers().zip)db.sampleProfile.zip=String(vaultAnswers().zip);
@@ -1358,6 +1394,7 @@ function ensureAuto(){
 }
 function autoKey(kind,url,id){return kind+':'+(normalizeUrl(url)||String(id||''))}
 function autoValidDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===value}
+function autoValidAt(at){return Number.isSafeInteger(at)&&at>=0&&at<4102444800000}
 function autoValidAlias(key){return typeof key==='string'&&/^(sweep|sample):.{1,2100}$/.test(key)&&!/[\x00-\x1f]/.test(key)}
 function autoStoredAliases(item,key){
  const kind=item.kind==='sample'||String(key||'').startsWith('sample:')?'sample':'sweep';
@@ -1370,39 +1407,88 @@ function autoAliases(item,key){
  if(direct&&reviewSourceUrl(direct))aliases.push(autoKey(kind,direct));
  return [...new Set(aliases)];
 }
-function autoRemember(state,aliases,date,once=false,next=autoAddDays(date,1)){
+function autoRemember(state,aliases,date,once=false,next=autoAddDays(date,1),at=null){
  if(!autoValidDate(date))return;
+ const validNext=autoValidDate(next)&&next>date?next:autoAddDays(date,1),timed=autoValidAt(at);
  for(const key of new Set(aliases.filter(autoValidAlias))){
-  const old=state.completed[key];
-  state.completed[key]={date:old?.date>date?old.date:date,once:!!once||old?.once===true,next:[old?.next,autoValidDate(next)&&next>date?next:autoAddDays(date,1)].filter(autoValidDate).sort().at(-1)};
+  const old=state.completed[key]||{};
+  state.completed[key]={date:old.date>date?old.date:date,once:!!once||old.once===true,next:[old.next,validNext].filter(autoValidDate).sort().at(-1),
+   at:Math.max(autoValidAt(old.at)?old.at:0,timed?at:0)||null,
+   legacyDate:[old.legacyDate,...(timed?[]:[date])].filter(autoValidDate).sort().at(-1)||'',
+   legacyNext:[old.legacyNext,...(timed?[]:[validNext])].filter(autoValidDate).sort().at(-1)||''};
  }
 }
 function autoHistory(state,aliases){
- let date='',once=false,next='';
- for(const key of aliases){const row=state?.completed?.[key];if(row&&autoValidDate(row.date)){if(row.date>date)date=row.date;once=once||row.once===true;if(autoValidDate(row.next)&&row.next>next)next=row.next}}
- return {date,once,next};
+ let date='',once=false,next='',at=null,legacyDate='',legacyNext='';
+ for(const key of aliases){const row=state?.completed?.[key];if(row&&autoValidDate(row.date)){
+  if(row.date>date)date=row.date;once=once||row.once===true;if(autoValidDate(row.next)&&row.next>next)next=row.next;
+  if(autoValidAt(row.at)&&(!autoValidAt(at)||row.at>at))at=row.at;
+  const ld=autoValidDate(row.legacyDate)?row.legacyDate:!autoValidAt(row.at)?row.date:'';
+  const ln=autoValidDate(row.legacyNext)?row.legacyNext:ld?row.next:'';
+  if(ld>legacyDate)legacyDate=ld;if(autoValidDate(ln)&&ln>legacyNext)legacyNext=ln;
+ }}
+ return {date,once,next,at,legacyDate,legacyNext};
 }
-function autoRecorded(item,key){
- const aliases=autoAliases(item,key),history=autoHistory(ensureAuto(),aliases);
+function autoRecorded(item,key,sourceDb=db){
+ const aliases=autoAliases(item,key),history=autoHistory(sourceDb===db?ensureAuto():sanitizeAutoRun(sourceDb?.autoRun),aliases);
  // Also recognize prior manual sample requests and the board's separately logged daily entries.
  const kind=item.kind==='sample'?'sample':'sweep';
  if(kind==='sample'){
-  for(const x of (db.sampleRequests||[]).filter(v=>['Requested','Approved','Shipped','Received'].includes(v.status)||autoValidDate(v.claimedAt))){
+  for(const x of (sourceDb?.sampleRequests||[]).filter(v=>['Requested','Approved','Shipped','Received'].includes(v.status)||autoValidDate(v.claimedAt))){
    const keys=autoStoredAliases({...x,kind:'sample'},autoKey('sample',x.url,x.id));
    const offer=sampleOfferInfo(x).offer;if(offer)keys.push(autoKey('sample',offer));
    if(keys.some(k=>aliases.includes(k))&&(['Requested','Approved','Shipped','Received'].includes(x.status)||autoValidDate(x.claimedAt))){
     history.once=true;if(autoValidDate(x.claimedAt)&&x.claimedAt>history.date)history.date=x.claimedAt;
    }
   }
- }else for(const x of (db.opportunities||[]).filter(o=>o.category==='Sweepstakes')){
+ }else for(const x of (sourceDb?.opportunities||[]).filter(o=>o.category==='Sweepstakes')){
   if(!autoStoredAliases({...x,kind:'sweep'},autoKey('sweep',x.url,x.id)).some(k=>aliases.includes(k)))continue;
-  for(const e of x.entryHistory||[])if(autoValidDate(e.date)&&e.date>history.date)history.date=e.date;
+  for(const e of x.entryHistory||[])if(autoValidDate(e.date)){
+   if(e.date>history.date)history.date=e.date;
+   if(autoValidAt(e.loggedAt)){if(!autoValidAt(history.at)||e.loggedAt>history.at)history.at=e.loggedAt;}
+   else if(e.date>history.legacyDate){history.legacyDate=e.date;history.legacyNext=autoAddDays(e.date,1);}
+  }
  }
  return {...history,aliases};
 }
-function autoBoardDone(o,today){
- const state=ensureAuto(),aliases=autoAliases({...o,kind:'sweep'},autoKey('sweep',o.url,o.id)),h=autoHistory(state,aliases);
- return h.once||!!h.date&&(h.date>=today||h.next>today);
+function autoSchedule(item){
+ if(item.kind==='sample')return null;
+ const current=sweepCurrent(item);return Object.hasOwn(current,'window')?current.window:sweepWindow(item);
+}
+function autoSponsorNext(window,history,now){
+ if(history.once||now>=window.cutoff)return null;
+ const day=sponsorDay(now,window.zone);if(!day)return null;
+ if(autoValidAt(history.at)&&history.at>now)return null; // A backwards clock never makes a repeat due.
+ let next=day;
+ if(autoValidAt(history.at)){
+  const last=sponsorDay(history.at,window.zone);if(!last)return null;
+  next=autoAddDays(last,1);
+ }
+ // Date-only history from an old build lacks a trustworthy instant/zone. Wait an extra sponsor day.
+ if(autoValidDate(history.legacyDate)){
+  const legacy=autoAddDays(history.legacyDate,2);if(legacy>next)next=legacy;
+  if(autoValidDate(history.legacyNext)&&autoAddDays(history.legacyNext,1)>next)next=autoAddDays(history.legacyNext,1);
+ }
+ // Preserve a prior longer weekly hold, even if the new source now says daily.
+ if(autoValidDate(history.date)&&autoValidDate(history.next)&&history.next>autoAddDays(history.date,1)&&autoAddDays(history.next,1)>next)next=autoAddDays(history.next,1);
+ return next;
+}
+function autoBoardDone(o,today,now=Date.now(),sourceDb=db){
+ const item={...o,kind:'sweep'},key=autoKey('sweep',o.url,o.id),window=autoSchedule(item);
+ if(window){const next=autoSponsorNext(window,autoRecorded(item,key,sourceDb),now);return !next||next>sponsorDay(now,window.zone)}
+ const state=sourceDb===db?ensureAuto():sanitizeAutoRun(sourceDb?.autoRun),aliases=autoAliases(item,key),h=autoHistory(state,aliases);
+ return h.once||!!h.date&&(h.date>=today||h.next>today)||(autoValidAt(h.at)&&now<h.at+25*3600000);
+}
+function autoBoardCount(o,today,now=Date.now(),sourceDb=db){
+ const item={...o,kind:'sweep'},key=autoKey('sweep',o.url,o.id),window=autoSchedule(item);
+ if(window)return autoBoardDone(o,today,now,sourceDb)?1:0;
+ const aliases=autoAliases(item,key);
+ return (sourceDb?.opportunities||[]).filter(v=>v.category==='Sweepstakes'&&autoStoredAliases({...v,kind:'sweep'},autoKey('sweep',v.url,v.id)).some(a=>aliases.includes(a))).reduce((sum,row)=>sum+(row.entryHistory||[]).filter(x=>x.date===today).length,0);
+}
+function autoBoardLimit(o){return autoSchedule({...o,kind:'sweep'})?1:Math.max(1,Math.min(100,+o.dailyLimit||1))}
+function autoBoardDue(o,today,now=Date.now(),sourceDb=db){
+ const window=autoSchedule({...o,kind:'sweep'});
+ return o.category==='Sweepstakes'&&o.status==='approved'&&o.freeEntryVerified&&o.entryFrequency==='daily'&&!!o.deadline&&(window?now<window.cutoff:o.deadline>=today)&&!autoBoardDone(o,today,now,sourceDb)&&autoBoardCount(o,today,now,sourceDb)<autoBoardLimit(o);
 }
 function isAutoEnrolled(key){return !!(db.autoRun&&db.autoRun.items&&db.autoRun.items[key])}
 function sweepFreq(item){
@@ -1423,26 +1509,36 @@ function autoEligibilityNote(item){
 function sweepSnapshot(item){return{kind:'sweep',title:item.title,url:item.url,deadline:parseDiscoveryDate(item.closeDate)||'',frequency:sweepFreq(item),source:item.source||'',eligibility:autoEligibilityNote(item),...sweepFields(item)}}
 function sampleSnapshot(x){return{kind:'sample',title:x.title,url:x.url,entryUrl:sampleOfferInfo(x).offer,deadline:x.deadline||'',frequency:'one',source:x.category||'',eligibility:'Verify brand offer + shipping'}}
 function autoAddDays(dateStr,days){const d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+days);return localDateStr(d)}
-function autoNextDue(item,today,key=item.key||autoKey(item.kind,item.url,item.id)){
+function autoNextDue(item,today,key=item.key||autoKey(item.kind,item.url,item.id),now=Date.now(),sourceDb=db){
  today=today||localDateStr();
  if(item.retired)return null;
- if(item.kind==='sweep'&&sweepCurrent(item).expired)return null;
- if(item.deadline&&item.deadline<today)return null;
- const current=item.kind==='sweep'?(discoveryData.items||[]).find(x=>sweepIs(x)&&normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url)):null;
+ const window=autoSchedule(item),info=item.kind==='sweep'?sweepCurrent(item):null;
+ if(window?now>=window.cutoff:(info?.expired||item.deadline&&item.deadline<today))return null;
+ const current=item.kind==='sweep'?(discoveryData.items||[]).find(x=>sweepIs(x)&&(normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url)||item.entryUrl&&normalizeUrl(x.entryUrl)===normalizeUrl(item.entryUrl))):null;
  const frequency=current?sweepFreq(current):item.frequency;
- const history=autoRecorded(item,key),last=history.date>String(item.lastDone||'')?history.date:item.lastDone;
+ const history=autoRecorded(item,key,sourceDb),last=history.date>String(item.lastDone||'')?history.date:item.lastDone;
  if(history.once)return null;
  if(frequency==='one')return last?null:today;
+ if(window&&frequency==='daily')return autoSponsorNext(window,history,now);
  if(!last)return today;
  if(!autoValidDate(last))return null;
  const next=autoAddDays(last,frequency==='weekly'?7:1);
  return history.next>next?history.next:next;
 }
-function autoIsDue(item,today,key){
- today=today||localDateStr();
- if(item.skippedDate===today||ensureAuto().log.some(x=>x.action==='skip'&&x.date===today&&x.key===(key||item.key||autoKey(item.kind,item.url,item.id))))return false;
- const next=autoNextDue(item,today,key);
- return !!next&&next<=today;
+function autoIsDue(item,today,key,now=Date.now(),sourceDb=db){
+ today=today||localDateStr();key=key||item.key||autoKey(item.kind,item.url,item.id);
+ const window=autoSchedule(item),day=window?sponsorDay(now,window.zone):today;
+ if(!day)return false;
+ const state=sourceDb===db?ensureAuto():sanitizeAutoRun(sourceDb?.autoRun);
+ const skipped=(x)=>window&&x?.skipWindow?.zone===window.zone?x.skipWindow.day===day:x?.skippedDate===today||x?.date===today;
+ if(skipped(item)||state.log.some(x=>x.action==='skip'&&x.key===key&&skipped(x)))return false;
+ const next=autoNextDue(item,today,key,now,sourceDb);
+ if(!window&&item.kind==='sweep'){
+  const h=autoRecorded(item,key,sourceDb);
+  // Unknown sponsor clock: a timestamped completion cannot recur after merely crossing device midnight.
+  if(autoValidAt(h.at)&&now<h.at+25*3600000)return false;
+ }
+ return !!next&&next<=day;
 }
 function autoDueItems(kind,today){
  ensureAuto();today=today||localDateStr();
@@ -1456,17 +1552,20 @@ function autoCardStatus(key){
  ensureAuto();const item=db.autoRun.items[key],today=localDateStr();
  if(!item)return 'Adds it to your review queue';
  if(item.retired)return 'Done — retired from the run';
- if(item.deadline&&item.deadline<today)return 'Deadline passed';
+ if(autoSchedule(item)?Date.now()>=autoSchedule(item).cutoff:item.deadline&&item.deadline<today)return 'Deadline passed';
  if(autoIsDue(item,today,key))return 'In your run · due today';
  const next=autoNextDue(item,today,key);
  if(!next&&autoRecorded(item,key).once)return 'Completed before · history retained';
- if(item.skippedDate===today)return 'In your run · skipped today, back tomorrow';
+ const window=autoSchedule(item),day=window?sponsorDay(Date.now(),window.zone):today;
+ if(item.skipWindow&&window?item.skipWindow.zone===window.zone&&item.skipWindow.day===day:item.skippedDate===today)return 'In your run · skipped this period';
+ if(window)return next?'Next sponsor day · '+next+' ('+sponsorClockLabel(window.zone)+')':'Review paused';
+ if(autoValidAt(autoRecorded(item,key).at)&&Date.now()<autoRecorded(item,key).at+25*3600000)return 'Repeat held · sponsor reset unverified';
  return 'In your run · next '+(next===autoAddDays(today,1)?'tomorrow':next||'—');
 }
 function autoEnroll(key,snap){
  ensureAuto();delete db.autoRun.optOuts[key];
  const prior=db.autoRun.items[key],history=autoRecorded(snap,key);
- db.autoRun.items[key]={...snap,enrolledAt:prior?.enrolledAt||new Date().toISOString(),lastDone:prior?.lastDone||history.date||null,skippedDate:prior?.skippedDate||null,retired:prior?.retired||history.once||false};
+ db.autoRun.items[key]={...snap,enrolledAt:prior?.enrolledAt||new Date().toISOString(),lastDone:prior?.lastDone||history.date||null,lastDoneAt:prior?.lastDoneAt||history.at||null,skippedDate:prior?.skippedDate||null,skipWindow:prior?.skipWindow||null,retired:prior?.retired||history.once||false};
 }
 function autoUnenroll(key,optOut){
  ensureAuto();delete db.autoRun.items[key];
@@ -1484,13 +1583,13 @@ function reviewTermsUrl(value){
  const host=new URL(url).hostname.replace(/^www\./,'');
  return ['freeflys.com','freebies.com','freestuff.com','freebie-depot.com','hip2save.com','sampleoffers.com','tryspree.com'].some(x=>host===x||host.endsWith('.'+x))?'':url;
 }
-function reviewKnownBlock(row,today){
+function reviewKnownBlock(row,today,now=Date.now()){
  if(!row)return 'This saved lead no longer exists.';
  if(row.status==='directory'||/directory/i.test(row.category||'')&&!/official offer review required/i.test(row.category||''))return 'Reference directory — not an individual offer.';
  if(row.cost==='fee'||row.shippingCost==='fee'||[row.cost,row.requiredCost,row.shippingCost].some(v=>typeof v==='number'&&v>0))return 'A required fee is recorded. $0 only.';
  if(['Requested','Approved','Shipped','Received','Closed','Not eligible'].includes(row.status))return 'This offer is no longer awaiting a request.';
  const end=parseDiscoveryDate(row.closeDate||row.deadline);
- if(row.dateState==='expired'||(end&&end<today))return 'The recorded deadline has passed.';
+ const window=row?.entryResetZone?sweepWindow(row):null;if(window?now>=window.cutoff:row.dateState==='expired'||(end&&end<today))return 'The recorded deadline has passed.';
  if(!reviewSourceUrl(row.url))return 'Missing or unsafe HTTPS source.';
  if(!nStateFits(row)||profileMatch(row).mismatch)return 'Known location or profile mismatch — review separately.';
  return '';
@@ -1520,21 +1619,22 @@ function sampleOfferInfo(item,rows=discoveryData.items||[],today=localDateStr())
 function sampleOfferBlock(info){
  return ({manual:'Separate manual review required; no guided request or account enrollment.',program:'Membership or selection required; review the program separately.',unavailable:'Offer unavailable or recorded deadline passed.',stale:'Research is stale or listing changed — recheck before requesting.'})[info.route]||'';
 }
-function autoReviewGate(item,today=localDateStr()){
- const rows=discoveryData.items||[],match=rows.find(x=>normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url));
+function autoReviewGate(item,today=localDateStr(),now=Date.now()){
+ const rows=discoveryData.items||[],match=rows.find(x=>normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url))||(item.kind==='sweep'&&item.entryUrl?rows.find(x=>sweepIs(x)&&normalizeUrl(x.entryUrl)===normalizeUrl(item.entryUrl)):null);
  const local=item.kind==='sample'?(db.sampleRequests||[]).find(x=>autoKey('sample',x.url,x.id)===item.key):null;
  const row=item.kind==='sample'?local:(match||item);
- let block=reviewKnownBlock(row,today);
- if(!block&&match)block=reviewKnownBlock(match,today);
+ let block=reviewKnownBlock(row,today,now);
+ if(!block&&match)block=reviewKnownBlock(match,today,now);
  if(!block&&!match&&staleSourceMatch(item))block='Source did not return this lead in a usable current response; research only.';
- const info=item.kind==='sweep'?sweepInfo(item,rows,today):sampleOfferInfo(local,rows,today);
+ const info=item.kind==='sweep'?sweepInfo(item,rows,today,now):sampleOfferInfo(local,rows,today);
  if(!block&&item.kind==='sample')block=sampleOfferBlock(info);
  const entry=block&&staleSourceMatch(item)?'':item.kind==='sweep'?info.entry:sampleOfferBlock(info)?'':(info.offer||reviewSourceUrl(local?.url));
  if(!block&&item.kind==='sweep'&&!entry)block=info.rulesOnly?'Official method only — manual method, no guided web entry.':'Direct sponsor destination not located — research only.';
  const rules=item.kind==='sweep'?reviewTermsUrl(info.rules):info.route==='direct'?info.evidence:'';
  const frequency=item.kind==='sweep'&&match?sweepFreq(match):item.frequency;
  // Do not treat a directory's estimated cost, link, or eligibility as verified terms.
- return {block,entry,rules,frequency,signature:JSON.stringify([item.key,today,nState(),block,entry,rules,frequency,row?.title,row?.cost,row?.deadline,row?.closeDate,row?.status,row?.summary,row?.notes,match?.entryLinkNote,match?.eligibilityNote,match?.states,match?.summary,match?.closeDate,match?.dateState,item.kind==='sample'?info:null])};
+ const window=frequency==='daily'?info.window||null:null,day=window?sponsorDay(now,window.zone):today;
+ return {block,entry,rules,frequency,window,day,signature:JSON.stringify([item.key,today,day,window,nState(),block,entry,rules,frequency,row?.title,row?.cost,row?.deadline,row?.closeDate,row?.status,row?.summary,row?.notes,match?.entryLinkNote,match?.eligibilityNote,match?.states,match?.summary,match?.closeDate,match?.dateState,item.kind==='sample'?info:null])};
 }
 function autoReviewReady(gate,terms,checks){
  return !gate.block&&!!reviewTermsUrl(terms)&&checks.length===3&&checks.every(v=>v===true);
@@ -1564,7 +1664,7 @@ function autoStats(){
 }
 function autoStatsHtml(){
  const s=autoStats();
- return '<div class="auto-stats"><span>🔥 Streak <b>'+s.streak+' day'+(s.streak===1?'':'s')+'</b></span><span>🎟 Entries this week <b>'+s.weekSweep+'</b></span><span>🧴 Samples claimed this week <b>'+s.weekSample+'</b></span><span>Enrolled <b>'+s.enrolledSweep+' sweepstakes · '+s.enrolledSample+' samples</b></span></div>';
+ return '<div class="auto-stats"><span>🔥 Streak <b>'+s.streak+' day'+(s.streak===1?'':'s')+'</b></span><span>🎟 Sweep actions this week <b>'+s.weekSweep+'</b></span><span>🧴 Samples claimed this week <b>'+s.weekSample+'</b></span><span>Enrolled <b>'+s.enrolledSweep+' sweepstakes · '+s.enrolledSample+' samples</b></span></div>';
 }
 function autoMasterHtml(kind){
  ensureAuto();const on=kind==='sweep'?db.autoRun.sweepMaster:db.autoRun.sampleMaster;
@@ -1634,7 +1734,7 @@ async function maybeNotifyDue(due){
  ensureAuto();const today=localDateStr();
  if(!due||!db.autoRun.reminder||db.autoRun.lastNotified===today)return;
  if(!('Notification' in window)||Notification.permission!=='granted')return;
- db.autoRun.lastNotified=today;localStorage.setItem('fve-v1',JSON.stringify(db));
+ db.autoRun.lastNotified=today;writeLocalDb();
  const title='Chica Ching: today\'s auto-run is ready';
  const opts={body:due+' guided review'+(due===1?'':'s')+' due. Tap to review them.',icon:'assets/chica-ching-192.png',tag:'winner-auto-run'};
  try{
@@ -1671,7 +1771,7 @@ function renderAutoRunStep(){
   body.innerHTML='<h3 class="vault-q">Run complete ✦</h3>'
    +'<p>Confirmed: <b>'+autoRunResults.done+'</b> · Skipped today: <b>'+autoRunResults.skipped+'</b> · Stopped: <b>'+autoRunResults.stopped+'</b></p>'
    +autoStatsHtml()
-   +'<p class="muted">Only what you confirmed is counted as entered/claimed. Tomorrow\'s run builds itself — daily items return, weekly items on their day, one-time items stay retired.</p>'
+   +'<p class="muted">Only what you confirmed is counted as entered/claimed. Daily items return after their tracked reset, weekly items after their interval, and one-time items stay retired.</p>'
    +'<div class="actions"><button type="button" class="primary" data-auto-close>Done</button></div>';
   return;
  }
@@ -1684,8 +1784,9 @@ function renderAutoRunStep(){
  body.innerHTML='<p class="vault-step-meta">'+(item.kind==='sweep'?'🎟 Sweepstakes review':'🧴 Free sample review')+' · '+(autoRunIndex+1)+' of '+total+'</p>'
   +'<div class="vault-progress"><span style="width:'+pct+'%"></span></div>'
   +'<h3 class="vault-q">'+esc(item.title)+'</h3>'
-  +'<p class="muted">'+esc(autoFreqLabel(item.frequency))+(item.deadline?' · Ends '+esc(item.deadline):' · No end date in listing')+' · '+esc(item.eligibility||'Verify eligibility in official rules')+'</p>'
+  +'<p class="muted">'+esc(autoFreqLabel(gate.frequency))+(item.deadline?' · Ends '+esc(item.deadline):' · No end date in listing')+' · '+esc(item.eligibility||'Verify eligibility in official rules')+'</p>'
   +(!intelFresh()?'<p class="notice">The public scan is stale or unavailable. Recheck this offer before acting.</p>':!discoveryData.items.some(x=>normalizeUrl(x.url)===normalizeUrl(item.url))?'<p class="notice">This link was not returned in the latest public scan. This does not prove it expired; verify it directly.</p>':'')
+  +(item.kind==='sweep'&&gate.frequency==='daily'?'<p class="notice">'+esc(sponsorWindowLabel(gate.window))+(gate.window?' · Current sponsor day '+esc(gate.day):' · Review at most once per device day; timestamped repeats held at least 25 hours.')+'</p>':'')
   +(history.date?'<p class="muted">Last locally recorded completion: '+esc(history.date)+'</p>':'')
   +'<ul class="auto-checklist"><li>Free entry/claim only — never pay, donate, or accept an upsell to enter.</li><li>Uncheck marketing/opt-in boxes you do not want.</li><li>Confirm your state, age and residency eligibility in the official rules.</li><li>CAPTCHA or confirmation step? That tap is yours — the app cannot do it for you.</li></ul>'
   +(!gate.block&&item.kind==='sweep'&&href&&gate.entry?sweepActions(item):!gate.block&&item.kind==='sample'&&gate.entry?'<div class="actions"><a href="'+esc(gate.entry)+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">'+(gate.rules?'Open official request page ↗':'Open sample source for research ↗')+'</button></a></div>':'<p class="muted">No valid source link saved for this item.</p>')
@@ -1694,16 +1795,16 @@ function renderAutoRunStep(){
   +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>I meet age, location and all other eligibility requirements.</span></label>'
   +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>No purchase, shipping, fee, donation, subscription or new account is required for this action; the permitted frequency is '+esc(autoFreqLabel(gate.frequency).toLowerCase())+'.</span></label></div>'
   +'<div id="autoReadyTools" hidden>'+autoProfileCopyButtons(item.kind)+'<div class="formgrid" style="margin-top:12px"><label class="wide">Local confirmation reference (optional)<input id="autoReference" maxlength="120" autocomplete="off" placeholder="Order or confirmation reference"></label><label class="wide">Follow-up date (optional)<input id="autoFollowDate" type="date" min="'+localDateStr()+'"></label></div><p class="muted">Set a date to create a linked follow-up after confirmation (an existing open follow-up for this campaign is reused). No contact details, passwords or payment information. Saved on this device only.</p></div>'
-  +'<label class="os-check"><input type="checkbox" id="osRulesConfirmed" disabled><span>I personally completed this action on the permitted official site.</span></label>')
+  +'<label class="os-check"><input type="checkbox" id="osRulesConfirmed" disabled><span>I personally completed this action on the permitted official site. This records the time I confirm it; do not repeat a prior action just to log it.</span></label>')
   +'<div class="auto-run-actions"><button type="button" class="primary" data-auto-confirm disabled>I '+(item.kind==='sweep'?'entered':'claimed')+' it ✓</button>'
   +'<button type="button" data-auto-skip>Skip today</button><button type="button" data-auto-stop>Stop running this one</button></div>'
   +'<p class="muted"><small>Chica Ching did not submit anything — this records only what you confirm.</small></p>';
 }
-function autoReviewInput(){
+function autoReviewInput(now=Date.now()){
  const item=autoRunQueue[autoRunIndex],terms=$('autoTermsUrl')?.value||'',checks=[...document.querySelectorAll('[data-auto-review-check]')].map(x=>x.checked);
- const gate=item?autoReviewGate(item):null;
+ const today=localDateStr(new Date(now)),gate=item?autoReviewGate(item,today,now):null;
  const rec=item?ensureAuto().items[item.key]:null;
- const ready=!!gate&&!!rec&&!db.autoRun.optOuts[item.key]&&autoIsDue(rec,localDateStr(),item.key)&&gate.signature===autoReviewSignature&&autoReviewReady(gate,terms,checks);
+ const ready=!!gate&&!!rec&&!db.autoRun.optOuts[item.key]&&autoIsDue(rec,today,item.key,now)&&gate.signature===autoReviewSignature&&autoReviewReady(gate,terms,checks);
  return {gate,terms,ready};
 }
 function autoUpdateReview(){
@@ -1723,10 +1824,16 @@ function autoExpectedWindow(x){
  if(m2)return 'about '+m2[1]+' weeks after claim (per listing)';
  return '';
 }
+async function autoWithLock(action){
+ try{
+  if(navigator.locks?.request)return await navigator.locks.request('chica-ching-action-record',()=>action());
+  return action();
+ }catch{toast('Could not safely record the action. Reload and check history before retrying.')}
+}
 function autoConfirmCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
- ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key],review=autoReviewInput();
- if(!rec||db.autoRun.optOuts[item.key]||!autoIsDue(rec,today,item.key)||!review.ready||!$('osRulesConfirmed')?.checked){
+ ensureAuto();const now=Date.now(),today=localDateStr(new Date(now)),rec=db.autoRun.items[item.key],review=autoReviewInput(now);
+ if(!rec||db.autoRun.optOuts[item.key]||!autoIsDue(rec,today,item.key,now)||!review.ready||!$('osRulesConfirmed')?.checked){
   toast('Review the current terms and confirm your own completed action first.');renderAutoRunStep();return;
  }
  const follow=$('autoFollowDate')?.value||'',reference=vText($('autoReference')?.value,120);
@@ -1734,17 +1841,17 @@ function autoConfirmCurrent(){
  const aliases=autoAliases(rec,item.key),frequency=review.gate.frequency,once=frequency==='one'||item.kind==='sample';
  // A second open tab may have recorded the action since this tab loaded.
  try{
-  const saved=JSON.parse(localStorage.getItem('fve-v1')||'null');
-  if(saved){const h=autoHistory(sanitizeAutoRun(saved.autoRun),aliases);
-   if(h.once||h.date&&(once||h.next>today||autoAddDays(h.date,frequency==='weekly'?7:1)>today)){toast('This action was already recorded in this browser. Reload to see the latest history.');return}
+  const raw=localStorage.getItem('fve-v1');if(raw!==lastSavedRaw){toast('Saved browser history changed. Reload before confirming.');return}const saved=JSON.parse(raw||'null');
+  if(saved){const savedState=sanitizeAutoRun(saved.autoRun),persisted=savedState.items[item.key];
+   if(!persisted||savedState.optOuts[item.key]||!autoIsDue(persisted,today,item.key,now,saved)){toast('This action is no longer due in saved browser history. Reload before confirming.');return}
   }
  }catch{toast('Could not check saved history. Export a backup and reload before confirming.');return}
  const evidenceUrl=new URL(reviewTermsUrl(review.terms));evidenceUrl.search='';evidenceUrl.hash='';
  const id=crypto.randomUUID(),x=item.kind==='sample'?(db.sampleRequests||[]).find(v=>autoKey('sample',v.url,v.id)===item.key):null;
  if(!vPersist(()=>{
-  rec.frequency=frequency;rec.lastDone=today;rec.skippedDate=null;if(once)rec.retired=true;
-  autoRemember(db.autoRun,aliases,today,once,autoAddDays(today,frequency==='weekly'?7:1));
-  const log={id,date:today,kind:item.kind,key:item.key,aliases,title:item.title,action:'done',reviewedByUser:true,termsUrl:evidenceUrl.href,requiredCost:0,frequency,reference};
+  rec.frequency=frequency;rec.lastDone=today;rec.lastDoneAt=now;rec.skippedDate=null;rec.skipWindow=null;if(once)rec.retired=true;
+  autoRemember(db.autoRun,aliases,today,once,autoAddDays(today,frequency==='weekly'?7:1),now);
+  const log={id,date:today,confirmedAt:now,...(review.gate.window?{sponsorZone:review.gate.window.zone,sponsorDay:review.gate.day,actionCount:1,...(review.gate.window.draw?{drawingEntries:review.gate.window.draw}:{})}:{}),kind:item.kind,key:item.key,aliases,title:item.title,action:'done',reviewedByUser:true,termsUrl:evidenceUrl.href,requiredCost:0,frequency,reference};
   if(x){x.status='Requested';x.claimedAt=today;x.expectedWindow=autoExpectedWindow(x);x.updated=Date.now()}
   if(follow){
    const existing=vState().cases.find(c=>['due','waiting'].includes(vStatus(c))&&c.guidedId&&db.autoRun.log.some(l=>l.id===c.guidedId&&Array.isArray(l.aliases)&&l.aliases.some(a=>aliases.includes(a))));
@@ -1756,8 +1863,8 @@ function autoConfirmCurrent(){
 }
 function autoSkipCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
- ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key];
- if(!vPersist(()=>{if(rec)rec.skippedDate=today;if(!db.autoRun.log.some(x=>x.action==='skip'&&x.key===item.key&&x.date===today))db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'skip'})}))return;
+ ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key],window=autoSchedule(item),skipWindow=window?{zone:window.zone,day:sponsorDay(Date.now(),window.zone)}:null;
+ if(!vPersist(()=>{if(rec){rec.skippedDate=today;rec.skipWindow=skipWindow}if(!db.autoRun.log.some(x=>x.action==='skip'&&x.key===item.key&&(skipWindow?x.skipWindow?.zone===skipWindow.zone&&x.skipWindow.day===skipWindow.day:x.date===today)))db.autoRun.log.push({date:today,skipWindow,kind:item.kind,key:item.key,title:item.title,action:'skip'})}))return;
  autoRunResults.skipped++;autoRunIndex++;renderAutoRunStep();
 }
 function autoStopCurrent(){
@@ -1807,7 +1914,7 @@ document.addEventListener('click',async e=>{
   return;
  }
  if(e.target.closest('[data-auto-follow-history]')){vGoRecovery();return}
- if(e.target.closest('[data-auto-confirm]')){autoConfirmCurrent();return}
+ if(e.target.closest('[data-auto-confirm]')){await autoWithLock(autoConfirmCurrent);return}
  if(e.target.closest('[data-auto-skip]')){autoSkipCurrent();return}
  if(e.target.closest('[data-auto-stop]')){autoStopCurrent();return}
  if(e.target.closest('[data-auto-close]')){const d=$('autoRunDialog');if(d.open)d.close();renderAutoAll();return}
@@ -1871,7 +1978,7 @@ loadDiscoveries=async function(){
  if(ok){ensureAuto();let added=0;
   if(db.autoRun.sweepMaster)added+=autoEnrollAll('sweep');
   if(db.autoRun.sampleMaster&&intelFresh())added+=autoEnrollAll('sample');
-  if(added){localStorage.setItem('fve-v1',JSON.stringify(db));toast(added+' new find(s) auto-enrolled in your run')}
+  if(added){writeLocalDb();toast(added+' new find(s) auto-enrolled in your run')}
   renderSweepstakes();renderAutoAll();
  }
  return ok;
@@ -2238,7 +2345,7 @@ function pCandidates(today=localDateStr()){
   }else add('review',o.id,o.title,o.category,5,due,urgent?1:2,rank.priority,'Local review · eligibility and rules still need verification');
  }
  const guided=autoDueItems(null,today);
- const daily=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.entryFrequency==='daily'&&vDate(o.deadline)&&o.deadline>=today&&!vBlockers(o,today).length&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));
+ const daily=db.opportunities.filter(o=>autoBoardDue(o,today)&&!vBlockers(o,today).length&&!isAutoEnrolled(autoKey('sweep',o.url,o.id)));
  if(daily.length)add('board-daily','daily','Review saved daily sweepstakes','Sweepstakes',10,'',5,0,daily.length+' due saved entries · confirm official rules');
  if(guided.length)add('guided','daily','Guided entries & samples','Other',10,'',5,0,guided.length+' due items · work for 10 minutes, then stop');
  const captured=cState().captures.filter(c=>!c.oppId).length;if(captured)add('capture-review','inbox','Review captured leads','Other',5,'',4,1,captured+' saved lead(s) to verify');

@@ -1,10 +1,10 @@
 import sys
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from sweep_links import explicit_links, direct_url, apply_curated_link, load_registry, retained_campaigns, CAMPAIGN_LIBRARY_NAME, canonical_url
+from sweep_links import explicit_links, direct_url, apply_curated_link, load_registry, retained_campaigns, CAMPAIGN_LIBRARY_NAME, canonical_url, verified_daily_window
 from intelligence import fingerprint
 
 
@@ -94,6 +94,25 @@ class SweepLinksTests(unittest.TestCase):
             self.assertEqual(item["entryUrl"],"")
             self.assertEqual(item["entryMethod"],method)
             self.assertEqual(item["entryLinkStatus"],"rules-located")
+
+    def test_verified_daily_window_exact_cutoff_and_schema(self):
+        row = next(x for x in load_registry().values() if "Axiom" in x["title"])
+        window = verified_daily_window(row)
+        self.assertEqual(window["entryResetZone"], "America/Los_Angeles")
+        self.assertEqual(window["entryActionLimit"], 1)
+        self.assertEqual(window["entryDrawingEntries"], 25)
+        for changes in ({"entryActionLimit": True}, {"entryActionLimit": 25}, {"entryResetZone": "PST"}, {"entryClosesAt": "2027-01-01T08:00:00Z"}, {"entryFrequency": "weekly"}):
+            self.assertFalse(verified_daily_window({**row, **changes}), changes)
+        key = canonical_url(row["listingUrl"])
+        before = datetime(2027, 1, 1, 7, 58, 59, tzinfo=timezone.utc)
+        exact = datetime.fromisoformat(window["entryClosesAt"].replace("Z", "+00:00"))
+        self.assertEqual(len(list(retained_campaigns([], {key: row}, before.date(), before))), 1)
+        self.assertFalse(list(retained_campaigns([], {key: row}, exact.date(), exact)))
+        unsafe = {**row, "rulesUrl": "https://bit.ly/fake"}
+        item = {"url": row["listingUrl"], "title": row["title"]}
+        apply_curated_link(item, {key: unsafe}, date(2026, 12, 29))
+        self.assertNotIn("entryResetZone", item)
+        self.assertNotEqual(fingerprint(row), fingerprint({**row, "entryResetZone":"America/New_York"}))
 
     def test_link_changes_change_fingerprint(self):
         base = {"title":"Example", "url":"https://directory.example.com/abc"}
