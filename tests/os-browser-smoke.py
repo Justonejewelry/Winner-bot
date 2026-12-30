@@ -111,18 +111,18 @@ with sync_playwright() as p:
         helper_page.on('dialog',handle_form_dialog)
         helper_page.evaluate("async ([source,payload]) => {await (0,eval)('('+source+')')(payload)}",[helper,sample_bundle])
         assert any('More than one form matches' in m for m in messages)
-        assert helper_page.locator('#sample input[type=email]').input_value() == ''
-        helper_page.locator('#sample input[type=email]').focus()
+        assert helper_page.locator('#sample input[autocomplete="email"]').input_value() == ''
+        helper_page.locator('#sample input[autocomplete="email"]').focus()
         helper_page.evaluate("async ([source,payload]) => {await (0,eval)('('+source+')')(payload)}",[helper,sample_bundle])
         assert sum('Fill 9 empty contact field(s)?' in m for m in messages) == 1, messages
         assert helper_page.locator('[autocomplete="given-name"]').input_value() == 'Alex'
         assert helper_page.locator('[autocomplete="family-name"]').input_value() == 'Example'
-        assert helper_page.locator('#sample input[type=email]').input_value() == 'alex@example.test'
+        assert helper_page.locator('#sample input[autocomplete="email"]').input_value() == 'alex@example.test'
         assert helper_page.locator('[autocomplete="tel"]').input_value() == '5551234567'
         assert helper_page.locator('[autocomplete="street-address"]').input_value() == '100 Test Street'
         assert helper_page.locator('[autocomplete="address-level2"]').input_value() == 'Test City'
         assert helper_page.locator('select').input_value() == 'Texas'
-        assert helper_page.locator('[autocomplete="postal-code"]').input_value() == '01234'
+        assert helper_page.locator('#sample [autocomplete="postal-code"]:not([readonly])').input_value() == '01234'
         assert helper_page.locator('textarea').input_value() == 'coffee'
         assert helper_page.locator('#already').input_value() == 'Existing'
         for field in ['#birth','#hidden','#otp','#other','#card','#checkout-email','#disabled','#invisible','#readonly']:
