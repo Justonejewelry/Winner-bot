@@ -37,7 +37,9 @@ with sync_playwright() as p:
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         # Verify first-run display choice, then continue all existing standard-mode regressions.
         page.locator('#cvDialog').wait_for(state='visible')
-        page.locator('#cvStandard').click()
+        assert page.locator('#cvChoice').is_visible()
+        assert page.locator('#cvSetup').is_hidden()
+        page.locator('#cvChooseStandard').click()
         assert page.locator('#cvDialog').is_hidden()
         assert not errors, errors
         assert page.title().startswith("Chica Ching")
@@ -503,7 +505,11 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         page.locator('#cvDialog').wait_for(state='visible')
-        page.locator('#cvMode').select_option('clear')
+        assert page.locator('#cvChoice').is_visible()
+        assert page.locator('#cvSetup').is_hidden()
+        page.locator('#cvChooseClear').click()
+        assert page.locator('#cvSetup').is_visible()
+        assert page.locator('#cvChoice').is_hidden()
         page.locator('#cvColor').select_option('yellow')
         page.locator('#cvSize').select_option('40')
         page.locator('#cvOne').check()
@@ -524,11 +530,10 @@ with sync_playwright() as p:
             page.get_by_role('button', name='Next offer', exact=True).click()
             assert page.locator('#sampleList article:visible').count()==1
         page.locator('#cvTour').click()
-        for _ in range(6): page.locator('#cvNext').click()
         assert page.locator('#cvShot').is_visible()
         page.wait_for_function("document.getElementById('cvShot').naturalWidth > 0")
-        for _ in range(4): page.locator('#cvNext').click()
-        assert 'list a sale' in page.locator('#cvTitle').inner_text()
+        for _ in range(5): page.locator('#cvNext').click()
+        assert page.locator('#cvTitle').inner_text() == 'Wins ledger'
         page.locator('#cvNext').click()
         before = page.evaluate("localStorage.getItem('fve-v1')")
         page.locator('#cvVoice').click()
@@ -540,7 +545,7 @@ with sync_playwright() as p:
         assert page.locator('html').get_attribute('data-cv-color')=='yellow'
         assert page.locator('#cvDialog').is_hidden()
         page.locator('#cvOpen').click()
-        page.locator('#cvStandard').click()
+        page.locator('#cvChooseStandard').click()
         assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
         assert not errors, errors
         print('ClearView',width,'onboarding, navigation, tour, screenshot, paging, voice fallback and persistence passed')
