@@ -56,6 +56,26 @@ with sync_playwright() as p:
         assert page.locator('#sampleList .sample-photo-card').count() == 2
         assert '2 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
+        page.locator('#sampleList article').filter(has_text='FREE 20oz Sprite').locator('[data-auto-sample]').check()
+        page.locator('#autoSamplePanel [data-auto-run="sample"]').click()
+        assert page.locator('#autoTermsUrl').input_value() == ''
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        page.locator('#autoTermsUrl').fill('https://www.freeflys.com/free-samples/free-20oz-sprite/')
+        for check in page.locator('[data-auto-review-check]').all():
+            check.check()
+        assert page.locator('#osRulesConfirmed').is_disabled()
+        page.locator('#autoTermsUrl').fill('https://brand.example.org/offer')
+        assert page.locator('#osRulesConfirmed').is_enabled()
+        # Revoke cost eligibility after the user reviewed; cannot record a claim.
+        page.evaluate("db.sampleRequests.find(x=>x.title==='FREE 20oz Sprite').cost='fee'")
+        page.locator('#osRulesConfirmed').click()
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done').length") == 0
+        page.evaluate("db.sampleRequests.find(x=>x.title==='FREE 20oz Sprite').cost='unknown'")
+        page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
+        page.locator('#sampleList article').filter(has_text='FREE 20oz Sprite').locator('[data-auto-sample]').uncheck()
+        # Restore synthetic test state; explicit opt-out tested separately.
+        page.evaluate("delete db.autoRun.optOuts[autoKey('sample',db.sampleRequests.find(x=>x.title==='FREE 20oz Sprite').url)];save()")
         # Bulk form helper: real DOM inputs on a synthetic HTTPS sample page.
         assert page.locator('#copySampleProfileJson').inner_text() == 'Copy all form answers'
         helper = page.evaluate('wbFormHelper.toString()')
@@ -143,8 +163,41 @@ with sync_playwright() as p:
         page.locator('#sweepList [data-auto-sweep]').check()
         page.locator('#autoSweepPanel [data-auto-run="sweep"]').click()
         assert page.locator('#autoRunDialog .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
+        # Review-only: no contact tools or local completion before three distinct attestations.
+        assert page.locator('#autoTermsUrl').input_value() == 'https://example.org/sponsor/rules'
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        assert page.locator('#osRulesConfirmed').is_disabled()
+        assert not page.locator('#autoReadyTools').is_visible()
+        for check in page.locator('[data-auto-review-check]').all():
+            check.check()
+        assert page.locator('#osRulesConfirmed').is_enabled()
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        page.locator('#osRulesConfirmed').check()
+        assert page.locator('[data-auto-confirm]').is_enabled()
+        # A changed source during an open dialog invalidates the review; no log.
+        page.evaluate("discoveryData.items.find(x=>x.id==='sweep-direct').summary='Changed fixture terms'")
+        page.locator('[data-auto-confirm]').click()
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done').length") == 0
+        for check in page.locator('[data-auto-review-check]').all():
+            check.check()
+        page.locator('#osRulesConfirmed').check()
+        page.locator('[data-auto-confirm]').click()
+        # Only synthetic local confirmation; no external action.
+        assert 'Confirmed: 1' in page.locator('#autoRunBody').inner_text()
+        assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done'&&x.reviewedByUser&&x.requiredCost===0).length") == 1
         page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
         page.locator('#sweepList [data-auto-sweep]').uncheck()
+        page.locator('#sweepLinks').select_option('unresolved')
+        page.locator('#sweepList [data-auto-sweep]').check()
+        page.locator('#autoSweepPanel [data-auto-run="sweep"]').click()
+        assert 'Direct sponsor destination not located' in page.locator('#autoReviewState').inner_text()
+        assert page.locator('[data-auto-confirm]').is_disabled()
+        page.locator('[data-auto-stop]').click()
+        assert 'Stopped: 1' in page.locator('#autoRunBody').inner_text()
+        page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
+        assert page.evaluate("Object.keys(db.autoRun.optOuts).some(x=>x.includes('998-test'))")
+        assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done').length") == 1
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sweep link overflow'
         page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
         # Opportunity Stacks use separate current leads and explicit compatibility review.

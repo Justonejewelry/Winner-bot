@@ -532,7 +532,7 @@ function sampleReviewCandidates(items,today,excluded=new Set()){
  const seen=new Set(),result=[];
  const sorted=[...(Array.isArray(items)?items:[])].sort((a,b)=>Number(b?.status==='New')-Number(a?.status==='New')||String(a?.deadline||'9999').localeCompare(String(b?.deadline||'9999')));
  for(const x of sorted){
-  if(!x||!['New','Reviewed'].includes(x.status)||x.cost==='fee'||/directory/i.test(x.category||'')||!safeExternalUrl(x.url))continue;
+  if(!x||!['New','Reviewed'].includes(x.status)||reviewKnownBlock(x,today))continue;
   if(x.deadline&&(!vDate(x.deadline)||x.deadline<today))continue;
   const key=normalizeUrl(x.url);if(!key||seen.has(key)||excluded.has(key))continue;
   seen.add(key);result.push(x);
@@ -541,6 +541,7 @@ function sampleReviewCandidates(items,today,excluded=new Set()){
 }
 function todaySampleReviews(today=localDateStr()){
  const enrolled=new Set(Object.values(db.autoRun?.items||{}).filter(x=>x.kind==='sample').map(x=>normalizeUrl(x.url)));
+ for(const key of Object.keys(db.autoRun?.optOuts||{}))if(key.startsWith('sample:'))enrolled.add(key.slice(7));
  return sampleReviewCandidates(db.sampleRequests,today,enrolled);
 }
 function openSampleReviews(){
@@ -1336,9 +1337,11 @@ function autoNextDue(item,today){
  if(item.retired)return null;
  if(item.kind==='sweep'&&sweepCurrent(item).expired)return null;
  if(item.deadline&&item.deadline<today)return null;
- if(item.frequency==='one')return item.lastDone?null:today;
+ const current=item.kind==='sweep'?(discoveryData.items||[]).find(x=>sweepIs(x)&&normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url)):null;
+ const frequency=current?sweepFreq(current):item.frequency;
+ if(frequency==='one')return item.lastDone?null:today;
  if(!item.lastDone)return today;
- if(item.frequency==='weekly')return autoAddDays(item.lastDone,7);
+ if(frequency==='weekly')return autoAddDays(item.lastDone,7);
  return autoAddDays(item.lastDone,1);
 }
 function autoIsDue(item,today){
@@ -1350,14 +1353,14 @@ function autoIsDue(item,today){
 function autoDueItems(kind,today){
  ensureAuto();today=today||localDateStr();
  const seen=new Set();return Object.entries(db.autoRun.items)
-  .filter(([k,v])=>(!kind||v.kind===kind)&&autoIsDue(v,today))
+  .filter(([k,v])=>(!kind||v.kind===kind)&&autoIsDue(v,today)&&!db.autoRun.optOuts[k])
   .map(([key,v])=>({key,...v}))
   .sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999')||a.title.localeCompare(b.title))
   .filter(v=>{const url=v.kind==='sweep'?sweepCurrent(v).entry:'';if(!url)return true;if(seen.has(url))return false;seen.add(url);return true});
 }
 function autoCardStatus(key){
  ensureAuto();const item=db.autoRun.items[key],today=localDateStr();
- if(!item)return 'Adds it to your automatic daily run';
+ if(!item)return 'Adds it to your review queue';
  if(item.retired)return 'Done — retired from the run';
  if(item.deadline&&item.deadline<today)return 'Deadline passed';
  if(autoIsDue(item,today))return 'In your run · due today';
@@ -1374,8 +1377,48 @@ function autoUnenroll(key,optOut){
  ensureAuto();delete db.autoRun.items[key];
  if(optOut)db.autoRun.optOuts[key]=true;
 }
-function autoEligibleSweeps(){if(!intelFresh())return [];return (discoveryData.items||[]).filter(x=>String(x.category||'').toLowerCase().includes('sweepstakes')&&x.status!=='directory'&&!!sweepInfo(x).entry&&!(parseDiscoveryDate(x.closeDate)&&parseDiscoveryDate(x.closeDate)<localDateStr()))}
-function autoEligibleSamples(){return (db.sampleRequests||[]).filter(x=>x.url&&x.cost!=='fee'&&!/directory/i.test(x.category||'')&&(!x.deadline||x.deadline>=localDateStr())&&!['Received','Closed','Not eligible'].includes(x.status))}
+function reviewSourceUrl(value){
+ try{const u=new URL(String(value||'')),host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!host.includes('.')||host.includes('xn--')||/^[\d.]+$/.test(host)||/^(?:bit\.ly|tinyurl\.com|t\.co|is\.gd|ow\.ly|goo\.gl|linktr\.ee)$/.test(host)||/[{}<>]/.test(value))return '';
+  return u.href;
+ }catch{return ''}
+}
+function reviewTermsUrl(value){
+ const url=sweepEntryUrl(value);
+ if(!url)return '';
+ const host=new URL(url).hostname.replace(/^www\./,'');
+ return ['freeflys.com','freebies.com','freestuff.com','freebie-depot.com','hip2save.com','sampleoffers.com'].some(x=>host===x||host.endsWith('.'+x))?'':url;
+}
+function reviewKnownBlock(row,today){
+ if(!row)return 'This saved lead no longer exists.';
+ if(row.status==='directory'||/directory/i.test(row.category||'')&&!/official offer review required/i.test(row.category||''))return 'Reference directory — not an individual offer.';
+ if(row.cost==='fee'||row.shippingCost==='fee'||[row.cost,row.requiredCost,row.shippingCost].some(v=>typeof v==='number'&&v>0))return 'A required fee is recorded. $0 only.';
+ if(['Requested','Approved','Shipped','Received','Closed','Not eligible'].includes(row.status))return 'This offer is no longer awaiting a request.';
+ const end=parseDiscoveryDate(row.closeDate||row.deadline);
+ if(row.dateState==='expired'||(end&&end<today))return 'The recorded deadline has passed.';
+ if(!reviewSourceUrl(row.url))return 'Missing or unsafe HTTPS source.';
+ if(!nStateFits(row)||profileMatch(row).mismatch)return 'Known location or profile mismatch — review separately.';
+ return '';
+}
+function autoReviewGate(item,today=localDateStr()){
+ const rows=discoveryData.items||[],match=rows.find(x=>normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url));
+ const local=item.kind==='sample'?(db.sampleRequests||[]).find(x=>autoKey('sample',x.url,x.id)===item.key):null;
+ const row=item.kind==='sample'?local:(match||item);
+ let block=reviewKnownBlock(row,today);
+ if(!block&&match)block=reviewKnownBlock(match,today);
+ const info=item.kind==='sweep'?sweepInfo(item,rows,today):null;
+ const entry=item.kind==='sweep'?info.entry:reviewSourceUrl(local?.url);
+ if(!block&&item.kind==='sweep'&&!entry)block='Direct sponsor destination not located — research only.';
+ const rules=item.kind==='sweep'?reviewTermsUrl(info.rules):'';
+ const frequency=item.kind==='sweep'&&match?sweepFreq(match):item.frequency;
+ // Do not treat a directory's estimated cost, link, or eligibility as verified terms.
+ return {block,entry,rules,frequency,signature:JSON.stringify([item.key,today,nState(),block,entry,rules,frequency,row?.title,row?.cost,row?.deadline,row?.closeDate,row?.status,row?.summary,row?.notes,match?.entryLinkNote,match?.eligibilityNote,match?.states,match?.summary,match?.closeDate,match?.dateState])};
+}
+function autoReviewReady(gate,terms,checks){
+ return !gate.block&&!!reviewTermsUrl(terms)&&checks.length===3&&checks.every(v=>v===true);
+}
+function autoEligibleSweeps(){if(!intelFresh())return [];return (discoveryData.items||[]).filter(x=>sweepIs(x)&&!reviewKnownBlock(x,localDateStr())&&!!sweepInfo(x).entry)}
+function autoEligibleSamples(){if(!intelFresh())return [];return (db.sampleRequests||[]).filter(x=>['New','Reviewed'].includes(x.status)&&!reviewKnownBlock(x,localDateStr()))}
 function autoEnrollAll(kind){
  ensureAuto();let added=0;
  if(kind==='sweep')for(const item of autoEligibleSweeps()){const k=autoKey('sweep',item.url,item.id);if(!db.autoRun.items[k]&&!db.autoRun.optOuts[k]){autoEnroll(k,sweepSnapshot(item));added++}}
@@ -1474,7 +1517,7 @@ async function maybeNotifyDue(due){
  }catch(e){/* reminder is best-effort */}
 }
 /* ---- Run mode ---- */
-let autoRunQueue=[],autoRunIndex=0,autoRunResults={done:0,skipped:0,stopped:0};
+let autoRunQueue=[],autoRunIndex=0,autoRunResults={done:0,skipped:0,stopped:0},autoReviewSignature='';
 function autoPrefillUrl(url){
  // Never interpolate the local answer vault into a third-party URL.
  const raw=String(url||'');return /\{[^}]+\}/.test(raw)?'':raw;
@@ -1508,20 +1551,40 @@ function renderAutoRunStep(){
  }
  const item=autoRunQueue[autoRunIndex];
  const pct=Math.round(autoRunIndex/total*100);
- const href=safeExternalUrl(autoPrefillUrl(item.url));
- body.innerHTML='<p class="vault-step-meta">'+(item.kind==='sweep'?'🎟 Sweepstakes entry':'🧴 Free sample claim')+' · '+(autoRunIndex+1)+' of '+total+'</p>'
+ const gate=autoReviewGate(item);autoReviewSignature=gate.signature;
+ const href=reviewSourceUrl(autoPrefillUrl(item.url));
+ body.innerHTML='<p class="vault-step-meta">'+(item.kind==='sweep'?'🎟 Sweepstakes review':'🧴 Free sample review')+' · '+(autoRunIndex+1)+' of '+total+'</p>'
   +'<div class="vault-progress"><span style="width:'+pct+'%"></span></div>'
   +'<h3 class="vault-q">'+esc(item.title)+'</h3>'
   +'<p class="muted">'+esc(autoFreqLabel(item.frequency))+(item.deadline?' · Ends '+esc(item.deadline):' · No end date in listing')+' · '+esc(item.eligibility||'Verify eligibility in official rules')+'</p>'
   +(!intelFresh()?'<p class="notice">The public scan is stale or unavailable. Recheck this offer before acting.</p>':!discoveryData.items.some(x=>normalizeUrl(x.url)===normalizeUrl(item.url))?'<p class="notice">This link was not returned in the latest public scan. This does not prove it expired; verify it directly.</p>':'')
   +'<ul class="auto-checklist"><li>Free entry/claim only — never pay, donate, or accept an upsell to enter.</li><li>Uncheck marketing/opt-in boxes you do not want.</li><li>Confirm your state, age and residency eligibility in the official rules.</li><li>CAPTCHA or confirmation step? That tap is yours — the app cannot do it for you.</li></ul>'
-  +(item.kind==='sweep'?sweepActions(item):href?'<div class="actions"><a href="'+href+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">Open claim source ↗</button></a></div>':'<p class="muted">No valid source link saved for this item.</p>')
-  +autoProfileCopyButtons(item.kind)
-  +'<label class="os-check"><input type="checkbox" id="osRulesConfirmed"><span>I checked the sponsor or brand terms, confirmed eligibility and zero required cost, and completed this myself. For recurring entries, I confirmed the permitted frequency.</span></label>'
-  +'<div class="auto-run-actions"><button type="button" class="primary" data-auto-confirm>I '+(item.kind==='sweep'?'entered':'claimed')+' it ✓</button>'
+  +(item.kind==='sweep'&&href?sweepActions(item):item.kind==='sample'&&href?'<div class="actions"><a href="'+href+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">Open sample source for research ↗</button></a></div>':'<p class="muted">No valid source link saved for this item.</p>')
+  +(gate.block?'<p class="notice" id="autoReviewState">Review only — '+esc(gate.block)+'</p>':'<div class="panel" style="margin:12px 0"><h4>Verify before action</h4><p class="muted" id="autoReviewState" aria-live="polite">Review needed — official terms and $0 cost are not verified.</p><label for="autoTermsUrl">Official sponsor / brand terms URL</label><input id="autoTermsUrl" type="url" placeholder="https://…" value="'+esc(gate.rules)+'" autocomplete="off"><p class="muted">Read the official terms yourself. Do not paste a directory, tracking link, or URL containing personal information.</p>'
+  +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>I read the official rules or offer terms and the offer is open now.</span></label>'
+  +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>I meet age, location and all other eligibility requirements.</span></label>'
+  +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>No purchase, shipping, fee, donation, subscription or new account is required for this action; the permitted frequency is '+esc(autoFreqLabel(gate.frequency).toLowerCase())+'.</span></label></div>'
+  +'<div id="autoReadyTools" hidden>'+autoProfileCopyButtons(item.kind)+'</div>'
+  +'<label class="os-check"><input type="checkbox" id="osRulesConfirmed" disabled><span>I personally completed this action on the permitted official site.</span></label>')
+  +'<div class="auto-run-actions"><button type="button" class="primary" data-auto-confirm disabled>I '+(item.kind==='sweep'?'entered':'claimed')+' it ✓</button>'
   +'<button type="button" data-auto-skip>Skip today</button><button type="button" data-auto-stop>Stop running this one</button></div>'
   +'<p class="muted"><small>Winner Bot did not submit anything — this records only what you confirm.</small></p>';
 }
+function autoReviewInput(){
+ const item=autoRunQueue[autoRunIndex],terms=$('autoTermsUrl')?.value||'',checks=[...document.querySelectorAll('[data-auto-review-check]')].map(x=>x.checked);
+ const gate=item?autoReviewGate(item):null;
+ const ready=!!gate&&gate.signature===autoReviewSignature&&autoReviewReady(gate,terms,checks);
+ return {gate,terms,ready};
+}
+function autoUpdateReview(){
+ const {ready}=autoReviewInput(),state=$('autoReviewState'),tools=$('autoReadyTools'),done=$('osRulesConfirmed'),btn=document.querySelector('[data-auto-confirm]');
+ if(!done)return;
+ if(state)state.textContent=ready?'Terms reviewed by you — $0 eligibility checks complete. This is not an automated verification.':'Review needed — verify official terms, eligibility, $0 cost and frequency.';
+ if(tools)tools.hidden=!ready;
+ done.disabled=!ready;if(!ready)done.checked=false;
+ if(btn)btn.disabled=!(ready&&done.checked);
+}
+document.addEventListener('input',e=>{if(e.target.id==='autoTermsUrl'||e.target.id==='osRulesConfirmed'||e.target.matches('[data-auto-review-check]'))autoUpdateReview()});
 function autoExpectedWindow(x){
  const text=String(x.notes||'')+' '+String(x.title||'');
  const m=text.match(/(\d+)\s*[-–]\s*(\d+)\s*weeks?/i);
@@ -1532,10 +1595,14 @@ function autoExpectedWindow(x){
 }
 function autoConfirmCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
- if(!$('osRulesConfirmed')?.checked){toast('Confirm official rules and your completed action first.');return;}
- ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key];
- if(rec){rec.lastDone=today;rec.skippedDate=null;if(rec.frequency==='one')rec.retired=true}
- db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'done'});
+ ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key],review=autoReviewInput();
+ if(!rec||db.autoRun.optOuts[item.key]||!autoIsDue(rec,today)||!review.ready||!$('osRulesConfirmed')?.checked){
+  toast('Review the current terms and confirm your own completed action first.');renderAutoRunStep();return;
+ }
+ rec.frequency=review.gate.frequency;rec.lastDone=today;rec.skippedDate=null;if(rec.frequency==='one')rec.retired=true;
+ // Log only the user's attestation; never record personal form data or a third-party submission.
+ const evidenceUrl=new URL(reviewTermsUrl(review.terms));evidenceUrl.search='';evidenceUrl.hash='';
+ db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'done',reviewedByUser:true,termsUrl:evidenceUrl.href,requiredCost:0,frequency:rec.frequency});
  if(item.kind==='sample'){
   const x=(db.sampleRequests||[]).find(v=>autoKey('sample',v.url,v.id)===item.key);
   if(x){x.status='Requested';x.claimedAt=today;x.expectedWindow=autoExpectedWindow(x);x.updated=Date.now()}
@@ -1560,7 +1627,7 @@ document.addEventListener('change',e=>{
  if(sweepBox){
   const item=discoveryData.items[Number(sweepBox.dataset.autoSweep)];if(!item)return;
   const key=autoKey('sweep',item.url,item.id);
-  if(sweepBox.checked&&sweepInfo(item).expired){sweepBox.checked=false;toast('This listing deadline has passed.');return}
+  const block=reviewKnownBlock(item,localDateStr());if(sweepBox.checked&&block){sweepBox.checked=false;toast(block);return}
   if(sweepBox.checked){autoEnroll(key,sweepSnapshot(item));toast('Enrolled — it will be in your daily run')}
   else{autoUnenroll(key,true);toast('Removed from your daily run')}
   save();renderSweepstakes();return;
@@ -1569,7 +1636,8 @@ document.addEventListener('change',e=>{
  if(sampleBox){
   const x=(db.sampleRequests||[]).find(v=>v.id===sampleBox.dataset.autoSample);if(!x)return;
   const key=autoKey('sample',x.url,x.id);
-  if(sampleBox.checked){autoEnroll(key,sampleSnapshot(x));toast('Enrolled — it will be in your claim run')}
+  const block=reviewKnownBlock(x,localDateStr());if(sampleBox.checked&&block){sampleBox.checked=false;toast(block);return}
+  if(sampleBox.checked){autoEnroll(key,sampleSnapshot(x));toast('Added for review — not approved or claimed')}
   else{autoUnenroll(key,true);toast('Removed from your claim run')}
   save();return;
  }
