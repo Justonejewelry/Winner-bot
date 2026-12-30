@@ -1487,7 +1487,16 @@ function reviewTermsUrl(value){
 function reviewKnownBlock(row,today){
  if(!row)return 'This saved lead no longer exists.';
  if(row.status==='directory'||/directory/i.test(row.category||'')&&!/official offer review required/i.test(row.category||''))return 'Reference directory — not an individual offer.';
- if(row.cost==='fee'||row.shippingCost==='fee'||[row.cost,row.requiredCost,row.shippingCost].some(v=>typeof v==='number'&&v>0))return 'A required fee is recorded. $0 only.';
+ // Imported and feed-sourced records can store required fees as strings.
+ const hasRequiredFee=value=>{
+  if(typeof value==='number')return Number.isFinite(value)&&value>0;
+  if(typeof value!=='string')return false;
+  const normalized=value.trim().toLowerCase();
+  if(normalized==='fee')return true;
+  const amount=normalized.replace(/^usd\s*/,'').replace(/^\$\s*/,'');
+  return /^\d+(?:\.\d+)?$/.test(amount)&&Number(amount)>0;
+ };
+ if([row.cost,row.requiredCost,row.shippingCost].some(hasRequiredFee))return 'A required fee is recorded. $0 only.';
  if(['Requested','Approved','Shipped','Received','Closed','Not eligible'].includes(row.status))return 'This offer is no longer awaiting a request.';
  const end=parseDiscoveryDate(row.closeDate||row.deadline);
  if(row.dateState==='expired'||(end&&end<today))return 'The recorded deadline has passed.';
@@ -1534,7 +1543,7 @@ function autoReviewGate(item,today=localDateStr()){
  const rules=item.kind==='sweep'?reviewTermsUrl(info.rules):info.route==='direct'?info.evidence:'';
  const frequency=item.kind==='sweep'&&match?sweepFreq(match):item.frequency;
  // Do not treat a directory's estimated cost, link, or eligibility as verified terms.
- return {block,entry,rules,frequency,signature:JSON.stringify([item.key,today,nState(),block,entry,rules,frequency,row?.title,row?.cost,row?.deadline,row?.closeDate,row?.status,row?.summary,row?.notes,match?.entryLinkNote,match?.eligibilityNote,match?.states,match?.summary,match?.closeDate,match?.dateState,item.kind==='sample'?info:null])};
+ return {block,entry,rules,frequency,signature:JSON.stringify([item.key,today,nState(),block,entry,rules,frequency,row?.title,row?.cost,row?.requiredCost,row?.shippingCost,row?.deadline,row?.closeDate,row?.status,row?.summary,row?.notes,match?.cost,match?.requiredCost,match?.shippingCost,match?.entryLinkNote,match?.eligibilityNote,match?.states,match?.summary,match?.closeDate,match?.dateState,item.kind==='sample'?info:null])};
 }
 function autoReviewReady(gate,terms,checks){
  return !gate.block&&!!reviewTermsUrl(terms)&&checks.length===3&&checks.every(v=>v===true);
