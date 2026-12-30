@@ -85,6 +85,16 @@ class SweepLinksTests(unittest.TestCase):
             apply_curated_link(trial, {key: modified}, date(2026, 12, 29))
             self.assertNotIn("entryLinkStatus", trial, changes)
 
+    def test_manual_campaigns_never_supply_a_guided_entry(self):
+        registry=load_registry()
+        for title,method in (("MidCurrent", "manual-newsletter"),("Rutherford Hill", "manual-newsletter"),("Shine Supply","manual-nomination"),("Mayberry","manual-contest")):
+            row=next(x for x in registry.values() if title in x["title"])
+            item={"url":row["listingUrl"],"title":row["title"],"entryUrl":"https://example.org/ambiguous"}
+            apply_curated_link(item,registry,date(2026,12,29))
+            self.assertEqual(item["entryUrl"],"")
+            self.assertEqual(item["entryMethod"],method)
+            self.assertEqual(item["entryLinkStatus"],"rules-located")
+
     def test_link_changes_change_fingerprint(self):
         base = {"title":"Example", "url":"https://directory.example.com/abc"}
         self.assertEqual(fingerprint(base), fingerprint({**base, "entryUrl": ""}))

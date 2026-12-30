@@ -120,7 +120,7 @@ def apply_curated_link(item, registry, today=None):
     entry = direct_url(row.get("entryUrl"), item.get("url", ""), allow_root=True)
     rules = direct_url(row.get("rulesUrl"), item.get("url", ""), allow_root=True)
     method = row.get("entryMethod")
-    rules_only = method in ("manual-email", "manual-review") and not row.get("entryUrl") and bool(rules)
+    rules_only = method in ("manual-email", "manual-review", "manual-newsletter", "manual-nomination", "manual-contest") and not row.get("entryUrl") and bool(rules)
     if not entry and not rules_only:
         return
     try:

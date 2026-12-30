@@ -142,5 +142,89 @@
     "checkedOn": "2026-12-29",
     "deadline": "2026-12-31",
     "note": "Official digital coupon, not a mailed product. Sign-in may be required; taxes, deposit or fees may apply. Verify total $0; while supplies last."
+  },
+  {
+    "listingUrl": "https://www.tryspree.com/products/36700-get-a-free-shirtnsticker-vinyl-sticker-sample-pack",
+    "title": "FREE ShirtNSticker Sticker Sample Pack",
+    "route": "direct",
+    "offerUrl": "https://shirtnsticker.com/free-samples",
+    "evidenceUrl": "https://shirtnsticker.com/free-samples",
+    "evidenceType": "official",
+    "costEvidence": "free-delivery",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Official mailed sticker pack; sponsor explicitly states item and shipping free. Address form located; review the final terms before requesting."
+  },
+  {
+    "listingUrl": "https://www.tryspree.com/products/19544-poopeepads-dog-pads-sample-for-free",
+    "title": "FREE PooPeePads Pet Training Pad Sample",
+    "route": "direct",
+    "offerUrl": "https://www.poopeepads.com/freesamples.php",
+    "evidenceUrl": "https://www.poopeepads.com/freesamples.php",
+    "evidenceType": "official",
+    "costEvidence": "free-item",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Official free training pad sample form with size and contact/address fields. Sample-specific shipping cost not explicit; confirm total $0."
+  },
+  {
+    "listingUrl": "https://www.tryspree.com/products/34912-grab-up-to-3-free-docnurse-specialty-coffee-sample-bags",
+    "title": "FREE DocNurse Coffee Sample Bags",
+    "route": "manual",
+    "offerUrl": "https://docnursecoffee.com/samples/",
+    "evidenceUrl": "https://docnursecoffee.com/samples/",
+    "evidenceType": "official",
+    "costEvidence": "free-item",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Official importer sample form offers up to three samples; company and phone requested. Business eligibility and shipping not established. Review eligibility first."
+  },
+  {
+    "listingUrl": "https://www.freeflys.com/free-samples/free-waterwipes-baby-blowout-bail-out-kits/",
+    "title": "FREE WaterWipes Baby Blowout Bail Out Kits by Mail with FREE Shipping",
+    "route": "program",
+    "offerUrl": "",
+    "evidenceUrl": "",
+    "evidenceType": "source-reported",
+    "costEvidence": "unknown",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Listing reports Target baby registry and claim form required; selection, availability and exact delivery terms not independently confirmed. Do not create an account automatically."
+  },
+  {
+    "listingUrl": "https://www.freeflys.com/free-samples/free-neutrogena-vitamin-c-serum-sample/",
+    "title": "FREE Neutrogena Vitamin C Serum Sample",
+    "route": "manual",
+    "offerUrl": "",
+    "evidenceUrl": "",
+    "evidenceType": "source-reported",
+    "costEvidence": "unknown",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Listing describes targeted social-media sample advertising, not a public request form. Do not automatically interact with ads or provide personal data."
+  },
+  {
+    "listingUrl": "https://www.freeflys.com/free-samples/free-bioderma-skincare-products-for-eczema-prone-skin/",
+    "title": "FREE Bioderma Skincare Products for Eczema-Prone Skin",
+    "route": "program",
+    "offerUrl": "",
+    "evidenceUrl": "",
+    "evidenceType": "source-reported",
+    "costEvidence": "unknown",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Listing reports a screening/application for an eczema-prone skin testing opportunity; may ask for sensitive health information or photos. Verify selection and consent separately."
+  },
+  {
+    "listingUrl": "https://www.tryspree.com/products/36589-get-a-free-comfees-premium-baby-wipes-sample-by-mail",
+    "title": "FREE Comfees Premium Baby Wipes Sample",
+    "route": "program",
+    "offerUrl": "",
+    "evidenceUrl": "",
+    "evidenceType": "source-reported",
+    "costEvidence": "unknown",
+    "checkedOn": "2026-12-29",
+    "deadline": "",
+    "note": "Listing describes a program sample restricted to eligible diaper/wipes program participants. Verify eligibility and official provider before providing information."
   }
 ]

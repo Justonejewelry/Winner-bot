@@ -1,14 +1,14 @@
-/* Winner Bot service worker — offline app shell, never stale HTML forever.
+/* Chica Ching service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-os-v21';
+const CACHE = 'winner-bot-os-v22';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/winner-os-180.png',
-  './assets/winner-os-192.png',
-  './assets/winner-os-512.png',
+  './assets/chica-ching-180.png',
+  './assets/chica-ching-192.png',
+  './assets/chica-ching-512.png',
   './assets/icon-192.svg',
   './assets/icon-512.svg',
   './assets/icon-maskable-512.svg',
@@ -102,9 +102,9 @@ self.addEventListener('fetch', event => {
    itself shows the exact due count and sends a precise notification on open. */
 self.addEventListener('periodicsync', event => {
   if (event.tag === 'winner-auto-run') {
-    event.waitUntil(self.registration.showNotification("Winner Bot: today's auto-run", {
+    event.waitUntil(self.registration.showNotification("Chica Ching: today's auto-run", {
       body: 'Your sweepstakes entries and sample claims are built and waiting. Tap to run them.',
-      icon: 'assets/winner-os-192.png',
+      icon: 'assets/chica-ching-192.png',
       tag: 'winner-auto-run'
     }));
   }
