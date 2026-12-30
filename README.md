@@ -1,6 +1,6 @@
 # Chica Ching — Free Value Intelligence Engine
 
-Formerly Winner Bot. The existing public URL, app identity, local records and backups are intentionally preserved.
+The existing public URL, app identity, local records and backups are intentionally preserved.
 
 Chica Ching is a free, mobile-friendly, local-first opportunity tracker. It helps you organize legitimate ways to recover money, reduce expenses, access free resources, and evaluate no-fee income or sweepstakes leads—while keeping every consequential action under your control.
 
@@ -89,7 +89,7 @@ See [Chica action desk](docs/CHICA-ACTION-DESK.md) for the approval inbox, recov
 
 See [Chica Autopilot](docs/CHICA-AUTOPILOT.md) for daily time budgets, persistent work sessions, overdue value tracking and weekly outcome review.
 
-### Winner Command Center
+### Chica Ching Command Center
 
 See [command center](docs/COMMAND-CENTER.md) for universal search, quick capture, prioritized notifications and optional password-encrypted backups.
 
