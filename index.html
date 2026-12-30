@@ -454,13 +454,13 @@ a{color:var(--accent)}.notice{background:#2b2319!important;border:1px solid #786
 
 <dialog class="dialog" id="oppDialog"><form id="oppForm"><div class="dialoghead"><h2 id="oppHeading">Add opportunity</h2><button type="button" data-close>✕</button></div><input id="oppId" type="hidden"><div class="formgrid"><label class="wide">Opportunity title<input id="oppTitle" required maxlength="120"></label><label>Category<select id="oppCategory"><option>Recovery</option><option>Free goods</option><option>Free experiences</option><option>Income</option><option>Expense reduction</option><option>Veteran resources</option><option>Sweepstakes</option><option>Other</option></select></label><label>Status<select id="oppStatus"><option value="candidate">Candidate</option><option value="pending">Needs approval</option><option value="approved">Approved to pursue</option><option value="passed">Passed</option></select></label><label class="wide">Official source URL<input id="oppUrl" type="url" placeholder="https://…"></label><label>Entry frequency<select id="oppEntryFrequency"><option value="none">Not confirmed / not recurring</option><option value="daily">Daily (official rules confirmed)</option></select></label><label>Maximum entries per day<input id="oppDailyLimit" type="number" min="1" max="100" value="1"></label><label class="wide">Official rules URL<input id="oppRulesUrl" type="url" placeholder="Link directly to official rules"></label><label>Estimated cash ($)<input id="oppCash" type="number" min="0" step=".01" value="0"></label><label>Estimated merchandise ($)<input id="oppMerch" type="number" min="0" step=".01" value="0"></label><label>Success probability (%)<input id="oppProb" type="number" min="0" max="100" value="25"></label><label>Time required (minutes)<input id="oppTime" type="number" min="0" value="15"></label><label>Distance (miles)<input id="oppDistance" type="number" min="0" value="0"></label><label>Deadline<input id="oppDeadline" type="date"></label><label>Out-of-pocket cost ($)<input id="oppCost" type="number" min="0" step=".01" value="0"></label><label class="wide">Verification / eligibility notes<textarea id="oppNotes" rows="3"></textarea></label></div><div class="notice">Approval in this tracker is not permission for spending, account creation, personal-data submission, claims, or agreements. Those require separate, specific authorization.</div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save opportunity</button></div></form></dialog>
 <dialog class="dialog" id="detailDialog"><div class="dialoghead"><h2 id="detailTitle">Opportunity details</h2><button type="button" data-close>✕</button></div><div id="detailBody"></div><div class="actions"><button type="button" data-close>Close</button><button type="button" id="vTrackDetail" hidden>Track action taken</button><button type="button" class="primary" id="detailEdit">Edit opportunity</button></div></dialog>
-<dialog class="dialog" id="winDialog"><form id="winForm"><div class="dialoghead"><h2>Record a realized win</h2><button type="button" data-close>✕</button></div><div class="formgrid"><label class="wide">Description<input id="winTitle" required></label><label>Cash received ($)<input id="winCash" type="number" min="0" step=".01" value="0"></label><label>Merchandise value ($)<input id="winMerch" type="number" min="0" step=".01" value="0"></label><label>Out-of-pocket cost ($)<input id="winSpent" type="number" min="0" step=".01" value="0"></label><label>Date received<input id="winDate" type="date"></label><label class="wide">Evidence / notes<textarea id="winNotes" rows="2"></textarea></label></div><p class="notice" id="vReceiptNotice" hidden>Linked to this follow-up. Only record a newly received value that is not already in your ledger.</p><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Record received value</button></div></form></dialog>
+<dialog class="dialog" id="winDialog"><form id="winForm"><div class="dialoghead"><h2>Record a realized win</h2><button type="button" data-close>✕</button></div><div class="formgrid"><label class="wide">Description<input id="winTitle" required></label><label>Cash received ($)<input id="winCash" type="number" min="0" step=".01" value="0"></label><label>Merchandise value ($)<input id="winMerch" type="number" min="0" step=".01" value="0"></label><label>Out-of-pocket cost ($)<input id="winSpent" type="number" min="0" step=".01" value="0"></label><label>Date received<input id="winDate" type="date"></label><label class="wide" id="vReceiptRefRow" hidden>Local receipt reference (optional)<input id="vReceiptRef" maxlength="120" autocomplete="off"></label><label class="wide">Evidence / notes<textarea id="winNotes" rows="2"></textarea></label></div><p class="notice" id="vReceiptNotice" hidden>Linked to this follow-up. Only record a newly received value that is not already in your ledger.</p><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Record received value</button></div></form></dialog>
 <dialog class="dialog" id="sampleDialog"><form id="sampleForm"><div class="dialoghead"><h2>Add / edit sample offer</h2><button type="button" data-close>✕</button></div><input id="sampleId" type="hidden"><div class="formgrid"><label class="wide">Offer / product title<input id="sampleTitle" required maxlength="140"></label><label>Brand / category<input id="sampleCategory" placeholder="Beauty, food, household…"></label><label>Status<select id="sampleState"><option>New</option><option>Reviewed</option><option>Requested</option><option>Approved</option><option>Shipped</option><option>Received</option><option>Closed</option><option>Not eligible</option></select></label><label class="wide">Official offer URL<input id="sampleUrl" type="url" required placeholder="https://brand.example/offer"></label><label>Shipping / fees<select id="sampleCost"><option value="unknown">Unknown — verify</option><option value="free">Confirmed free</option><option value="fee">Fee required — avoid</option></select></label><label>Offer deadline<input id="sampleDeadline" type="date"></label><label class="wide">Eligibility / verification notes<textarea id="sampleNotes" rows="3" placeholder="Age/state limits, one per household, expiry, privacy terms…"></textarea></label></div><div class="notice">Only mark “Confirmed free” after checking the official offer. Do not enter payment details or accept a paid trial.</div><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save sample offer</button></div></form></dialog><dialog class="dialog" id="ideaDialog"><form id="ideaForm"><div class="dialoghead"><h2>Add research idea</h2><button type="button" data-close>✕</button></div><label>Idea<input id="ideaTitle" required></label><label>Category<input id="ideaCategory" placeholder="Recovery, income, free goods…"></label><label>Notes<textarea id="ideaNotes" rows="3"></textarea></label><div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Save idea</button></div></form></dialog>
 <dialog id="onboardingDialog" aria-label="Vault profile questionnaire"><div class="dialoghead"><h2>✦ Personalize your vault</h2><button type="button" data-vault-close aria-label="Close questionnaire">✕</button></div><div id="onboardingBody"></div></dialog>
 <dialog id="autoRunDialog" aria-label="Daily auto-run"><div class="dialoghead"><h2>✦ Today's auto-run</h2><button type="button" data-auto-close aria-label="Close auto-run">✕</button></div><div id="autoRunBody"></div></dialog>
 <dialog class="dialog help-dialog" id="helpDialog"><h2 id="helpTitle">Help</h2><p id="helpBody"></p><div class="actions"><button type="button" data-close>Close</button></div></dialog>
 <dialog class="dialog" id="osMissionDialog"><form id="osMissionForm"><div class="dialoghead"><h2>Set your mission</h2><button type="button" data-close aria-label="Close">×</button></div><div class="formgrid"><label class="wide">Goal<input id="osGoalName" required maxlength="70" placeholder="Cover essential expenses"></label><label>Net value target ($)<input type="number" min="1" max="1000000" step=".01" id="osGoalTarget" required></label><label>Start date<input type="date" id="osGoalStart" required></label></div><p class="muted">Counts net recorded received cash and merchandise since the start date. A target is not an earnings forecast.</p><div class="actions"><button type="submit" class="primary">Save mission</button><button type="button" data-close>Cancel</button></div></form></dialog>
-<dialog class="dialog" id="vCaseDialog"><form id="vCaseForm"><div class="dialoghead"><h2 id="vCaseHeading">Track an action already taken</h2><button type="button" data-close aria-label="Close">×</button></div><input type="hidden" id="vCaseId"><input type="hidden" id="vCaseOpp"><div class="formgrid"><label class="wide">Title<input id="vCaseTitle" maxlength="200" required></label><label>Category<select id="vCaseCategory"><option>Recovery</option><option>Free goods</option><option>Free experiences</option><option>Income</option><option>Expense reduction</option><option>Veteran resources</option><option>Sweepstakes</option><option>Other</option></select></label><label>Potential value ($)<input type="number" id="vCaseExpected" min="0" max="100000000" step=".01" value="0"></label><label class="wide">Official source (optional)<input id="vCaseUrl" type="url" maxlength="2000"></label><label>Date action taken<input id="vCaseSubmitted" type="date" required></label><label>Next follow-up<input id="vCaseFollow" type="date" required></label><label class="wide">Notes (no sensitive details)<textarea id="vCaseNotes" maxlength="500" rows="3"></textarea></label></div><label id="vCaseConfirmRow" class="notice"><input type="checkbox" id="vCaseConfirmed" required> I personally completed the action outside Winner-bot. This is a tracking record, not a submission.</label><div class="actions"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save follow-up</button></div></form></dialog>
+<dialog class="dialog" id="vCaseDialog"><form id="vCaseForm"><div class="dialoghead"><h2 id="vCaseHeading">Track an action already taken</h2><button type="button" data-close aria-label="Close">×</button></div><input type="hidden" id="vCaseId"><input type="hidden" id="vCaseOpp"><div class="formgrid"><label class="wide">Title<input id="vCaseTitle" maxlength="200" required></label><label>Category<select id="vCaseCategory"><option>Recovery</option><option>Free goods</option><option>Free experiences</option><option>Income</option><option>Expense reduction</option><option>Veteran resources</option><option>Sweepstakes</option><option>Other</option></select></label><label>Potential value ($)<input type="number" id="vCaseExpected" min="0" max="100000000" step=".01" value="0"></label><label class="wide">Official source (optional)<input id="vCaseUrl" type="url" maxlength="2000"></label><label>Date action taken<input id="vCaseSubmitted" type="date" required></label><label>Next follow-up<input id="vCaseFollow" type="date" required></label><label class="wide">Local reference (optional, no sensitive details)<input id="vCaseReference" maxlength="120" autocomplete="off"></label><label class="wide">Notes (no sensitive details)<textarea id="vCaseNotes" maxlength="500" rows="3"></textarea></label></div><label id="vCaseConfirmRow" class="notice"><input type="checkbox" id="vCaseConfirmed" required> I personally completed the action outside Winner-bot. This is a tracking record, not a submission.</label><div class="actions"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save follow-up</button></div></form></dialog>
 <dialog class="dialog" id="pLogDialog"><form id="pLogForm"><div class="dialoghead"><h2>Log actual work time</h2><button type="button" data-close aria-label="Close">×</button></div><h3 id="pLogTitle"></h3><div class="formgrid"><label class="wide">Actual minutes worked<input id="pLogMinutes" type="number" min="1" max="360" step="1" required></label></div><p class="notice" id="pLogHint"></p><div class="actions"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save time log</button></div></form></dialog>
 <dialog class="dialog c-dialog" id="cSearchDialog" aria-labelledby="cSearchHeading"><div class="dialoghead"><h2 id="cSearchHeading">Search Winner</h2><button type="button" data-close aria-label="Close search">×</button></div><div class="c-searchline"><input id="cQuery" type="search" placeholder="Search anything…" autocomplete="off" aria-label="Search query"><select id="cScope" aria-label="Search scope"><option value="all">Everything</option><option value="saved">Saved</option><option value="capture">Captures</option><option value="discovery">Discoveries</option></select></div><p id="cSearchMeta" class="c-hint" aria-live="polite"></p><div id="cSearchList"></div></dialog>
 <dialog class="dialog c-dialog" id="cCaptureDialog" aria-labelledby="cCaptureHeading"><div class="dialoghead"><h2 id="cCaptureHeading">Quick capture</h2><button type="button" data-close aria-label="Close capture">×</button></div><form id="cCaptureForm"><div class="formgrid"><label class="wide">Title (optional)<input id="cCaptureTitle" maxlength="120" placeholder="Name this lead"></label><label class="wide">Link (optional)<input type="url" id="cCaptureUrl" maxlength="2000" placeholder="https://…"></label><label class="wide">Notes or copied text<textarea id="cCaptureNotes" maxlength="4000" rows="4" placeholder="Paste an offer, link, or reminder"></textarea></label><label>Category<select id="cCaptureCategory"><option>Recovery</option><option>Free goods</option><option>Free experiences</option><option>Income</option><option>Expense reduction</option><option>Veteran resources</option><option>Sweepstakes</option><option>Other</option></select></label><label>Screenshot (optional)<input id="cCaptureImage" type="file" accept="image/png,image/jpeg,image/webp"></label></div><p id="cCaptureImageStatus" class="c-hint" aria-live="polite"></p><img id="cCapturePreview" class="c-preview" alt="Local screenshot preview" hidden><button id="cRemoveImage" type="button" hidden>Remove image</button><p class="c-hint">Saves a compressed thumbnail, not the original. No OCR or external upload. Avoid private credentials or sensitive identity documents.</p><button type="submit" id="cCaptureSave" class="primary">Save capture</button></form><h3 class="c-capture-list-head">Captured leads</h3><div id="cCaptureList"></div></dialog>
@@ -493,7 +493,7 @@ function save(){try{localStorage.setItem('fve-v1',JSON.stringify(db));render();r
 function localDateStr(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 function safeExternalUrl(value){try{const u=new URL(String(value||''));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?esc(u.href):''}catch{return ''}}
 function score(o){let ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;let s=Math.min(70,Math.log10(1+ev)/Math.log10(1001)*70);s+=Math.max(0,15-(+o.time||0)/10);s+=Math.max(0,8-(+o.distance||0));s-=Math.min(20,(+o.cost||0)*2);s+=profileMatch(o).delta*.6;return Math.max(0,Math.min(100,Math.round(s)))}
-function renderDailyEntries(){const today=localDateStr();const eligible=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.freeEntryVerified&&o.entryFrequency==='daily'&&o.deadline>=today);const due=eligible.filter(o=>(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));$('dailyEntryList').innerHTML=due.length?due.map(o=>'<div class="routine"><div><b>'+esc(o.title)+'</b><div class="muted">'+(o.entryHistory||[]).filter(x=>x.date===today).length+' / '+(+o.dailyLimit||1)+' entries logged today · daily limit</div></div><div class="actions">'+sweepActions(o)+'<button data-log-daily="'+o.id+'">Log entry completed</button></div></div>').join(''):'<p class="muted">No daily entries due. Add a sweepstakes, verify its official rules, approve it, and set its frequency to Daily.</p>';$('dailyEntryQueue').querySelector('h3').textContent="Today's eligible sweepstakes entries ("+due.length+" due)"}
+function renderDailyEntries(){const today=localDateStr();const eligible=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.freeEntryVerified&&o.entryFrequency==='daily'&&o.deadline>=today);const due=eligible.filter(o=>!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));$('dailyEntryList').innerHTML=due.length?due.map(o=>'<div class="routine"><div><b>'+esc(o.title)+'</b><div class="muted">'+(o.entryHistory||[]).filter(x=>x.date===today).length+' / '+(+o.dailyLimit||1)+' entries logged today · daily limit</div></div><div class="actions">'+sweepActions(o)+'<button data-log-daily="'+o.id+'">Log entry completed</button></div></div>').join(''):'<p class="muted">No daily entries due. Add a sweepstakes, verify its official rules, approve it, and set its frequency to Daily.</p>';$('dailyEntryQueue').querySelector('h3').textContent="Today's eligible sweepstakes entries ("+due.length+" due)"}
 
 function parseDiscoveryDate(value){const raw=String(value||'').trim();if(!raw)return '';const iso=raw.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;const m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):''}
 function relativeScanTime(iso){const t=Date.parse(iso||'');if(!Number.isFinite(t))return 'unknown';const mins=Math.round((Date.now()-t)/60000);if(mins<1)return 'just now';if(mins<60)return mins+' minute'+(mins===1?'':'s')+' ago';const hrs=Math.round(mins/60);if(hrs<24)return hrs+' hour'+(hrs===1?'':'s')+' ago';const days=Math.round(hrs/24);return days+' day'+(days===1?'':'s')+' ago'}
@@ -558,7 +558,7 @@ function buildTodayActions(){
  const radar=rSnapshot();if(radar.fresh&&radar.unread)addNav('radar',radar.unread+' new or changed watch match'+(radar.unread===1?'':'es'),2,'Money Radar','Public leads — review only');
  const addOpp=(o,priority,reason)=>{if(used.has('opp:'+o.id))return;used.add('opp:'+o.id);actions.push({kind:'opp',id:o.id,title:o.title,meta:o.category||'Opportunity',priority,reason,deadline:o.deadline||'9999',ev:((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100,score:score(o),match:profileMatch(o).delta})};
  active.filter(o=>o.status==='pending').forEach(o=>addOpp(o,0,'Needs your approval'));
- active.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&((o.freeEntryVerified&&o.entryFrequency==='daily'&&(!o.deadline||o.deadline>=today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1))||o.deadline===today)).forEach(o=>addOpp(o,1,'Sweepstakes entry due today'));
+ active.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&((o.freeEntryVerified&&o.entryFrequency==='daily'&&(!o.deadline||o.deadline>=today)&&!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1))||o.deadline===today)).forEach(o=>addOpp(o,1,'Sweepstakes entry due today'));
  todaySampleReviews(today).forEach(x=>{if(used.has('sample:'+x.id))return;used.add('sample:'+x.id);actions.push({kind:'sample',id:x.id,title:x.title,meta:x.category||'Free sample',priority:2,reason:x.status==='New'?'New sample offer to review':'Sample offer to review',deadline:x.deadline||'9999',ev:0,score:0})});
  active.filter(o=>o.deadline&&o.deadline>=today&&o.deadline<=soon).forEach(o=>addOpp(o,3,'Deadline '+o.deadline));
  active.filter(o=>o.status==='candidate').sort((a,b)=>(((+b.cash||0)+(+b.merch||0))*(+b.prob||0))-(((+a.cash||0)+(+a.merch||0))*(+a.prob||0))||score(b)-score(a)||(b.created||0)-(a.created||0)).forEach(o=>{const ev=((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100;addOpp(o,4,ev>0?'High expected-value candidate — review':'Review candidate — verify eligibility and rules')});
@@ -677,8 +677,8 @@ function renderSamples(){
  $('sampleList').innerHTML=visible.length?visible.map(x=>sampleCard(x,infos.get(x.id))).join(''):'<div class="empty panel">No tracked sample offers match these filters. Try All request methods or refresh the public discovery scan.</div>';
 }
 function openSample(x){$('sampleForm').reset();$('sampleId').value=x?.id||'';for(const [id,key] of Object.entries({sampleTitle:'title',sampleCategory:'category',sampleState:'status',sampleUrl:'url',sampleCost:'cost',sampleDeadline:'deadline',sampleNotes:'notes'}))$(id).value=x?.[key]??({sampleState:'New',sampleCost:'unknown'}[id]||'');$('sampleDialog').showModal()}
-$('addSample').onclick=()=>openSample();$('refreshSamples').onclick=async()=>{const ok=await loadDiscoveries();alert(ok?'Sample offers refreshed. Check the New to review count below.':'Could not refresh sample offers. Try again later.');tab('samples')};$('sampleForm').onsubmit=e=>{e.preventDefault();const id=$('sampleId').value,prior=db.sampleRequests.find(x=>x.id===id),record={...prior,id:id||crypto.randomUUID(),title:$('sampleTitle').value.trim(),category:$('sampleCategory').value.trim(),status:$('sampleState').value,url:$('sampleUrl').value.trim(),cost:$('sampleCost').value,deadline:$('sampleDeadline').value,notes:$('sampleNotes').value.trim(),updated:Date.now()};if(record.cost==='fee'&&!confirm('This offer requires a fee. Save it only as a warning/reminder, not as a free sample?'))return;if(record.status==='Received'&&prior?.status!=='Received'&&!confirm('Confirm the product was actually received? This does not add a win automatically.'))return;if(id)db.sampleRequests=db.sampleRequests.map(x=>x.id===id?record:x);else db.sampleRequests.unshift(record);$('sampleDialog').close();save()};
-$('sampleSearch').addEventListener('input',renderSamples);$('sampleStatus').addEventListener('change',renderSamples);$('sampleType').addEventListener('change',renderSamples);$('sampleSort').addEventListener('change',renderSamples);$('sampleRoute').addEventListener('change',renderSamples);$('sampleList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.sampleEdit||b.dataset.sampleStatus||b.dataset.sampleDelete,x=db.sampleRequests.find(v=>v.id===id);if(!x)return;if(b.dataset.sampleEdit){openSample(x);return}if(b.dataset.sampleDelete){if(confirm('Delete this sample record?'))db.sampleRequests=db.sampleRequests.filter(v=>v.id!==id)}else{const stages=['New','Reviewed','Requested','Approved','Shipped','Received','Closed','Not eligible'];const next=stages[stages.indexOf(x.status)+1];if(!next||['Received','Closed','Not eligible'].includes(x.status))return;if(next==='Received'&&!confirm('Confirm the product was actually received?'))return;x.status=next;if(next==='Requested'&&!x.claimedAt)x.claimedAt=localDateStr();x.updated=Date.now()}save()};
+$('addSample').onclick=()=>openSample();$('refreshSamples').onclick=async()=>{const ok=await loadDiscoveries();alert(ok?'Sample offers refreshed. Check the New to review count below.':'Could not refresh sample offers. Try again later.');tab('samples')};$('sampleForm').onsubmit=e=>{e.preventDefault();const id=$('sampleId').value,prior=db.sampleRequests.find(x=>x.id===id),record={...prior,id:id||crypto.randomUUID(),title:$('sampleTitle').value.trim(),category:$('sampleCategory').value.trim(),status:$('sampleState').value,url:$('sampleUrl').value.trim(),cost:$('sampleCost').value,deadline:$('sampleDeadline').value,notes:$('sampleNotes').value.trim(),updated:Date.now()};if(record.cost==='fee'&&!confirm('This offer requires a fee. Save it only as a warning/reminder, not as a free sample?'))return;if(record.status==='Received'&&prior?.status!=='Received'&&!confirm('Confirm the product was actually received? This does not add a win automatically.'))return;if(['Requested','Approved','Shipped','Received'].includes(record.status)){if(!prior?.claimedAt&&!confirm('Confirm this sample was already requested by you. This only records history locally.'))return;record.claimedAt=prior?.claimedAt||localDateStr();autoRemember(ensureAuto(),autoAliases({...record,kind:'sample'},autoKey('sample',record.url,record.id)),record.claimedAt,true)}if(id)db.sampleRequests=db.sampleRequests.map(x=>x.id===id?record:x);else db.sampleRequests.unshift(record);$('sampleDialog').close();save()};
+$('sampleSearch').addEventListener('input',renderSamples);$('sampleStatus').addEventListener('change',renderSamples);$('sampleType').addEventListener('change',renderSamples);$('sampleSort').addEventListener('change',renderSamples);$('sampleRoute').addEventListener('change',renderSamples);$('sampleList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.sampleEdit||b.dataset.sampleStatus||b.dataset.sampleDelete,x=db.sampleRequests.find(v=>v.id===id);if(!x)return;if(b.dataset.sampleEdit){openSample(x);return}if(b.dataset.sampleDelete){if(confirm('Delete this sample record? Completion protection is retained.')){if(autoValidDate(x.claimedAt)||['Requested','Approved','Shipped','Received'].includes(x.status))autoRemember(ensureAuto(),autoAliases({...x,kind:'sample'},autoKey('sample',x.url,x.id)),autoValidDate(x.claimedAt)?x.claimedAt:localDateStr(),true);db.sampleRequests=db.sampleRequests.filter(v=>v.id!==id)}}else{const stages=['New','Reviewed','Requested','Approved','Shipped','Received','Closed','Not eligible'];const next=stages[stages.indexOf(x.status)+1];if(!next||['Received','Closed','Not eligible'].includes(x.status))return;if(next==='Received'&&!confirm('Confirm the product was actually received?'))return;x.status=next;if(next==='Requested'&&!x.claimedAt){if(!confirm('Confirm you personally requested this sample. This only records it locally.')){x.status='Reviewed';return}x.claimedAt=localDateStr();autoRemember(ensureAuto(),autoAliases({...x,kind:'sample'},autoKey('sample',x.url,x.id)),x.claimedAt,true)}x.updated=Date.now()}save()};
 $('saveSampleProfile').onclick=()=>{db.sampleProfile={...db.sampleProfile,name:$('sampleName').value.trim(),email:$('sampleEmail').value.trim(),interests:$('sampleInterests').value.trim()};save();alert('Reusable answers saved in this browser only.')};
 /* A user-activated contact-only form helper; the reusable bookmark contains no personal data. */
 function wbContactPayload(profile){
@@ -775,7 +775,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.openTab)));['search','sort','filterCategory','filterStatus','boardQuickFilter'].forEach(id=>{ $(id).addEventListener('input',render);$(id).addEventListener('change',render) });
 function openOpp(o){$('oppForm').reset();$('oppId').value=o?.id||'';$('oppHeading').textContent=o?'Edit opportunity':'Add opportunity';for(let [id,key] of Object.entries({oppTitle:'title',oppCategory:'category',oppStatus:'status',oppUrl:'url',oppCash:'cash',oppMerch:'merch',oppProb:'prob',oppTime:'time',oppDistance:'distance',oppDeadline:'deadline',oppCost:'cost',oppNotes:'notes',oppEntryFrequency:'entryFrequency',oppDailyLimit:'dailyLimit',oppRulesUrl:'rulesUrl'}))$(id).value=o?.[key]??({oppCash:0,oppMerch:0,oppProb:25,oppTime:15,oppDistance:0,oppCost:0,oppEntryFrequency:'none',oppDailyLimit:1}[id]??'');$('oppDialog').showModal()}
 $('addOpp').onclick=()=>openOpp();$('oppForm').onsubmit=e=>{e.preventDefault();let id=$('oppId').value,prior=db.opportunities.find(x=>x.id===id),o={id:id||crypto.randomUUID(),created:prior?.created||Date.now(),freeEntryVerified:prior?.freeEntryVerified||false};for(let [a,b] of Object.entries({oppTitle:'title',oppCategory:'category',oppStatus:'status',oppUrl:'url',oppCash:'cash',oppMerch:'merch',oppProb:'prob',oppTime:'time',oppDistance:'distance',oppDeadline:'deadline',oppCost:'cost',oppNotes:'notes',oppEntryFrequency:'entryFrequency',oppDailyLimit:'dailyLimit',oppRulesUrl:'rulesUrl'}))o[b]=$(a).value;if(prior&&o.category==='Sweepstakes'&&o.url===prior.url){for(const k of ['listingUrl','entryUrl','entryLinkStatus','entryLinkNote'])if(prior[k])o[k]=prior[k]};if(prior&&o.category==='Sweepstakes'&&(o.url!==prior.url||o.rulesUrl!==prior.rulesUrl))o.freeEntryVerified=false;o.dailyLimit=Math.max(1,Math.min(100,Number(o.dailyLimit)||1));o.entryHistory=prior?.entryHistory||[];if(o.category!=='Sweepstakes'){o.entryFrequency='none';o.entryHistory=[]}if(o.entryFrequency==='daily'&&(!o.rulesUrl||!o.url)){alert('Daily entry tracking requires both the official entry page and official rules URL.');return}if(o.category==='Sweepstakes'&&!prior)o.freeEntryVerified=false;if(o.category==='Sweepstakes'&&['pending','approved'].includes(o.status)&&!o.freeEntryVerified){alert('Verify the sponsor’s official no-purchase rules before requesting or granting approval.');return}if(o.status==='approved'&&prior?.status!=='approved'&&vBlockers(o).length){alert(vBlockers(o).join(' · '));return}if(id)db.opportunities=db.opportunities.map(x=>x.id===id?o:x);else db.opportunities.push(o);$('oppDialog').close();save()};
-$('dailyEntryList').onclick=e=>{const b=e.target.closest('[data-log-daily]');if(!b)return;const o=db.opportunities.find(x=>x.id===b.dataset.logDaily);if(!o)return;const today=localDateStr(),count=(o.entryHistory||[]).filter(x=>x.date===today).length;if(o.category!=='Sweepstakes'||o.status!=='approved'||!o.freeEntryVerified||o.entryFrequency!=='daily'||o.deadline<today||count>=(+o.dailyLimit||1)){alert('This sweepstakes is not currently eligible for another logged daily entry.');return}if(!confirm('Confirm you personally completed one entry today, using the official rules and entry method? Winner Bot will only record it.'))return;o.entryHistory||=[];o.entryHistory.push({date:today,loggedAt:Date.now()});save()};
+$('dailyEntryList').onclick=e=>{const b=e.target.closest('[data-log-daily]');if(!b)return;const o=db.opportunities.find(x=>x.id===b.dataset.logDaily);if(!o)return;const today=localDateStr(),count=(o.entryHistory||[]).filter(x=>x.date===today).length;if(o.category!=='Sweepstakes'||o.status!=='approved'||!o.freeEntryVerified||o.entryFrequency!=='daily'||o.deadline<today||autoBoardDone(o,today)||count>=(+o.dailyLimit||1)){alert('This sweepstakes is not currently eligible for another logged daily entry.');return}if(!confirm('Confirm you personally completed one entry today, using the official rules and entry method? Winner Bot will only record it.'))return;o.entryHistory||=[];o.entryHistory.push({date:today,loggedAt:Date.now()});save()};
 $('opps').onclick=e=>{let b=e.target.closest('button');if(!b)return;let o=db.opportunities.find(x=>x.id===(b.dataset.edit||b.dataset.pend||b.dataset.approve||b.dataset.pass||b.dataset.verifyfree));if(!o)return;if(b.dataset.edit){openOpp(o);return}if(b.dataset.verifyfree){if(confirm('I checked the sponsor’s official rules and confirmed that no purchase or payment is necessary to enter or win, the free entry method is valid, and the listing is open to my location and age group. Confirm only if all are true.')){o.freeEntryVerified=true;o.notes=(o.notes||'')+' User-verified against official rules; recheck deadline before entry.'}else return}if(b.dataset.pend){if(o.category==='Sweepstakes'&&!o.freeEntryVerified){alert('Verify the sponsor’s official no-purchase rules first.');return}o.status='pending'}if(b.dataset.approve){const checks=vBlockers(o);if(checks.length){alert(checks.join(' · '));return}o.status='approved'}if(b.dataset.pass)o.status='passed';save()};$('queueList').onclick=e=>{let b=e.target.closest('button');if(!b)return;let o=db.opportunities.find(x=>x.id===(b.dataset.approve||b.dataset.pass||b.dataset.edit));if(!o)return;if(b.dataset.edit){openOpp(o);return}if(b.dataset.approve){if(o.category==='Sweepstakes'&&!o.freeEntryVerified){alert('Official no-purchase rules must be verified before approval.');return}o.status='approved'}if(b.dataset.pass)o.status='passed';save()};
 function showOppDetail(o){currentDetailId=o.id;$('detailTitle').textContent=o.title;$('detailBody').innerHTML='<div class="meta"><span class="tag">'+esc(o.category||'Opportunity')+'</span><span class="tag">'+esc(o.status||'candidate')+'</span><span class="tag">Score '+score(o)+'/100</span></div><div class="review-facts"><div><small>Estimated value</small><b>'+money(((+o.cash||0)+(+o.merch||0))*(+o.prob||0)/100)+'</b></div><div><small>Deadline</small><b>'+esc(o.deadline||'Not set')+'</b></div><div><small>Estimated cost</small><b>'+money(o.cost)+'</b></div><div><small>Time required</small><b>'+Math.max(0,+o.time||0)+' min</b></div><div><small>Distance</small><b>'+Math.max(0,+o.distance||0)+' mi</b></div><div><small>Success estimate</small><b>'+Math.max(0,Math.min(100,+o.prob||0))+'%</b></div></div><p>'+esc(o.notes||'No verification notes recorded.')+'</p>'+(sweepIs(o)?sweepActions(o):safeExternalUrl(o.url)?'<p><a href="'+safeExternalUrl(o.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a></p>':'<p class="muted">No source URL recorded.</p>')+(o.category==='Sweepstakes'?'<p class="muted">No-purchase rules: '+(o.freeEntryVerified?'Marked as personally verified. Recheck official rules before each entry.':'Not verified yet.')+'</p>':'');$('detailDialog').showModal()}
 $('opps').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;const o=db.opportunities.find(x=>x.id===b.dataset.view);if(o)showOppDetail(o)});
@@ -1322,7 +1322,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
    answers, step-through run mode, tracking, streaks, reminders. An item is
    only marked entered/claimed when the user confirms it in run mode. */
 function sanitizeAutoRun(raw){
- const base={sweepMaster:false,sampleMaster:false,reminder:false,items:{},optOuts:{},log:[],lastNotified:null};
+ const base={sweepMaster:false,sampleMaster:false,reminder:false,items:{},optOuts:{},log:[],completionVersion:1,completed:{},lastNotified:null};
  if(!raw||typeof raw!=='object')return base;
  base.sweepMaster=!!raw.sweepMaster;base.sampleMaster=!!raw.sampleMaster;base.reminder=!!raw.reminder;
  base.lastNotified=typeof raw.lastNotified==='string'?raw.lastNotified:null;
@@ -1334,11 +1334,20 @@ function sanitizeAutoRun(raw){
    retired:!!v.retired,source:String(v.source||''),eligibility:String(v.eligibility||''),listingUrl:String(v.listingUrl||''),entryUrl:String(v.entryUrl||''),rulesUrl:String(v.rulesUrl||''),entryLinkStatus:String(v.entryLinkStatus||''),entryMethod:String(v.entryMethod||''),entryLinkNote:String(v.entryLinkNote||''),entryLinkNote:String(v.entryLinkNote||'')};
  }
  if(raw.optOuts&&typeof raw.optOuts==='object')for(const k of Object.keys(raw.optOuts))base.optOuts[k]=true;
- if(Array.isArray(raw.log))base.log=raw.log.filter(x=>x&&x.date&&x.action).slice(-1000);
+ if(raw.completed&&typeof raw.completed==='object')for(const [key,value] of Object.entries(raw.completed)){
+  if(autoValidAlias(key)&&autoValidDate(value?.date))autoRemember(base,[key],value.date,value.once===true,value.next);
+ }
+ // Build the durable index before any display filtering; legacy logs survive opt-out and reload.
+ if(Array.isArray(raw.log))base.log=raw.log.filter(x=>x&&autoValidDate(x.date)&&['done','skip','stop'].includes(x.action));
+ for(const x of base.log)if(x.action==='done'){
+  const prior=base.items[x.key],aliases=[x.key,...(Array.isArray(x.aliases)?x.aliases:[]),...autoStoredAliases(prior||{},x.key)];
+  autoRemember(base,aliases,x.date,x.kind==='sample'||x.frequency==='one'||prior?.frequency==='one',autoAddDays(x.date,(x.frequency||prior?.frequency)==='weekly'?7:1));
+ }
+ for(const [key,item] of Object.entries(base.items))if(autoValidDate(item.lastDone))autoRemember(base,autoStoredAliases(item,key),item.lastDone,item.kind==='sample'||item.frequency==='one'||item.retired,autoAddDays(item.lastDone,item.frequency==='weekly'?7:1));
  return base;
 }
 function ensureAuto(){
- if(!db.autoRun||typeof db.autoRun!=='object'||!db.autoRun.items)db.autoRun=sanitizeAutoRun(db.autoRun);
+ if(!db.autoRun||typeof db.autoRun!=='object'||!db.autoRun.items||db.autoRun.completionVersion!==1||!db.autoRun.completed)db.autoRun=sanitizeAutoRun(db.autoRun);
  db.sampleProfile=db.sampleProfile&&typeof db.sampleProfile==='object'?db.sampleProfile:{};
  for(const f of ['name','email','interests','phone','address','city','state','zip'])db.sampleProfile[f]=String(db.sampleProfile[f]||'');
  if(!db.sampleProfile.zip&&typeof vaultAnswers==='function'&&vaultAnswers().zip)db.sampleProfile.zip=String(vaultAnswers().zip);
@@ -1346,6 +1355,53 @@ function ensureAuto(){
  return db.autoRun;
 }
 function autoKey(kind,url,id){return kind+':'+(normalizeUrl(url)||String(id||''))}
+function autoValidDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===value}
+function autoValidAlias(key){return typeof key==='string'&&/^(sweep|sample):.{1,2100}$/.test(key)&&!/[\x00-\x1f]/.test(key)}
+function autoStoredAliases(item,key){
+ const kind=item.kind==='sample'||String(key||'').startsWith('sample:')?'sample':'sweep';
+ return [...new Set([key,...[item.url,item.listingUrl,item.entryUrl].filter(x=>reviewSourceUrl(x)).map(x=>autoKey(kind,x))].filter(autoValidAlias))];
+}
+function autoAliases(item,key){
+ const aliases=autoStoredAliases(item,key),kind=item.kind==='sample'?'sample':'sweep';
+ const local=kind==='sample'?(db.sampleRequests||[]).find(x=>autoKey('sample',x.url,x.id)===key):null;
+ const direct=kind==='sample'?sampleOfferInfo(local||item).offer:sweepCurrent(item).entry;
+ if(direct&&reviewSourceUrl(direct))aliases.push(autoKey(kind,direct));
+ return [...new Set(aliases)];
+}
+function autoRemember(state,aliases,date,once=false,next=autoAddDays(date,1)){
+ if(!autoValidDate(date))return;
+ for(const key of new Set(aliases.filter(autoValidAlias))){
+  const old=state.completed[key];
+  state.completed[key]={date:old?.date>date?old.date:date,once:!!once||old?.once===true,next:[old?.next,autoValidDate(next)&&next>date?next:autoAddDays(date,1)].filter(autoValidDate).sort().at(-1)};
+ }
+}
+function autoHistory(state,aliases){
+ let date='',once=false,next='';
+ for(const key of aliases){const row=state?.completed?.[key];if(row&&autoValidDate(row.date)){if(row.date>date)date=row.date;once=once||row.once===true;if(autoValidDate(row.next)&&row.next>next)next=row.next}}
+ return {date,once,next};
+}
+function autoRecorded(item,key){
+ const aliases=autoAliases(item,key),history=autoHistory(ensureAuto(),aliases);
+ // Also recognize prior manual sample requests and the board's separately logged daily entries.
+ const kind=item.kind==='sample'?'sample':'sweep';
+ if(kind==='sample'){
+  for(const x of (db.sampleRequests||[]).filter(v=>['Requested','Approved','Shipped','Received'].includes(v.status)||autoValidDate(v.claimedAt))){
+   const keys=autoStoredAliases({...x,kind:'sample'},autoKey('sample',x.url,x.id));
+   const offer=sampleOfferInfo(x).offer;if(offer)keys.push(autoKey('sample',offer));
+   if(keys.some(k=>aliases.includes(k))&&(['Requested','Approved','Shipped','Received'].includes(x.status)||autoValidDate(x.claimedAt))){
+    history.once=true;if(autoValidDate(x.claimedAt)&&x.claimedAt>history.date)history.date=x.claimedAt;
+   }
+  }
+ }else for(const x of (db.opportunities||[]).filter(o=>o.category==='Sweepstakes')){
+  if(!autoStoredAliases({...x,kind:'sweep'},autoKey('sweep',x.url,x.id)).some(k=>aliases.includes(k)))continue;
+  for(const e of x.entryHistory||[])if(autoValidDate(e.date)&&e.date>history.date)history.date=e.date;
+ }
+ return {...history,aliases};
+}
+function autoBoardDone(o,today){
+ const state=ensureAuto(),aliases=autoAliases({...o,kind:'sweep'},autoKey('sweep',o.url,o.id)),h=autoHistory(state,aliases);
+ return h.once||!!h.date&&(h.date>=today||h.next>today);
+}
 function isAutoEnrolled(key){return !!(db.autoRun&&db.autoRun.items&&db.autoRun.items[key])}
 function sweepFreq(item){
  if(['one','weekly','daily'].includes(item.entryFrequency))return item.entryFrequency;
@@ -1363,48 +1419,52 @@ function autoEligibilityNote(item){
  return 'Verify '+state+' and age eligibility';
 }
 function sweepSnapshot(item){return{kind:'sweep',title:item.title,url:item.url,deadline:parseDiscoveryDate(item.closeDate)||'',frequency:sweepFreq(item),source:item.source||'',eligibility:autoEligibilityNote(item),...sweepFields(item)}}
-function sampleSnapshot(x){return{kind:'sample',title:x.title,url:x.url,deadline:x.deadline||'',frequency:'one',source:x.category||'',eligibility:'Verify brand offer + shipping'}}
+function sampleSnapshot(x){return{kind:'sample',title:x.title,url:x.url,entryUrl:sampleOfferInfo(x).offer,deadline:x.deadline||'',frequency:'one',source:x.category||'',eligibility:'Verify brand offer + shipping'}}
 function autoAddDays(dateStr,days){const d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+days);return localDateStr(d)}
-function autoNextDue(item,today){
+function autoNextDue(item,today,key=item.key||autoKey(item.kind,item.url,item.id)){
  today=today||localDateStr();
  if(item.retired)return null;
  if(item.kind==='sweep'&&sweepCurrent(item).expired)return null;
  if(item.deadline&&item.deadline<today)return null;
  const current=item.kind==='sweep'?(discoveryData.items||[]).find(x=>sweepIs(x)&&normalizeUrl(x.url)===normalizeUrl(item.listingUrl||item.url)):null;
  const frequency=current?sweepFreq(current):item.frequency;
- if(frequency==='one')return item.lastDone?null:today;
- if(!item.lastDone)return today;
- if(frequency==='weekly')return autoAddDays(item.lastDone,7);
- return autoAddDays(item.lastDone,1);
+ const history=autoRecorded(item,key),last=history.date>String(item.lastDone||'')?history.date:item.lastDone;
+ if(history.once)return null;
+ if(frequency==='one')return last?null:today;
+ if(!last)return today;
+ if(!autoValidDate(last))return null;
+ const next=autoAddDays(last,frequency==='weekly'?7:1);
+ return history.next>next?history.next:next;
 }
-function autoIsDue(item,today){
+function autoIsDue(item,today,key){
  today=today||localDateStr();
- if(item.skippedDate===today)return false;
- const next=autoNextDue(item,today);
+ if(item.skippedDate===today||ensureAuto().log.some(x=>x.action==='skip'&&x.date===today&&x.key===(key||item.key||autoKey(item.kind,item.url,item.id))))return false;
+ const next=autoNextDue(item,today,key);
  return !!next&&next<=today;
 }
 function autoDueItems(kind,today){
  ensureAuto();today=today||localDateStr();
  const seen=new Set();return Object.entries(db.autoRun.items)
-  .filter(([k,v])=>(!kind||v.kind===kind)&&autoIsDue(v,today)&&!db.autoRun.optOuts[k])
+  .filter(([k,v])=>(!kind||v.kind===kind)&&autoIsDue(v,today,k)&&!db.autoRun.optOuts[k])
   .map(([key,v])=>({key,...v}))
   .sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999')||a.title.localeCompare(b.title))
-  .filter(v=>{const url=v.kind==='sweep'?sweepCurrent(v).entry:'';if(!url)return true;if(seen.has(url))return false;seen.add(url);return true});
+  .filter(v=>{const aliases=autoAliases(v,v.key);if(aliases.some(x=>seen.has(x)))return false;aliases.forEach(x=>seen.add(x));return true});
 }
 function autoCardStatus(key){
  ensureAuto();const item=db.autoRun.items[key],today=localDateStr();
  if(!item)return 'Adds it to your review queue';
  if(item.retired)return 'Done — retired from the run';
  if(item.deadline&&item.deadline<today)return 'Deadline passed';
- if(autoIsDue(item,today))return 'In your run · due today';
- const next=autoNextDue(item,today);
+ if(autoIsDue(item,today,key))return 'In your run · due today';
+ const next=autoNextDue(item,today,key);
+ if(!next&&autoRecorded(item,key).once)return 'Completed before · history retained';
  if(item.skippedDate===today)return 'In your run · skipped today, back tomorrow';
  return 'In your run · next '+(next===autoAddDays(today,1)?'tomorrow':next||'—');
 }
 function autoEnroll(key,snap){
  ensureAuto();delete db.autoRun.optOuts[key];
- const prior=db.autoRun.items[key];
- db.autoRun.items[key]={...snap,enrolledAt:prior?.enrolledAt||new Date().toISOString(),lastDone:prior?.lastDone||null,skippedDate:prior?.skippedDate||null,retired:prior?.retired||false};
+ const prior=db.autoRun.items[key],history=autoRecorded(snap,key);
+ db.autoRun.items[key]={...snap,enrolledAt:prior?.enrolledAt||new Date().toISOString(),lastDone:prior?.lastDone||history.date||null,skippedDate:prior?.skippedDate||null,retired:prior?.retired||history.once||false};
 }
 function autoUnenroll(key,optOut){
  ensureAuto();delete db.autoRun.items[key];
@@ -1525,7 +1585,11 @@ function renderAutoPanels(){
   +'<div class="actions"><button type="button" data-auto-reminder>'+(db.autoRun.reminder?'🔔 Daily reminder on':'🔔 Enable daily reminder')+'</button>'
   +'<button type="button" data-auto-stop-all>Stop all auto-run enrollments</button></div>'
   +'<p class="muted" id="autoReminderNote">'+autoReminderNote()+'</p>';
- const ws=$('autoStatsCard');if(ws)ws.innerHTML='<article class="card" style="margin:14px 0"><h3>🎟 Auto-run record</h3>'+autoStatsHtml()+'<p class="muted">Only entries/claims you confirmed in run mode are counted. Winner Bot never submits on other sites for you.</p></article>';
+ const ws=$('autoStatsCard');if(ws)ws.innerHTML='<article class="card" style="margin:14px 0"><h3>Guided action history</h3>'+autoStatsHtml()+'<p class="muted">Only personally confirmed actions count. Removing an enrollment does not erase its history.</p>'+autoHistoryHtml()+'</article>';
+}
+function autoHistoryHtml(){
+ const rows=ensureAuto().log.slice(-20).reverse();
+ return rows.length?'<div class="v-learning">'+rows.map(x=>'<div class="v-learning-row"><div><strong>'+esc(x.title||'Recorded action')+'</strong><small>'+esc(x.date)+(x.reference?' · Ref: '+esc(x.reference):'')+'</small>'+(x.followUpId&&vState().cases.some(c=>c.id===x.followUpId)?'<button type="button" data-auto-follow-history>View follow-ups</button>':'')+'</div><b>'+({done:'Confirmed',skip:'Skipped',stop:'Stopped'}[x.action]||'Recorded')+'</b></div>').join('')+'</div><p class="muted">Latest '+rows.length+' actions shown; backup includes full saved history.</p>':'<p class="muted">No guided actions recorded yet.</p>';
 }
 function autoReminderNote(){
  if(!('Notification' in window))return 'This browser does not support notifications — your run will be waiting on Today each morning.';
@@ -1612,19 +1676,22 @@ function renderAutoRunStep(){
  const item=autoRunQueue[autoRunIndex];
  const pct=Math.round(autoRunIndex/total*100);
  const gate=autoReviewGate(item);autoReviewSignature=gate.signature;
+ const history=autoRecorded(item,item.key),rec=ensureAuto().items[item.key];
+ if(!rec||!autoIsDue(rec,localDateStr(),item.key)||db.autoRun.optOuts[item.key])gate.block='Already recorded, deferred, or no longer enrolled. Do not repeat the action.';
  const href=reviewSourceUrl(autoPrefillUrl(item.url));
  body.innerHTML='<p class="vault-step-meta">'+(item.kind==='sweep'?'🎟 Sweepstakes review':'🧴 Free sample review')+' · '+(autoRunIndex+1)+' of '+total+'</p>'
   +'<div class="vault-progress"><span style="width:'+pct+'%"></span></div>'
   +'<h3 class="vault-q">'+esc(item.title)+'</h3>'
   +'<p class="muted">'+esc(autoFreqLabel(item.frequency))+(item.deadline?' · Ends '+esc(item.deadline):' · No end date in listing')+' · '+esc(item.eligibility||'Verify eligibility in official rules')+'</p>'
   +(!intelFresh()?'<p class="notice">The public scan is stale or unavailable. Recheck this offer before acting.</p>':!discoveryData.items.some(x=>normalizeUrl(x.url)===normalizeUrl(item.url))?'<p class="notice">This link was not returned in the latest public scan. This does not prove it expired; verify it directly.</p>':'')
+  +(history.date?'<p class="muted">Last locally recorded completion: '+esc(history.date)+'</p>':'')
   +'<ul class="auto-checklist"><li>Free entry/claim only — never pay, donate, or accept an upsell to enter.</li><li>Uncheck marketing/opt-in boxes you do not want.</li><li>Confirm your state, age and residency eligibility in the official rules.</li><li>CAPTCHA or confirmation step? That tap is yours — the app cannot do it for you.</li></ul>'
-  +(item.kind==='sweep'&&href&&gate.entry?sweepActions(item):item.kind==='sample'&&gate.entry?'<div class="actions"><a href="'+esc(gate.entry)+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">'+(gate.rules?'Open official request page ↗':'Open sample source for research ↗')+'</button></a></div>':'<p class="muted">No valid source link saved for this item.</p>')
+  +(!gate.block&&item.kind==='sweep'&&href&&gate.entry?sweepActions(item):!gate.block&&item.kind==='sample'&&gate.entry?'<div class="actions"><a href="'+esc(gate.entry)+'" target="_blank" rel="noopener noreferrer"><button type="button" class="primary">'+(gate.rules?'Open official request page ↗':'Open sample source for research ↗')+'</button></a></div>':'<p class="muted">No valid source link saved for this item.</p>')
   +(gate.block?'<p class="notice" id="autoReviewState">Review only — '+esc(gate.block)+'</p>':'<div class="panel" style="margin:12px 0"><h4>Verify before action</h4><p class="muted" id="autoReviewState" aria-live="polite">Review needed — official terms and $0 cost are not verified.</p><label for="autoTermsUrl">Official sponsor / brand terms URL</label><input id="autoTermsUrl" type="url" placeholder="https://…" value="'+esc(gate.rules)+'" autocomplete="off"><p class="muted">Read the official terms yourself. Do not paste a directory, tracking link, or URL containing personal information.</p>'
   +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>I read the official rules or offer terms and the offer is open now.</span></label>'
   +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>I meet age, location and all other eligibility requirements.</span></label>'
   +'<label class="os-check"><input type="checkbox" data-auto-review-check><span>No purchase, shipping, fee, donation, subscription or new account is required for this action; the permitted frequency is '+esc(autoFreqLabel(gate.frequency).toLowerCase())+'.</span></label></div>'
-  +'<div id="autoReadyTools" hidden>'+autoProfileCopyButtons(item.kind)+'</div>'
+  +'<div id="autoReadyTools" hidden>'+autoProfileCopyButtons(item.kind)+'<div class="formgrid" style="margin-top:12px"><label class="wide">Local confirmation reference (optional)<input id="autoReference" maxlength="120" autocomplete="off" placeholder="Order or confirmation reference"></label><label class="wide">Follow-up date (optional)<input id="autoFollowDate" type="date" min="'+localDateStr()+'"></label></div><p class="muted">Set a date to create a linked follow-up after confirmation (an existing open follow-up for this campaign is reused). No contact details, passwords or payment information. Saved on this device only.</p></div>'
   +'<label class="os-check"><input type="checkbox" id="osRulesConfirmed" disabled><span>I personally completed this action on the permitted official site.</span></label>')
   +'<div class="auto-run-actions"><button type="button" class="primary" data-auto-confirm disabled>I '+(item.kind==='sweep'?'entered':'claimed')+' it ✓</button>'
   +'<button type="button" data-auto-skip>Skip today</button><button type="button" data-auto-stop>Stop running this one</button></div>'
@@ -1633,7 +1700,8 @@ function renderAutoRunStep(){
 function autoReviewInput(){
  const item=autoRunQueue[autoRunIndex],terms=$('autoTermsUrl')?.value||'',checks=[...document.querySelectorAll('[data-auto-review-check]')].map(x=>x.checked);
  const gate=item?autoReviewGate(item):null;
- const ready=!!gate&&gate.signature===autoReviewSignature&&autoReviewReady(gate,terms,checks);
+ const rec=item?ensureAuto().items[item.key]:null;
+ const ready=!!gate&&!!rec&&!db.autoRun.optOuts[item.key]&&autoIsDue(rec,localDateStr(),item.key)&&gate.signature===autoReviewSignature&&autoReviewReady(gate,terms,checks);
  return {gate,terms,ready};
 }
 function autoUpdateReview(){
@@ -1656,30 +1724,44 @@ function autoExpectedWindow(x){
 function autoConfirmCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
  ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key],review=autoReviewInput();
- if(!rec||db.autoRun.optOuts[item.key]||!autoIsDue(rec,today)||!review.ready||!$('osRulesConfirmed')?.checked){
+ if(!rec||db.autoRun.optOuts[item.key]||!autoIsDue(rec,today,item.key)||!review.ready||!$('osRulesConfirmed')?.checked){
   toast('Review the current terms and confirm your own completed action first.');renderAutoRunStep();return;
  }
- rec.frequency=review.gate.frequency;rec.lastDone=today;rec.skippedDate=null;if(rec.frequency==='one')rec.retired=true;
- // Log only the user's attestation; never record personal form data or a third-party submission.
+ const follow=$('autoFollowDate')?.value||'',reference=vText($('autoReference')?.value,120);
+ if(follow&&(!autoValidDate(follow)||follow<today)){toast('Choose a valid follow-up date, today or later.');return}
+ const aliases=autoAliases(rec,item.key),frequency=review.gate.frequency,once=frequency==='one'||item.kind==='sample';
+ // A second open tab may have recorded the action since this tab loaded.
+ try{
+  const saved=JSON.parse(localStorage.getItem('fve-v1')||'null');
+  if(saved){const h=autoHistory(sanitizeAutoRun(saved.autoRun),aliases);
+   if(h.once||h.date&&(once||h.next>today||autoAddDays(h.date,frequency==='weekly'?7:1)>today)){toast('This action was already recorded in this browser. Reload to see the latest history.');return}
+  }
+ }catch{toast('Could not check saved history. Export a backup and reload before confirming.');return}
  const evidenceUrl=new URL(reviewTermsUrl(review.terms));evidenceUrl.search='';evidenceUrl.hash='';
- db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'done',reviewedByUser:true,termsUrl:evidenceUrl.href,requiredCost:0,frequency:rec.frequency});
- if(item.kind==='sample'){
-  const x=(db.sampleRequests||[]).find(v=>autoKey('sample',v.url,v.id)===item.key);
+ const id=crypto.randomUUID(),x=item.kind==='sample'?(db.sampleRequests||[]).find(v=>autoKey('sample',v.url,v.id)===item.key):null;
+ if(!vPersist(()=>{
+  rec.frequency=frequency;rec.lastDone=today;rec.skippedDate=null;if(once)rec.retired=true;
+  autoRemember(db.autoRun,aliases,today,once,autoAddDays(today,frequency==='weekly'?7:1));
+  const log={id,date:today,kind:item.kind,key:item.key,aliases,title:item.title,action:'done',reviewedByUser:true,termsUrl:evidenceUrl.href,requiredCost:0,frequency,reference};
   if(x){x.status='Requested';x.claimedAt=today;x.expectedWindow=autoExpectedWindow(x);x.updated=Date.now()}
- }
- autoRunResults.done++;autoRunIndex++;save();renderAutoRunStep();
+  if(follow){
+   const existing=vState().cases.find(c=>['due','waiting'].includes(vStatus(c))&&c.guidedId&&db.autoRun.log.some(l=>l.id===c.guidedId&&Array.isArray(l.aliases)&&l.aliases.some(a=>aliases.includes(a))));
+   if(existing){log.followUpId=existing.id;}else{const caseId=crypto.randomUUID();vState().cases.push({id:caseId,guidedId:id,sampleId:x?.id||'',title:item.title,category:item.kind==='sample'?'Free goods':'Sweepstakes',oppId:'',url:reviewSourceUrl(review.gate.entry)||'',submitted:today,follow,expected:0,notes:'Manually confirmed in guided review; outcome not yet received.',reference,closed:false,closedAt:''});log.followUpId=caseId;}
+  }
+  db.autoRun.log.push(log);
+ }))return;
+ autoRunResults.done++;autoRunIndex++;renderAutoRunStep();
 }
 function autoSkipCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
  ensureAuto();const today=localDateStr(),rec=db.autoRun.items[item.key];
- if(rec)rec.skippedDate=today;
- db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'skip'});
- autoRunResults.skipped++;autoRunIndex++;save();renderAutoRunStep();
+ if(!vPersist(()=>{if(rec)rec.skippedDate=today;if(!db.autoRun.log.some(x=>x.action==='skip'&&x.key===item.key&&x.date===today))db.autoRun.log.push({date:today,kind:item.kind,key:item.key,title:item.title,action:'skip'})}))return;
+ autoRunResults.skipped++;autoRunIndex++;renderAutoRunStep();
 }
 function autoStopCurrent(){
  const item=autoRunQueue[autoRunIndex];if(!item)return;
- autoUnenroll(item.key,true);
- autoRunResults.stopped++;autoRunIndex++;save();renderAutoRunStep();
+ if(!vPersist(()=>{autoUnenroll(item.key,true);db.autoRun.log.push({date:localDateStr(),kind:item.kind,key:item.key,title:item.title,action:'stop'})}))return;
+ autoRunResults.stopped++;autoRunIndex++;renderAutoRunStep();
 }
 /* ---- Wiring ---- */
 document.addEventListener('change',e=>{
@@ -1722,6 +1804,7 @@ document.addEventListener('click',async e=>{
   toast('Auto-run ON — '+added+' enrolled. Your run builds itself every day.');
   return;
  }
+ if(e.target.closest('[data-auto-follow-history]')){vGoRecovery();return}
  if(e.target.closest('[data-auto-confirm]')){autoConfirmCurrent();return}
  if(e.target.closest('[data-auto-skip]')){autoSkipCurrent();return}
  if(e.target.closest('[data-auto-stop]')){autoStopCurrent();return}
@@ -1932,7 +2015,7 @@ function vClean(raw){
  const r=raw&&typeof raw==='object'?raw:{},seen=new Set(),cases=[];
  for(const x of Array.isArray(r.cases)?r.cases:[]){
   if(!x||typeof x!=='object'||!vText(x.id,120)||seen.has(vText(x.id,120))||!vText(x.title)||!vDate(x.submitted)||!vDate(x.follow))continue;
-  seen.add(vText(x.id,120));cases.push({id:vText(x.id,120),title:vText(x.title),category:V_CATEGORIES.includes(x.category)?x.category:'Other',oppId:vText(x.oppId,120),url:safeExternalUrl(x.url)?vText(x.url,2000):'',submitted:x.submitted,follow:x.follow,expected:vAmount(x.expected),notes:vText(x.notes,500),closed:x.closed===true,closedAt:vDate(x.closedAt)?x.closedAt:''});
+  seen.add(vText(x.id,120));cases.push({id:vText(x.id,120),title:vText(x.title),category:V_CATEGORIES.includes(x.category)?x.category:'Other',oppId:vText(x.oppId,120),url:safeExternalUrl(x.url)?vText(x.url,2000):'',submitted:x.submitted,follow:x.follow,expected:vAmount(x.expected),notes:vText(x.notes,500),reference:vText(x.reference,120),guidedId:vText(x.guidedId,100),sampleId:vText(x.sampleId,120),closed:x.closed===true,closedAt:vDate(x.closedAt)?x.closedAt:''});
  }
  const snoozes=[];
  for(const x of Array.isArray(r.snoozes)?r.snoozes:[]){if(x&&vText(x.id,120)&&vDate(x.until))snoozes.push({id:vText(x.id,120),until:x.until})}
@@ -1991,18 +2074,19 @@ function vOpenCase(c=null,o=null){
  $('vCaseForm').reset();$('vCaseId').value=c?.id||'';$('vCaseOpp').value=c?.oppId||o?.id||'';
  $('vCaseTitle').value=c?.title||o?.title||'';$('vCaseCategory').value=c?.category||o?.category||'Recovery';
  $('vCaseUrl').value=c?.url||o?.url||'';$('vCaseExpected').value=c?.expected??(o?Math.max(0,osNum(o.cash)+osNum(o.merch)):0);
- $('vCaseSubmitted').value=c?.submitted||localDateStr();$('vCaseFollow').value=c?.follow||autoAddDays(localDateStr(),7);$('vCaseNotes').value=c?.notes||'';
+ $('vCaseSubmitted').value=c?.submitted||localDateStr();$('vCaseFollow').value=c?.follow||autoAddDays(localDateStr(),7);$('vCaseNotes').value=c?.notes||'';$('vCaseReference').value=c?.reference||'';
+ for(const id of ['vCaseTitle','vCaseUrl','vCaseSubmitted'])$(id).readOnly=!!c?.guidedId;$('vCaseCategory').disabled=!!c?.guidedId;
  $('vCaseConfirmRow').hidden=!!c;$('vCaseConfirmed').required=!c;$('vCaseConfirmed').checked=!!c;
  $('vCaseHeading').textContent=c?'Update follow-up':'Track an action already taken';$('vCaseDialog').showModal();
 }
 $('vCaseForm').onsubmit=e=>{
  e.preventDefault();const id=$('vCaseId').value,existing=vState().cases.find(c=>c.id===id);
  if(existing&&['received','closed'].includes(vStatus(existing)))return;
- const title=$('vCaseTitle').value.trim(),submitted=$('vCaseSubmitted').value,follow=$('vCaseFollow').value,url=$('vCaseUrl').value.trim(),today=localDateStr();
+ const title=existing?.guidedId?existing.title:$('vCaseTitle').value.trim(),submitted=existing?.guidedId?existing.submitted:$('vCaseSubmitted').value,follow=$('vCaseFollow').value,url=existing?.guidedId?existing.url:$('vCaseUrl').value.trim(),today=localDateStr();
  if(!title||!vDate(submitted)||submitted>today||!vDate(follow)||follow<submitted||(url&&!safeExternalUrl(url))||(!existing&&!$('vCaseConfirmed').checked)){toast('Check the action date, follow-up date, and confirmation.');return}
  const oppId=$('vCaseOpp').value;
  if(!existing&&oppId&&vState().cases.some(c=>c.oppId===oppId&&['due','waiting'].includes(vStatus(c)))){toast('This opportunity already has an open follow-up.');return}
- const c={id:id||crypto.randomUUID(),oppId,title,category:$('vCaseCategory').value,url,submitted,follow,expected:vAmount($('vCaseExpected').value),notes:$('vCaseNotes').value.trim(),closed:false,closedAt:''};
+ const c={...existing,id:id||crypto.randomUUID(),oppId,title,category:existing?.guidedId?existing.category:$('vCaseCategory').value,url,submitted,follow,expected:vAmount($('vCaseExpected').value),notes:$('vCaseNotes').value.trim(),reference:vText($('vCaseReference').value,120),closed:false,closedAt:''};
  if(vPersist(()=>{if(existing)db.victoria.cases=db.victoria.cases.map(x=>x.id===id?c:x);else db.victoria.cases.push(c)})){$('vCaseDialog').close();toast('Follow-up saved on this device')}
 };
 $('vNewCase').onclick=()=>vOpenCase();
@@ -2026,7 +2110,7 @@ function vRender(){
  const closed=cases.length-open.length;
  for(const b of $('vRecoveryFilters').querySelectorAll('[data-v-recovery]')){const key=b.dataset.vRecovery;b.setAttribute('aria-pressed',String(key===vRecoveryFilter));b.textContent=key==='open'?'Open ('+open.length+')':'Resolved ('+closed+')'}
  const filtered=cases.filter(c=>vRecoveryFilter==='open'?['due','waiting'].includes(vStatus(c,now)):['received','closed'].includes(vStatus(c,now))).sort((a,b)=>a.follow.localeCompare(b.follow));
- $('vRecoveryList').innerHTML=filtered.length?filtered.map(c=>{const status=vStatus(c,now),w=vLinkedWin(c),active=['due','waiting'].includes(status);return '<article class="v-decision"><div class="meta"><span class="tag">'+esc(c.category)+'</span><span class="tag '+(status==='due'?'urgency':'')+'">'+({due:'Follow-up due',waiting:'Waiting',received:'Received · ledger',closed:'Closed without receipt'}[status])+'</span></div><h3>'+esc(c.title)+'</h3><p class="muted">Action recorded '+esc(c.submitted)+(active?' · Follow-up '+esc(c.follow):'')+'</p><p>'+ (w?'Recorded net: '+osMoney(vAmount(w.cash)+vAmount(w.merch)-vAmount(w.spent)):'Potential value: '+osMoney(c.expected)+' · not received')+'</p>'+(c.notes?'<p class="muted">'+esc(c.notes)+'</p>':'')+'<div class="actions">'+(safeExternalUrl(c.url)?'<a href="'+safeExternalUrl(c.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>':'')+(active?'<button data-v-case-edit="'+esc(c.id)+'">Reschedule / edit</button><button class="primary" data-v-case-receive="'+esc(c.id)+'">Record receipt</button><button data-v-case-close="'+esc(c.id)+'">Close without receipt</button>':status==='closed'?'<button data-v-case-reopen="'+esc(c.id)+'">Reopen</button>':'')+'</div></article>'}).join(''):'<div class="empty panel">'+(vRecoveryFilter==='open'?'No actions awaiting a result. Track one after you submit or request it yourself.':'No resolved follow-ups yet.')+'</div>';
+ $('vRecoveryList').innerHTML=filtered.length?filtered.map(c=>{const status=vStatus(c,now),w=vLinkedWin(c),active=['due','waiting'].includes(status);return '<article class="v-decision"><div class="meta"><span class="tag">'+esc(c.category)+'</span><span class="tag '+(status==='due'?'urgency':'')+'">'+({due:'Follow-up due',waiting:'Waiting',received:'Received · ledger',closed:'Closed without receipt'}[status])+'</span></div><h3>'+esc(c.title)+'</h3><p class="muted">Action recorded '+esc(c.submitted)+(active?' · Follow-up '+esc(c.follow):'')+'</p><p>'+ (w?'Recorded net: '+osMoney(vAmount(w.cash)+vAmount(w.merch)-vAmount(w.spent)):'Potential value: '+osMoney(c.expected)+' · not received')+'</p>'+(c.reference?'<p class="muted">Local reference: '+esc(c.reference)+'</p>':'')+(w?.receiptReference?'<p class="muted">Receipt reference: '+esc(w.receiptReference)+'</p>':'')+(c.notes?'<p class="muted">'+esc(c.notes)+'</p>':'')+'<div class="actions">'+(safeExternalUrl(c.url)?'<a href="'+safeExternalUrl(c.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>':'')+(active?'<button data-v-case-edit="'+esc(c.id)+'">Reschedule / edit</button><button class="primary" data-v-case-receive="'+esc(c.id)+'">Record receipt</button><button data-v-case-close="'+esc(c.id)+'">Close without receipt</button>':status==='closed'?'<button data-v-case-reopen="'+esc(c.id)+'">Reopen</button>':'')+'</div></article>'}).join(''):'<div class="empty panel">'+(vRecoveryFilter==='open'?'No actions awaiting a result. Track one after you submit or request it yourself.':'No resolved follow-ups yet.')+'</div>';
  $('vLearning').innerHTML=outcomes.length?outcomes.map(x=>'<div class="v-learning-row"><div><strong>'+esc(x.category)+'</strong><small>'+x.received+' received · '+x.closed+' closed without receipt</small></div><b>'+osMoney(x.net)+'</b></div>').join(''):'<p class="muted">Chica learns from linked receipts and closed follow-ups. There is no training history yet.</p>';
  if(!due.length&&decisions.ready.length){const top=decisions.ready[0];$('osFocusTitle').textContent='Your highest-priority decision';$('osFocusText').textContent=top.o.title;$('osFocusBtn').textContent='Review decision';$('osFocusBtn').onclick=()=>showOppDetail(top.o);$('osFocusNote').textContent='Estimated net '+osMoney(top.rank.estimate)+' · not guaranteed. Verify eligibility and rules.'}
  else if(!due.length&&decisions.check.length){$('osFocusTitle').textContent='Resolve missing checks';$('osFocusText').textContent=decisions.check.length+' lead(s) need source, cost, rules or date checks.';$('osFocusBtn').textContent='Review checks';$('osFocusBtn').onclick=()=>{vFilter='check';vRender();vGoActions()};$('osFocusNote').textContent='The app will not approve these leads until the required checks are resolved.'}
@@ -2051,10 +2135,10 @@ $('vRecoveryList').onclick=e=>{
  if(!['due','waiting'].includes(status))return;
  if(b.dataset.vCaseEdit){vOpenCase(c);return}
  if(b.dataset.vCaseClose){if(confirm('Close this follow-up without recording received value?'))vPersist(()=>{c.closed=true;c.closedAt=localDateStr()});return}
- if(b.dataset.vCaseReceive){vReceiptId=c.id;$('winForm').reset();$('winTitle').value=c.title;$('winDate').value=localDateStr();$('vReceiptNotice').hidden=false;$('winDialog').showModal()}
+ if(b.dataset.vCaseReceive){vReceiptId=c.id;$('winForm').reset();$('winTitle').value=c.title;$('winDate').value=localDateStr();$('vReceiptNotice').hidden=false;$('vReceiptRefRow').hidden=false;$('winDialog').showModal()}
 };
 const vAddWinBase=$('addWin').onclick;
-$('addWin').onclick=()=>{vReceiptId='';$('vReceiptNotice').hidden=true;vAddWinBase()};
+$('addWin').onclick=()=>{vReceiptId='';$('vReceiptNotice').hidden=true;$('vReceiptRefRow').hidden=true;vAddWinBase()};
 const vWinBase=$('winForm').onsubmit;
 $('winForm').onsubmit=e=>{
  if(!vReceiptId)return vWinBase(e);e.preventDefault();
@@ -2062,10 +2146,10 @@ $('winForm').onsubmit=e=>{
  if(!c||!['due','waiting'].includes(vStatus(c))){toast('This action is already resolved.');return}
  const cash=vAmount($('winCash').value),merch=vAmount($('winMerch').value),spent=vAmount($('winSpent').value),date=$('winDate').value;
  if(cash+merch<=0||!vDate(date)||date>localDateStr()||date<c.submitted){toast('Enter value actually received and a valid receipt date.');return}
- const w={title:$('winTitle').value.trim(),cash,merch,spent,date,notes:$('winNotes').value.trim(),recoveryId:c.id};
- if(vPersist(()=>db.wins.push(w))){$('winDialog').close();toast('Receipt recorded once in your ledger')}
+ const w={title:$('winTitle').value.trim(),cash,merch,spent,date,notes:$('winNotes').value.trim(),recoveryId:c.id,receiptReference:vText($('vReceiptRef').value,120)};
+ if(vPersist(()=>{db.wins.push(w);const sample=c.sampleId&&(db.sampleRequests||[]).find(x=>x.id===c.sampleId);if(sample){sample.status='Received';sample.receivedAt=date;sample.updated=Date.now()}})){$('winDialog').close();toast('Receipt recorded once in your ledger')}
 };
-$('winDialog').addEventListener('close',()=>{vReceiptId='';$('vReceiptNotice').hidden=true});
+$('winDialog').addEventListener('close',()=>{vReceiptId='';$('vReceiptNotice').hidden=true;$('vReceiptRefRow').hidden=true});
 const vDetailBase=showOppDetail;showOppDetail=function(o){vDetailBase(o);$('vTrackDetail').hidden=o.status!=='approved'};
 const vRenderBase=render;render=function(){vRenderBase();vRender()};
 const vTodayBase=renderToday;renderToday=function(){vTodayBase();vRender()};
@@ -2152,7 +2236,7 @@ function pCandidates(today=localDateStr()){
   }else add('review',o.id,o.title,o.category,5,due,urgent?1:2,rank.priority,'Local review · eligibility and rules still need verification');
  }
  const guided=autoDueItems(null,today);
- const daily=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.entryFrequency==='daily'&&vDate(o.deadline)&&o.deadline>=today&&!vBlockers(o,today).length&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));
+ const daily=db.opportunities.filter(o=>o.category==='Sweepstakes'&&o.status==='approved'&&o.entryFrequency==='daily'&&vDate(o.deadline)&&o.deadline>=today&&!vBlockers(o,today).length&&!isAutoEnrolled(autoKey('sweep',o.url,o.id))&&!autoBoardDone(o,today)&&(o.entryHistory||[]).filter(x=>x.date===today).length<(+o.dailyLimit||1));
  if(daily.length)add('board-daily','daily','Review saved daily sweepstakes','Sweepstakes',10,'',5,0,daily.length+' due saved entries · confirm official rules');
  if(guided.length)add('guided','daily','Guided entries & samples','Other',10,'',5,0,guided.length+' due items · work for 10 minutes, then stop');
  const captured=cState().captures.filter(c=>!c.oppId).length;if(captured)add('capture-review','inbox','Review captured leads','Other',5,'',4,1,captured+' saved lead(s) to verify');

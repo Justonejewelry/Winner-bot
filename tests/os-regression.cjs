@@ -416,3 +416,54 @@ const rows=sandbox.rows([program,{...program},{...program,url:'https://bit.ly/fa
 assert.equal(rows.length,1);assert.equal(rows[0].url,program.url);
 console.log('Passed official testing-directory provenance, deduplication and safe URL checks');
 }
+
+{
+ const today='2026-12-29',date=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const ctx={URL,localDateStr:d=>d?d.toISOString().slice(0,10):today,parseDiscoveryDate:x=>x||'',db:{autoRun:null,sampleRequests:[],opportunities:[],sampleProfile:{}},discoveryData:{items:[]},sweepIs:x=>x.category==='Sweepstakes',sweepCurrent:x=>({entry:x.entryUrl||'',expired:!!x.expired}),sampleOfferInfo:x=>({offer:x?.entryUrl||''}),reviewSourceUrl:x=>/^https:\/\//.test(x||'')?x:''};
+ vm.createContext(ctx);
+ vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sanitizeAutoRun','function reviewSourceUrl')+'\nthis.a={sanitizeAutoRun,autoValidDate,autoKey,autoRemember,autoHistory,autoRecorded,autoAliases,autoEnroll,autoUnenroll,autoNextDue,autoIsDue,autoDueItems,autoBoardDone};',ctx);
+ const a=ctx.a,one={kind:'sweep',title:'One',url:'https://example.org/listing',entryUrl:'https://sponsor.example/entry?campaign=A',frequency:'one'};
+ const key=a.autoKey(one.kind,one.url),alias={...one,url:'https://example.org/another-listing',entryUrl:one.entryUrl+'#tracking'};
+ const aliasKey=a.autoKey(alias.kind,alias.url);
+ assert(!a.autoValidDate('2026-02-30'));
+ ctx.db.autoRun=a.sanitizeAutoRun({items:{[key]:{...one,lastDone:today,retired:true}},log:[{key,date:today,kind:'sweep',action:'done',frequency:'one'}]});
+ assert.equal(a.autoNextDue(one,today,key),null);
+ a.autoUnenroll(key,true);a.autoEnroll(key,one);
+ assert.equal(a.autoNextDue(ctx.db.autoRun.items[key],date(today,7),key),null);
+ a.autoEnroll(aliasKey,alias);assert.equal(a.autoNextDue(ctx.db.autoRun.items[aliasKey],date(today,7),aliasKey),null);
+ const restored=a.sanitizeAutoRun(JSON.parse(JSON.stringify(ctx.db.autoRun)));
+ assert.equal(a.autoHistory(restored,a.autoAliases(alias,aliasKey)).once,true);
+ assert.equal(restored.log.length,1);
+ // Old logs beyond the former 1000-entry import cutoff still protect one-time campaigns.
+ const log=[{key,date:today,kind:'sweep',action:'done',frequency:'one'},...Array.from({length:1005},(_,i)=>({key:'sweep:https://e.example/'+i,date:today,action:'skip'}))];
+ assert.equal(a.sanitizeAutoRun({log}).log.length,1006);
+ assert.equal(a.sanitizeAutoRun({log}).completed[key].once,true);
+ // Daily/weekly windows persist across removal, restore, and changed frequency.
+ ctx.db.autoRun=a.sanitizeAutoRun(null);
+ const daily={...one,frequency:'daily'};
+ a.autoEnroll(key,daily);a.autoRemember(ctx.db.autoRun,a.autoAliases(daily,key),today,false,date(today,1));
+ assert(!a.autoIsDue(daily,today,key));assert(a.autoIsDue(daily,date(today,1),key));
+ assert(!a.autoIsDue(daily,date(today,-1),key));
+ a.autoRemember(ctx.db.autoRun,a.autoAliases(daily,key),today,false,date(today,7));
+ assert(!a.autoIsDue(daily,date(today,6),key));assert(a.autoIsDue(daily,date(today,7),key));
+ assert(!a.autoIsDue({...daily,deadline:date(today,6)},date(today,7),key));
+ assert(a.autoBoardDone({...daily,category:'Sweepstakes'},today));
+ ctx.db.autoRun=a.sanitizeAutoRun(null);
+ ctx.db.opportunities=[{...daily,category:'Sweepstakes',entryHistory:[{date:today}]}];
+ assert(!a.autoIsDue(daily,today,key));assert(a.autoIsDue(daily,date(today,1),key));
+ ctx.db.opportunities=[];
+ // Distinct campaigns on a different query must not be collapsed; duplicate exact destination is.
+ a.autoEnroll(key,daily);a.autoEnroll(aliasKey,{...alias,frequency:'daily'});
+ assert.equal(a.autoDueItems('sweep',today).length,1);
+ a.autoEnroll('sweep:https://e.example/c',{...daily,url:'https://e.example/c',entryUrl:'https://sponsor.example/entry?campaign=B'});
+ assert.equal(a.autoDueItems('sweep',today).length,2);
+ const sample={kind:'sample',title:'Manual sample',url:'https://samples.example/offer',entryUrl:'https://sponsor.example/request',frequency:'one',status:'Requested',claimedAt:today};
+ ctx.db.sampleRequests=[sample];
+ assert.equal(a.autoNextDue(sample,today,a.autoKey('sample',sample.url)),null);
+ // Skip and stop never create a completion; skip survives removing/rejoining.
+ ctx.db.autoRun=a.sanitizeAutoRun({log:[{key,date:today,kind:'sweep',action:'skip'},{key,date:today,kind:'sweep',action:'stop'}]});
+ a.autoEnroll(key,daily);
+ assert(!a.autoIsDue(ctx.db.autoRun.items[key],today,key));assert(a.autoIsDue(ctx.db.autoRun.items[key],date(today,1),key));
+ assert.equal(Object.keys(ctx.db.autoRun.completed).length,0);
+ console.log('Passed durable guided completion migration, same-campaign aliases, one/daily/weekly limits, board overlap, skip and deadline regressions');
+}

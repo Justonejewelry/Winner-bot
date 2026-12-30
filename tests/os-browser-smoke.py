@@ -223,11 +223,31 @@ with sync_playwright() as p:
         for check in page.locator('[data-auto-review-check]').all():
             check.check()
         page.locator('#osRulesConfirmed').check()
+        page.locator('#autoReference').fill('TEST-ENTRY-001')
+        page.locator('#autoFollowDate').fill(datetime.now().date().isoformat())
         page.locator('[data-auto-confirm]').click()
         # Only synthetic local confirmation; no external action.
         assert 'Confirmed: 1' in page.locator('#autoRunBody').inner_text()
         assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done'&&x.reviewedByUser&&x.requiredCost===0).length") == 1
         page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
+        assert page.evaluate("db.autoRun.log.find(x=>x.action==='done').reference") == 'TEST-ENTRY-001'
+        assert page.evaluate("db.victoria.cases.some(c=>c.reference==='TEST-ENTRY-001'&&c.guidedId===db.autoRun.log.find(x=>x.action==='done').id)")
+        page.locator('#sweepList [data-auto-sweep]').uncheck()
+        page.locator('#sweepList [data-auto-sweep]').check()
+        assert page.locator('#autoSweepPanel [data-auto-run="sweep"]').count() == 0
+        page.reload(wait_until='networkidle')
+        page.locator('#sweepLinks').select_option('direct')
+        assert page.locator('#autoSweepPanel [data-auto-run="sweep"]').count() == 0
+        assert page.evaluate("Object.keys(db.autoRun.completed).length") >= 2
+        assert page.evaluate("db.victoria.cases.some(c=>c.reference==='TEST-ENTRY-001')")
+        # Close only the synthetic linked follow-up; no receipt/value recorded.
+        page.evaluate("vGoRecovery()")
+        assert 'TEST-ENTRY-001' in page.locator('#vRecoveryList').inner_text()
+        page.once('dialog',lambda d:d.accept())
+        page.locator('#vRecoveryList article').filter(has_text='Sponsor campaign test').locator('[data-v-case-close]').click()
+        assert page.evaluate("db.wins.length") == 0
+        page.evaluate("tab('sweepstakes')")
+        page.locator('#sweepLinks').select_option('direct')
         page.locator('#sweepList [data-auto-sweep]').uncheck()
         page.locator('#sweepLinks').select_option('unresolved')
         page.locator('#sweepList [data-auto-sweep]').check()
@@ -327,6 +347,7 @@ with sync_playwright() as p:
         page.locator('#vNewCase').click()
         page.locator('#vCaseTitle').fill('Test recovery')
         page.locator('#vCaseExpected').fill('95')
+        page.locator('#vCaseReference').fill('TEST-RECOVERY-001')
         page.locator('#vCaseFollow').fill(datetime.now().date().isoformat())
         page.locator('#vCaseConfirmed').check()
         page.locator('#vCaseForm button[type=submit]').click()
@@ -334,6 +355,7 @@ with sync_playwright() as p:
         assert 'Follow-up due' in page.locator('#vRecoveryList').inner_text()
         page.locator('[data-v-case-receive]').click()
         page.locator('#winCash').fill('75')
+        page.locator('#vReceiptRef').fill('TEST-RECEIPT-001')
         page.locator('#winForm button.primary').click()
         page.locator('[data-v-recovery=resolved]').click()
         assert 'Received · ledger' in page.locator('#vRecoveryList').inner_text()
@@ -343,6 +365,7 @@ with sync_playwright() as p:
         assert 'Received · ledger' in page.locator('#vRecoveryList').inner_text()
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).wins.length") == 1
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).wins[0].recoveryId")
+        assert 'TEST-RECEIPT-001' in page.locator('#vRecoveryList').inner_text()
         # Seed safe, blocked and urgent decisions through the existing local data store.
         page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));const base={id:'safe',title:'Safe test',status:'pending',category:'Recovery',url:'https://example.org/test',cost:0,prob:50,cash:100,time:15};d.opportunities=[base,{...base,id:'fee',title:'Fee test',cost:10}];localStorage.setItem('fve-v1',JSON.stringify(d))}""")
         page.reload(wait_until='networkidle')
