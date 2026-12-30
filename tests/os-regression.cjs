@@ -380,6 +380,22 @@ for(const update of [{cost:'fee'},{requiredCost:2},{cost:'5'},{requiredCost:'2.5
 for(const cost of [0,'0','0.00','$0.00','unknown','free','',null,undefined]){
  assert.equal(g.reviewKnownBlock({...source,cost},'2026-12-29'),'',String(cost));
 }
+// Extended formats and malformed data must never bypass the guided-review gate.
+for(const field of ['cost','requiredCost','shippingCost']){
+ for(const value of ['5 USD','.50','5.','1,000','+5',' USD 12.50 ','$5 shipping','fee: $5','5 dollars',true,false,[],{amount:5},-1,'-1',NaN,Infinity,'1e2']){
+  assert(g.reviewKnownBlock({...source,[field]:value},'2026-12-29'),field+': '+String(value));
+ }
+ for(const value of [0,'0','0.00','0 USD','USD 0.00','+0','$.00','unknown','free','  ','',null,undefined]){
+  assert.equal(g.reviewKnownBlock({...source,[field]:value},'2026-12-29'),'',field+': '+String(value));
+ }
+}
+assert.equal(g.reviewKnownBlock({...source,requiredCost:true},'2026-12-29'),'Recorded cost format is unrecognized. Recheck the source before guided review.');
+for(const fee of [{requiredCost:'5 USD'},{shippingCost:'$5 shipping'},{cost:{amount:5}},{requiredCost:true}]){
+ Object.assign(source,fee);
+ assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]),JSON.stringify(fee));
+ for(const field of Object.keys(fee))delete source[field];
+ source.cost='unknown';
+}
 for(const fee of [{requiredCost:'1.25'},{shippingCost:'$3.99'},{cost:'5.00'}]){
  Object.assign(source,fee);
  assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]),JSON.stringify(fee));
