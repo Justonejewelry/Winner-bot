@@ -1,7 +1,7 @@
 """Browser checks for WINNER's app shell. Run with playwright and chromium installed."""
 import json, os, base64
 from datetime import datetime, timezone
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, **({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
@@ -224,7 +224,7 @@ with sync_playwright() as p:
         # A changed source during an open dialog invalidates the review; no log.
         page.evaluate("discoveryData.items.find(x=>x.id==='sweep-direct').summary='Changed fixture terms'")
         page.locator('[data-auto-confirm]').click()
-        assert page.locator('[data-auto-confirm]').is_disabled()
+        expect(page.locator('[data-auto-confirm]')).to_be_disabled()
         assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done').length") == 0
         for check in page.locator('[data-auto-review-check]').all():
             check.check()
@@ -233,7 +233,7 @@ with sync_playwright() as p:
         page.locator('#autoFollowDate').fill(datetime.now().date().isoformat())
         page.locator('[data-auto-confirm]').click()
         # Only synthetic local confirmation; no external action.
-        assert 'Confirmed: 1' in page.locator('#autoRunBody').inner_text()
+        expect(page.locator('#autoRunBody')).to_contain_text('Confirmed: 1')
         assert page.evaluate("db.autoRun.log.filter(x=>x.action==='done'&&x.reviewedByUser&&x.requiredCost===0).length") == 1
         page.locator('#autoRunDialog > .dialoghead [data-auto-close]').click()
         assert page.evaluate("db.autoRun.log.find(x=>x.action==='done').reference") == 'TEST-ENTRY-001'

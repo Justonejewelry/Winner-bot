@@ -1824,6 +1824,7 @@ function autoExpectedWindow(x){
  if(m2)return 'about '+m2[1]+' weeks after claim (per listing)';
  return '';
 }
+let autoConfirmBusy=false;
 async function autoWithLock(action){
  try{
   if(navigator.locks?.request)return await navigator.locks.request('chica-ching-action-record',()=>action());
@@ -1914,7 +1915,13 @@ document.addEventListener('click',async e=>{
   return;
  }
  if(e.target.closest('[data-auto-follow-history]')){vGoRecovery();return}
- if(e.target.closest('[data-auto-confirm]')){await autoWithLock(autoConfirmCurrent);return}
+ if(e.target.closest('[data-auto-confirm]')){
+  const expected=autoRunQueue[autoRunIndex];if(!expected||autoConfirmBusy)return;
+  autoConfirmBusy=true;
+  try{await autoWithLock(()=>{if(autoRunQueue[autoRunIndex]===expected&&$('autoRunDialog').open)autoConfirmCurrent()})}
+  finally{autoConfirmBusy=false}
+  return
+ }
  if(e.target.closest('[data-auto-skip]')){autoSkipCurrent();return}
  if(e.target.closest('[data-auto-stop]')){autoStopCurrent();return}
  if(e.target.closest('[data-auto-close]')){const d=$('autoRunDialog');if(d.open)d.close();renderAutoAll();return}
