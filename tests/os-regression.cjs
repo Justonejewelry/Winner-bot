@@ -299,7 +299,7 @@ console.log('Passed direct sweepstakes destination, fallback and saved record as
 {
 const hs={URL,localDateStr:()=> '2026-12-29',safeExternalUrl:s=>/^https?:\/\//.test(s||'')?s:'',vDate:vs.f.vDate,parseDiscoveryDate:s=>s||'',nStateFits:()=>true,profileMatch:()=>({mismatch:false})};
 vm.createContext(hs);
-vm.runInContext(extract('function discoveryHealth','function renderIntel')+extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function reviewSourceUrl','function autoReviewGate')+extract('function sampleReviewCandidates','function todaySampleReviews')+'\nthis.h={discoveryHealth,healthText,scanWarningDetails,sampleReviewCandidates};',hs);
+vm.runInContext(extract('function retainedSourceRows','function renderIntel')+extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function reviewSourceUrl','function autoReviewGate')+extract('function sampleReviewCandidates','function todaySampleReviews')+'\nthis.h={discoveryHealth,healthText,scanWarningDetails,sampleReviewCandidates,retainedSourceRows};',hs);
 const h=hs.h;
 const good=Array.from({length:9},(_,i)=>({name:'Feed '+i,status:'ok'}));
 const rows=[...good,{name:'Empty RSS',status:'empty'},{name:'Partial API',status:'partial'},{name:'Directory',status:'directory'}];
@@ -320,6 +320,18 @@ assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,summary:data.intel
 assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,sourceHealth:rows}}).checked,11);
 assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,summary:{sourcesChecked:1,sourcesHealthy:1,sourcesWithWarnings:1}}}).warnings,null);
 assert.equal(h.discoveryHealth({errors:[],intelligence:{schemaVersion:1,summary:{sourcesChecked:0,sourcesHealthy:0,sourcesWithWarnings:0},sourceHealth:[{name:'Directory',status:'directory'}]}}).checked,0);
+const stamp=new Date().toISOString();
+const stale={title:'Old sample',url:'https://example.org/old',source:'Empty RSS',status:'stale-reference',lastSeenAt:stamp};
+const old={...stale,url:'https://example.org/outdated',lastSeenAt:'2000-01-01T00:00:00Z'};
+const paused={name:'Retired feed',status:'paused',reason:'Replaced'};
+const augmented={...data,intelligence:{...data.intelligence,sourceHealth:[...rows,paused],retainedLeads:[stale,old,{...stale,url:'javascript:alert(1)'}]}};
+assert.equal(h.discoveryHealth(augmented).checked,11);
+assert.equal(h.discoveryHealth(augmented).paused,1);
+assert.equal(h.discoveryHealth(augmented).retained,1);
+assert(h.healthText(h.discoveryHealth(augmented)).includes('1 paused source · 1 stale reference'));
+assert(h.scanWarningDetails(h.discoveryHealth(augmented)).includes('Paused (not counted as healthy)'));
+assert.equal(h.retainedSourceRows({...augmented,items:[stale]}).length,0);
+
 const lead={id:'x',title:'Example sample',url:'https://sample.example.test/offer',category:'Free sample',cost:'unknown',status:'New'};
 const checked={...lead,id:'b',url:'https://sample.example.test/second',status:'Reviewed'};
 const samples=[lead,{...lead,id:'dupe',url:lead.url+'?utm_source=feed'},checked,{...lead,id:'fee',url:'https://example.org/fee',cost:'fee'},{...lead,id:'expired',url:'https://example.org/expired',deadline:'2026-12-28'},{...lead,id:'invalid',url:'https://example.org/invalid',deadline:'2026-02-30'},{...lead,id:'directory',url:'https://example.org/dir',category:'Testing directory'},{...lead,id:'requested',url:'https://example.org/requested',status:'Requested'},{...lead,id:'unsafe',url:'javascript:alert(1)'}];
@@ -345,7 +357,7 @@ console.log('Passed exhaustive sweepstakes inventory assertions');
 {
 const gateSandbox={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),nState:()=> 'TX',nStateFits:x=>x.geography!=='state'||x.states.includes('TX'),profileMatch:x=>({mismatch:!!x.mismatch}),discoveryData:{items:[]},db:{sampleRequests:[]}};
 vm.createContext(gateSandbox);
-vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function autoKey','function isAutoEnrolled')+extract('function sweepFreq(item)','function autoFreqLabel')+extract('function reviewSourceUrl','function autoEligibleSweeps')+'\nthis.g={reviewKnownBlock,reviewTermsUrl,autoReviewGate,autoReviewReady,autoKey,sampleOfferInfo,sampleOfferBlock};',gateSandbox);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function autoKey','function isAutoEnrolled')+extract('function sweepFreq(item)','function autoFreqLabel')+extract('function reviewSourceUrl','function autoEligibleSweeps')+extract('function retainedSourceRows','function discoveryHealth')+'\nthis.g={reviewKnownBlock,reviewTermsUrl,autoReviewGate,autoReviewReady,autoKey,sampleOfferInfo,sampleOfferBlock};',gateSandbox);
 const g=gateSandbox.g;
 const source={kind:'sample',id:'test',title:'Sample fixture',url:'https://www.freeflys.com/offer/abc',category:'Free sample',status:'New',cost:'unknown'};
 const enrolled={...source,key:g.autoKey('sample',source.url,source.id),frequency:'one'};
@@ -381,6 +393,10 @@ gateSandbox.discoveryData.items=[{...direct,sampleCheckedOn:'2026-12-01'}];asser
 gateSandbox.discoveryData.items=[{...direct,sampleOfferDeadline:'2026-12-28'}];assert.equal(g.sampleOfferInfo(source).route,'unavailable');
 gateSandbox.discoveryData.items=[{...direct,sampleOfferUrl:'https://www.freeflys.com/fake'}];assert.equal(g.sampleOfferInfo(source).route,'unresolved');
 gateSandbox.discoveryData.items=[];
+gateSandbox.discoveryData.intelligence={retainedLeads:[{title:source.title,url:source.url,source:'Failed feed',status:'stale-reference',lastSeenAt:new Date().toISOString()}]};
+assert(g.autoReviewGate(enrolled).block.includes('Source did not return'));
+assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]));
+delete gateSandbox.discoveryData.intelligence;
 const sweep={kind:'sweep',title:'Sweep fixture',url:'https://www.infinitesweeps.com/sweepstake/example.html',category:'Sweepstakes',entryLinkStatus:'sponsor-located',entryUrl:'https://example.org/campaign',rulesUrl:'https://example.org/rules',frequency:'daily'};
 sweep.key=g.autoKey('sweep',sweep.url,'sw');
 gate=g.autoReviewGate(sweep);assert(!gate.block);assert.equal(gate.rules,'https://example.org/rules');
