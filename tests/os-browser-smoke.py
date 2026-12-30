@@ -35,6 +35,10 @@ with sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
+        # Verify first-run display choice, then continue all existing standard-mode regressions.
+        page.locator('#cvDialog').wait_for(state='visible')
+        page.locator('#cvStandard').click()
+        assert page.locator('#cvDialog').is_hidden()
         assert not errors, errors
         assert page.title().startswith("Chica Ching")
         assert page.locator("header .brand h1").inner_text() == "Chica Ching"
@@ -490,5 +494,55 @@ with sync_playwright() as p:
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Command center horizontal overflow'
         assert not errors, errors
         print(name, 'passed navigation, mission, recovery, Autopilot, capture, search, notifications and encrypted backups')
+        context.close()
+    for width in [320, 390, 1440]:
+        context = browser.new_context(viewport={'width':width,'height':900}, service_workers='block')
+        context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
+        page.locator('#cvDialog').wait_for(state='visible')
+        page.locator('#cvMode').select_option('clear')
+        page.locator('#cvColor').select_option('yellow')
+        page.locator('#cvSize').select_option('40')
+        page.locator('#cvOne').check()
+        page.locator('#cvSave').click()
+        assert page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert page.locator('#cvDialog').is_hidden()
+        assert page.locator('.metrics').is_hidden()
+        assert page.locator('#board').is_hidden()
+        assert page.locator('#cvNav').is_visible()
+        for view in ['today','board','discoveries','samples','queue','wins','settings']:
+            page.locator('#cvNav').select_option(view)
+            assert page.locator('#'+view).is_visible(), view
+            assert page.locator('#cvDialog').is_hidden()
+        page.locator('#cvNav').select_option('samples')
+        cards = page.locator('#sampleList article')
+        if cards.count()>1:
+            assert page.locator('#sampleList article:visible').count()==1
+            page.get_by_role('button', name='Next offer', exact=True).click()
+            assert page.locator('#sampleList article:visible').count()==1
+        page.locator('#cvTour').click()
+        for _ in range(6): page.locator('#cvNext').click()
+        assert page.locator('#cvShot').is_visible()
+        page.wait_for_function("document.getElementById('cvShot').naturalWidth > 0")
+        for _ in range(4): page.locator('#cvNext').click()
+        assert 'list a sale' in page.locator('#cvTitle').inner_text()
+        page.locator('#cvNext').click()
+        before = page.evaluate("localStorage.getItem('fve-v1')")
+        page.locator('#cvVoice').click()
+        page.locator('#cvCommand').select_option(label='Find free stuff')
+        page.locator('#cvRun').click()
+        assert page.locator('#samples').is_visible()
+        assert page.evaluate("localStorage.getItem('fve-v1')")==before
+        page.reload(wait_until='networkidle')
+        assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+        assert page.locator('#cvDialog').is_hidden()
+        page.locator('#cvOpen').click()
+        page.locator('#cvStandard').click()
+        assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert not errors, errors
+        print('ClearView',width,'onboarding, navigation, tour, screenshot, paging, voice fallback and persistence passed')
         context.close()
     browser.close()
