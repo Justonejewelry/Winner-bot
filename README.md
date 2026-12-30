@@ -68,13 +68,13 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. The live discoveries panel fetches `data/discoveries.json` from the hosted site (or your local copy when available).
 
-## WINNER OS next-generation shell
+## Chica Ching next-generation shell
 
 This preview introduces a focused Today screen, net recorded value, local financial missions, priority quadrants, discovery freshness, a primary Actions destination and updated PWA install icons. Existing local storage records and daily discovery jobs are preserved. Mission progress is a goal tracker, not an earnings forecast; the priority model is deterministic and not sponsor verification. Optional saved contact answers are kept local and must never be interpolated into outbound URL templates. Guided run confirmations require a user check of official terms and manual completion.
 
 See [competitive research and engineering roadmap](docs/WINNER-OS-NEXT.md).
 
-## Background intelligence (WINNER OS)
+## Background intelligence (Chica Ching)
 The public collector is scheduled approximately every six hours (GitHub Actions schedules are best effort). It tracks stable first/last-seen timestamps, new/changed/returned listings, source warnings, and a rolling 28-scan history in the published JSON. A feed item not returned in the newest scan is not labeled expired. Static reference directories are never counted as live-checked sources. On a successful scan, the Pages workflow runs to publish the updated index; bot-authored commits alone do not trigger ordinary push workflows.
 
 The Today briefing shows public discovery changes, source health and a local profile-aware shortlist. Eligibility, actual availability and payout are unverified until you confirm official terms. Automatic sample import and sweepstakes enrollment avoid stale/offline indices; explicit review and manual completion remain necessary. No personal profile data, saved opportunities, account credentials, submissions, spending or payout information is sent to the background collector. Only public listing metadata and aggregate scan health are published.

@@ -1,7 +1,7 @@
 /* Chica Ching service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-os-v22';
+const CACHE = 'winner-bot-os-v23';
 const SHELL = [
   './',
   './index.html',
@@ -103,7 +103,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('periodicsync', event => {
   if (event.tag === 'winner-auto-run') {
     event.waitUntil(self.registration.showNotification("Chica Ching: today's auto-run", {
-      body: 'Your sweepstakes entries and sample claims are built and waiting. Tap to run them.',
+      body: 'Your sweepstakes and sample reviews may be due. Tap to review them.',
       icon: 'assets/chica-ching-192.png',
       tag: 'winner-auto-run'
     }));
