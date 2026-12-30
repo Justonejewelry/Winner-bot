@@ -23,7 +23,7 @@ assert.equal(f.osGoal(),null);
 sandbox.db.osMission={name:'Utilities',target:250,start:'2026-12-28'};
 assert.equal(f.osGoal().target,250);
 assert(html.includes('osRulesConfirmed'));
-assert(script.includes("if(!$('osRulesConfirmed')?.checked)"));
+assert(script.includes("!review.ready||!$('osRulesConfirmed')?.checked"));
 assert(html.includes('data-bottom-tab="queue"'));
 assert(html.includes("localStorage.getItem('fve-v1')"));
 console.log('Passed 17 WINNER OS regression assertions');
@@ -289,9 +289,9 @@ console.log('Passed direct sweepstakes destination, fallback and saved record as
 
 /* WB-01 / WB-02 / WB-03: deterministic source-health and review fixtures. */
 {
-const hs={URL,localDateStr:()=> '2026-12-29',safeExternalUrl:s=>/^https?:\/\//.test(s||'')?s:'',vDate:vs.f.vDate};
+const hs={URL,localDateStr:()=> '2026-12-29',safeExternalUrl:s=>/^https?:\/\//.test(s||'')?s:'',vDate:vs.f.vDate,parseDiscoveryDate:s=>s||'',nStateFits:()=>true,profileMatch:()=>({mismatch:false})};
 vm.createContext(hs);
-vm.runInContext(extract('function discoveryHealth','function renderIntel')+extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sampleReviewCandidates','function todaySampleReviews')+'\nthis.h={discoveryHealth,healthText,scanWarningDetails,sampleReviewCandidates};',hs);
+vm.runInContext(extract('function discoveryHealth','function renderIntel')+extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function reviewSourceUrl','function autoReviewGate')+extract('function sampleReviewCandidates','function todaySampleReviews')+'\nthis.h={discoveryHealth,healthText,scanWarningDetails,sampleReviewCandidates};',hs);
 const h=hs.h;
 const good=Array.from({length:9},(_,i)=>({name:'Feed '+i,status:'ok'}));
 const rows=[...good,{name:'Empty RSS',status:'empty'},{name:'Partial API',status:'partial'},{name:'Directory',status:'directory'}];
@@ -332,4 +332,37 @@ const count=ss.count([lead,{...lead,entryUrl:''},{...lead,status:'directory'},{.
 assert.equal(count.total,4);assert.equal(count.direct,1);assert.equal(count.unresolved,1);assert.equal(count.directory,1);assert.equal(count.expired,1);
 assert.equal(count.total,count.direct+count.unresolved+count.directory+count.expired);
 console.log('Passed exhaustive sweepstakes inventory assertions');
+}
+
+{
+const gateSandbox={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),nState:()=> 'TX',nStateFits:x=>x.geography!=='state'||x.states.includes('TX'),profileMatch:x=>({mismatch:!!x.mismatch}),discoveryData:{items:[]},db:{sampleRequests:[]}};
+vm.createContext(gateSandbox);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function autoKey','function isAutoEnrolled')+extract('function sweepFreq(item)','function autoFreqLabel')+extract('function reviewSourceUrl','function autoEligibleSweeps')+'\nthis.g={reviewKnownBlock,reviewTermsUrl,autoReviewGate,autoReviewReady,autoKey};',gateSandbox);
+const g=gateSandbox.g;
+const source={kind:'sample',id:'test',title:'Sample fixture',url:'https://www.freeflys.com/offer/abc',category:'Free sample',status:'New',cost:'unknown'};
+const enrolled={...source,key:g.autoKey('sample',source.url,source.id),frequency:'one'};
+gateSandbox.db.sampleRequests=[source];
+let gate=g.autoReviewGate(enrolled);
+assert.equal(gate.block,'');
+assert(!g.autoReviewReady(gate,'',[true,true,true]));
+assert(!g.autoReviewReady(gate,source.url,[true,true,true]));
+assert(!g.autoReviewReady(gate,'https://brand.example.org/terms',[true,false,true]));
+assert(g.autoReviewReady(gate,'https://brand.example.org/terms',[true,true,true]));
+const signature=gate.signature;
+for(const update of [{cost:'fee'},{requiredCost:2},{status:'Closed'},{deadline:'2026-12-28'},{url:'javascript:alert(1)'},{geography:'state',states:['CA']},{mismatch:true}]){
+ const row={...source,...update};
+ assert(g.reviewKnownBlock(row,'2026-12-29'),JSON.stringify(update));
+}
+assert(!g.reviewTermsUrl('https://bit.ly/example'));
+assert(!g.reviewTermsUrl('http://brand.example.org/offer'));
+source.notes='Shipping terms updated';assert.notEqual(g.autoReviewGate(enrolled).signature,signature);
+source.cost='fee';assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]));
+source.cost='unknown';
+const sweep={kind:'sweep',title:'Sweep fixture',url:'https://www.infinitesweeps.com/sweepstake/example.html',category:'Sweepstakes',entryLinkStatus:'sponsor-located',entryUrl:'https://example.org/campaign',rulesUrl:'https://example.org/rules',frequency:'daily'};
+sweep.key=g.autoKey('sweep',sweep.url,'sw');
+gate=g.autoReviewGate(sweep);assert(!gate.block);assert.equal(gate.rules,'https://example.org/rules');
+gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',rulesUrl:''}];assert(g.autoReviewGate(sweep).block.includes('not located'));
+gateSandbox.discoveryData.items=[{...sweep,entryFrequency:'weekly'}];assert.equal(g.autoReviewGate(sweep).frequency,'weekly');
+assert.notEqual(g.autoReviewGate(sweep).signature,gate.signature);
+console.log('Passed review-only cost, official terms, mismatch, missing destination, changed terms and frequency fixtures');
 }
