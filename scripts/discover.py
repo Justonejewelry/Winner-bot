@@ -140,7 +140,7 @@ for source, url, feed_kind in sweep_feeds:
                 "status": "listed",
                 "closeDate": "",
                 "agency": "",
-                "verification": "Not sponsor-verified by Winner Bot",
+                "verification": "Not sponsor-verified by Chica Ching",
                 **entry
             })
         source_result(full_source, url, "ok" if rows else "empty", len(rows))
@@ -177,7 +177,7 @@ try:
         add_item({"id":"sweep-"+hashlib.sha256(link.encode()).hexdigest()[:16],
                   "title":title,"category":"Sweepstakes — "+kind+" — rules review required",
                   "url":link,"source":FST_NAME,"sourceUrl":endpoint,"summary":description or "Directory entry link; official terms unverified.",
-                  "status":"listed","closeDate":"","agency":"","verification":"Not sponsor-verified by Winner Bot",**entry})
+                  "status":"listed","closeDate":"","agency":"","verification":"Not sponsor-verified by Chica Ching",**entry})
     source_result(FST_NAME,endpoint,"ok" if rows else "filtered" if parsed else "empty",len(rows),
                   method=method,recordsParsed=parsed,reason=fallback_reason+(" No usable explicit campaign links." if not rows else ""))
 except Exception as exc:
@@ -325,7 +325,7 @@ for title, url, summary in testing_programs:
         "url": url,
         "source": title + " (official program)",
         "sourceUrl": url,
-        "summary": summary + " Review the current official terms before joining; Winner Bot does not apply or submit forms.",
+        "summary": summary + " Review the current official terms before joining; Chica Ching does not apply or submit forms.",
         "status": "directory",
         "closeDate": "",
         "agency": "",
