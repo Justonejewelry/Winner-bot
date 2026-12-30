@@ -21,6 +21,13 @@ with sync_playwright() as p:
             ,{'id':'sweep-rules-only','title':'Manual email entry test','url':'https://www.infinitesweeps.com/sweepstake/997-test.html','rulesUrl':'https://example.org/manual-rules','entryLinkStatus':'rules-located','entryMethod':'manual-email','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','source':'Example public feed','dateState':'none'}
             ,{'id':'test-program','title':'Official tester fixture','url':'https://example.org/testing','sourceUrl':'https://example.org/testing','category':'Free sample / product testing directory','status':'directory','source':'Tester (official program)','verification':'Official program page; availability and selection are not guaranteed','summary':'Selection required.'}
         ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':11,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':3,'sourcesWithWarnings':2},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp},{'name':'Empty fixture RSS','status':'empty','recordsSeen':0,'consecutiveWarnings':5},{'name':'Partial fixture API','status':'partial','recordsSeen':1,'consecutiveWarnings':2,'lastHealthyAt':stamp},{'name':'Reference directory fixture','status':'directory','recordsSeen':0}],'history':[]}}
+        # Synthetic route evidence: a direct offer, an unresolved lead, and a manual enrollment.
+        for item in report['items']:
+            if item['id'] in ('neilmed-example','kong-example'):
+                item.update(sampleRoute='direct' if item['id']=='neilmed-example' else 'manual',
+                            sampleCheckedOn=stamp[:10],sampleOfferUrl='https://brand.example.org/request',
+                            sampleEvidenceUrl='https://brand.example.org/terms',sampleEvidenceType='official',
+                            sampleCostEvidence='free-item',sampleOfferNote='Fixture evidence; delivery not confirmed.')
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -37,14 +44,14 @@ with sync_playwright() as p:
             assert '2 source warnings · 0 transport errors' in page.locator(locator).text_content(), locator
         assert 'Empty fixture RSS (empty / unparsed feed)' in page.locator('#discoveryErrors').text_content()
         assert 'Partial fixture API (partial response)' in page.locator('#discoveryErrors').text_content()
-        assert '3 sample offers to review' in page.locator('#osFocusTitle').inner_text()
+        assert '2 sample offers to review' in page.locator('#osFocusTitle').inner_text()
         assert 'Review sample offers' in page.locator('#pPlanList').inner_text()
         page.locator('#osFocusBtn').click()
         assert page.locator('#samples').is_visible()
         page.goto('http://127.0.0.1:8765/?view=samples', wait_until='networkidle')
         assert page.locator('#samples .photo-hero').count() == 0
         assert page.locator('#sampleList .sample-art').count() == 0
-        assert page.locator('#sampleList article').filter(has_text='FREE KONG Toy for Dogs or Cats').locator('img').count() == 0
+        assert page.locator('#sampleList article').filter(has_text='FREE KONG Toy for Dogs or Cats').locator('img').count() == 1
         photo = page.locator('#sampleList img[src="assets/sprite-20oz.png"]')
         photo.scroll_into_view_if_needed()
         assert photo.is_visible()
@@ -62,9 +69,20 @@ with sync_playwright() as p:
         assert page.locator('#sampleList article').count() == 0
         page.locator('#sampleType').select_option('photos')
         assert page.locator('#testingPrograms article').count() == 0
-        assert page.locator('#sampleList .sample-photo-card').count() == 2
-        assert '2 with actual photos' in page.locator('#sampleMeta').inner_text()
+        assert page.locator('#sampleList .sample-photo-card').count() == 3
+        assert '3 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
+        kong = page.locator('#sampleList img[src="assets/kong-classic.jpg"]')
+        kong.scroll_into_view_if_needed()
+        page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/kong-classic.jpg\"]').naturalWidth > 0")
+        assert page.locator('#sampleList article').filter(has_text='FREE KONG Toy for Dogs or Cats').locator('[data-auto-sample]').count() == 0
+        page.locator('#sampleRoute').select_option('direct')
+        assert page.locator('#sampleList article').count() == 1
+        assert 'Open official request page' in page.locator('#sampleList').inner_text()
+        assert page.evaluate("autoEligibleSamples().map(x=>x.title).join(',')") == 'FREE NeilMed Sinus Rinse Kit or NasaFlo Neti Pot'
+        page.locator('#sampleRoute').select_option('free-delivery')
+        assert page.locator('#sampleList article').count() == 0
+        page.locator('#sampleRoute').select_option('all')
         page.locator('#sampleList article').filter(has_text='FREE 20oz Sprite').locator('[data-auto-sample]').check()
         page.locator('#autoSamplePanel [data-auto-run="sample"]').click()
         assert page.locator('#autoTermsUrl').input_value() == ''

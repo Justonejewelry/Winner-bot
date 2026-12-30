@@ -17,6 +17,8 @@ from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
 from sweep_links import (explicit_links, load_registry, apply_curated_link,
                          retained_campaigns, CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL)
 
+from sample_links import load_sample_registry, apply_sample_link
+
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
 items, errors, source_counts, source_results = [], [], {}, {}
@@ -377,10 +379,12 @@ except Exception as exc:
 
 # Match exact independently researched campaign links and retain source listing identity.
 registry = load_registry()
+sample_registry = load_sample_registry()
 scan_day = datetime.now(timezone.utc).date()
 for item in items:
     if "sweepstakes" in item.get("category", "").lower() and item.get("status") != "directory":
         apply_curated_link(item, registry, scan_day)
+    apply_sample_link(item, sample_registry, scan_day)
 
 # Short RSS feeds may stop listing campaigns before official deadlines. Keep
 # recently researched, dated campaigns as separately attributed references.
