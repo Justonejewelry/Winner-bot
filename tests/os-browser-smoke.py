@@ -18,7 +18,9 @@ with sync_playwright() as p:
             {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-direct','title':'Sponsor campaign test','url':'https://www.infinitesweeps.com/sweepstake/999-test.html','entryUrl':'https://example.org/sponsor/entry','rulesUrl':'https://example.org/sponsor/rules','entryLinkStatus':'sponsor-located','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-unresolved','title':'Unresolved sweep test','url':'https://www.infinitesweeps.com/sweepstake/998-test.html','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':9,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':3,'sourcesWithWarnings':2},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp},{'name':'Empty fixture RSS','status':'empty','recordsSeen':0,'consecutiveWarnings':5},{'name':'Partial fixture API','status':'partial','recordsSeen':1,'consecutiveWarnings':2,'lastHealthyAt':stamp},{'name':'Reference directory fixture','status':'directory','recordsSeen':0}],'history':[]}}
+            ,{'id':'sweep-rules-only','title':'Manual email entry test','url':'https://www.infinitesweeps.com/sweepstake/997-test.html','rulesUrl':'https://example.org/manual-rules','entryLinkStatus':'rules-located','entryMethod':'manual-email','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','source':'Example public feed','dateState':'none'}
+            ,{'id':'test-program','title':'Official tester fixture','url':'https://example.org/testing','sourceUrl':'https://example.org/testing','category':'Free sample / product testing directory','status':'directory','source':'Tester (official program)','verification':'Official program page; availability and selection are not guaranteed','summary':'Selection required.'}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':11,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':3,'sourcesWithWarnings':2},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp},{'name':'Empty fixture RSS','status':'empty','recordsSeen':0,'consecutiveWarnings':5},{'name':'Partial fixture API','status':'partial','recordsSeen':1,'consecutiveWarnings':2,'lastHealthyAt':stamp},{'name':'Reference directory fixture','status':'directory','recordsSeen':0}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -52,7 +54,14 @@ with sync_playwright() as p:
         neilmed.scroll_into_view_if_needed()
         assert neilmed.is_visible()
         page.wait_for_function("document.querySelector('#sampleList img[src=\"assets/neilmed-sinus-rinse.jpg\"]').naturalWidth > 0")
+        assert page.locator('#testingPrograms article').count() == 1
+        assert page.locator('#testingPrograms a').get_attribute('href') == 'https://example.org/testing'
+        assert page.evaluate("!db.sampleRequests.some(x=>x.title==='Official tester fixture')")
+        page.locator('#sampleType').select_option('testing')
+        assert page.locator('#testingPrograms article').count() == 1
+        assert page.locator('#sampleList article').count() == 0
         page.locator('#sampleType').select_option('photos')
+        assert page.locator('#testingPrograms article').count() == 0
         assert page.locator('#sampleList .sample-photo-card').count() == 2
         assert '2 with actual photos' in page.locator('#sampleMeta').inner_text()
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Sample image overflow'
@@ -152,10 +161,16 @@ with sync_playwright() as p:
         helper_page.close()
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
-        assert '2 listings · 1 direct entry link · 1 unresolved · 0 reference directories · 0 expired' in page.locator('#sweepMeta').inner_text()
+        assert '3 listings · 1 direct entry link · 1 official rules only · 1 unresolved · 0 reference directories · 0 expired' in page.locator('#sweepMeta').inner_text()
         assert page.locator('#sweepList .sweep-enter').count() == 1
         assert page.locator('#sweepList .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
         assert 'Direct entry not located' in page.locator('#sweepList').inner_text()
+        page.locator('#sweepLinks').select_option('rules')
+        assert page.locator('#sweepList article').count() == 1
+        assert 'manual email entry' in page.locator('#sweepList').inner_text()
+        assert page.locator('#sweepList .sweep-enter').count() == 0
+        assert page.locator('#sweepList [data-auto-sweep]').count() == 0
+        assert page.locator('#sweepList a[href="https://example.org/manual-rules"]').count() == 1
         page.locator('#sweepLinks').select_option('direct')
         assert page.locator('#sweepList article').count() == 1
         assert page.locator('#sweepList a[href="https://example.org/sponsor/rules"]').count() == 1

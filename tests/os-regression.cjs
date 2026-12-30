@@ -283,6 +283,13 @@ assert.equal(d.sweepInfo({title:'Personal entry',category:'Sweepstakes',status:'
 assert(d.sweepActions(lead).includes('Open sponsor entry page'));
 assert(d.sweepActions({...lead,entryUrl:''}).includes('Direct entry not located'));
 assert.equal(d.sweepFields(lead).listingUrl,listing);
+const manual={...lead,entryUrl:entry,entryLinkStatus:'rules-located',entryMethod:'manual-email'};
+assert.equal(d.sweepInfo(manual).entry,'');
+assert(d.sweepInfo(manual).rulesOnly);
+assert.equal(d.sweepFields(manual).entryMethod,'manual-email');
+assert(d.sweepActions(manual).includes('manual email entry'));
+assert(!d.sweepActions(manual).includes('sweep-enter'));
+assert(!d.sweepInfo({...manual,rulesUrl:'https://bit.ly/fake'}).rulesOnly);
 assert(html.includes('Direct entry links only'));
 console.log('Passed direct sweepstakes destination, fallback and saved record assertions');
 }
@@ -328,9 +335,9 @@ const ss={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExt
 vm.createContext(ss);
 vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+'\nthis.count=sweepInventory;',ss);
 const lead={title:'Campaign',category:'Sweepstakes',url:'https://www.infinitesweeps.com/sweepstake/999-test.html',entryUrl:'https://example.org/entry',entryLinkStatus:'sponsor-located'};
-const count=ss.count([lead,{...lead,entryUrl:''},{...lead,status:'directory'},{...lead,closeDate:'2026-12-28'}]);
-assert.equal(count.total,4);assert.equal(count.direct,1);assert.equal(count.unresolved,1);assert.equal(count.directory,1);assert.equal(count.expired,1);
-assert.equal(count.total,count.direct+count.unresolved+count.directory+count.expired);
+const count=ss.count([lead,{...lead,entryUrl:''},{...lead,status:'directory'},{...lead,closeDate:'2026-12-28'},{...lead,entryUrl:'',entryLinkStatus:'rules-located',rulesUrl:'https://example.org/rules',entryMethod:'manual-email'}]);
+assert.equal(count.total,5);assert.equal(count.rulesOnly,1);assert.equal(count.direct,1);assert.equal(count.unresolved,1);assert.equal(count.directory,1);assert.equal(count.expired,1);
+assert.equal(count.total,count.direct+count.rulesOnly+count.unresolved+count.directory+count.expired);
 console.log('Passed exhaustive sweepstakes inventory assertions');
 }
 
@@ -362,7 +369,18 @@ const sweep={kind:'sweep',title:'Sweep fixture',url:'https://www.infinitesweeps.
 sweep.key=g.autoKey('sweep',sweep.url,'sw');
 gate=g.autoReviewGate(sweep);assert(!gate.block);assert.equal(gate.rules,'https://example.org/rules');
 gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',rulesUrl:''}];assert(g.autoReviewGate(sweep).block.includes('not located'));
+gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',entryLinkStatus:'rules-located',entryMethod:'manual-email'}];assert(g.autoReviewGate(sweep).block.includes('Official rules only'));
 gateSandbox.discoveryData.items=[{...sweep,entryFrequency:'weekly'}];assert.equal(g.autoReviewGate(sweep).frequency,'weekly');
 assert.notEqual(g.autoReviewGate(sweep).signature,gate.signature);
 console.log('Passed review-only cost, official terms, mismatch, missing destination, changed terms and frequency fixtures');
+}
+
+{
+const sandbox={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),discoveryData:{items:[]}};
+vm.createContext(sandbox);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function testingProgramRows','function renderTestingPrograms')+'\nthis.rows=testingProgramRows;',sandbox);
+const program={title:'Official Tester',url:'https://example.org/testing',sourceUrl:'https://example.org/testing',category:'Free sample / product testing directory',status:'directory',source:'Tester (official program)',verification:'Official program page; availability and selection are not guaranteed'};
+const rows=sandbox.rows([program,{...program},{...program,url:'https://bit.ly/fake',sourceUrl:'https://bit.ly/fake'},{...program,verification:'Unverified'},{...program,status:'listed'},{...program,sourceUrl:'https://other.example.org/testing'}]);
+assert.equal(rows.length,1);assert.equal(rows[0].url,program.url);
+console.log('Passed official testing-directory provenance, deduplication and safe URL checks');
 }

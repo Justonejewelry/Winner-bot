@@ -403,8 +403,8 @@ for item in items:
         if item.get("source") != prior.get("source"):
             source_names.add(item.get("source", "Unknown source"))
         prior["alsoFoundAt"] = sorted(source_names)
-        if not prior.get("entryUrl") and item.get("entryUrl"):
-            prior.update({k: v for k, v in item.items() if k.startswith("entryLink") or k in ("entryUrl", "rulesUrl", "entryFrequency")})
+        if not prior.get("entryUrl") and (item.get("entryUrl") or item.get("entryLinkStatus") == "rules-located"):
+            prior.update({k: v for k, v in item.items() if k.startswith("entryLink") or k in ("entryUrl", "rulesUrl", "entryFrequency", "entryMethod")})
         if len(item.get("summary", "")) > len(prior.get("summary", "")):
             prior["summary"] = item["summary"]
 

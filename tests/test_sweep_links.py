@@ -64,6 +64,27 @@ class SweepLinksTests(unittest.TestCase):
         self.assertEqual(len(list(retained_campaigns([], {key: row}, date(2027, 1, 10)))), 1)
         self.assertFalse(list(retained_campaigns([], {key: row}, date(2027, 1, 11))))
 
+    def test_official_rules_only_never_implies_direct_entry(self):
+        registry = load_registry()
+        row = next(x for x in registry.values() if "Hyro - $2K" in x["title"])
+        item = {"url": row["listingUrl"], "title": row["title"], "entryUrl": "https://example.org/ambiguous"}
+        apply_curated_link(item, registry, date(2026, 12, 29))
+        self.assertEqual(item["entryUrl"], "")
+        self.assertEqual(item["rulesUrl"], row["rulesUrl"])
+        self.assertEqual(item["entryLinkStatus"], "rules-located")
+        self.assertEqual(item["entryMethod"], "manual-email")
+        self.assertEqual(item["closeDate"], "2027-02-10")
+        key = canonical_url(row["listingUrl"])
+        retained = list(retained_campaigns([], {key: row}, date(2026, 12, 30)))
+        self.assertEqual(len(retained), 1)
+        self.assertFalse(retained[0]["entryUrl"])
+        self.assertEqual(retained[0]["entryLinkStatus"], "rules-located")
+        for changes in ({"rulesUrl": "https://bit.ly/unsafe"}, {"entryMethod": ""}, {"entryUrl": "https://bit.ly/unsafe"}, {"title": "wrong title"}):
+            modified = {**row, **changes}
+            trial = {"url": row["listingUrl"], "title": row["title"]}
+            apply_curated_link(trial, {key: modified}, date(2026, 12, 29))
+            self.assertNotIn("entryLinkStatus", trial, changes)
+
     def test_link_changes_change_fingerprint(self):
         base = {"title":"Example", "url":"https://directory.example.com/abc"}
         self.assertEqual(fingerprint(base), fingerprint({**base, "entryUrl": ""}))

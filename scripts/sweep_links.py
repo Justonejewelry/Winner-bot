@@ -118,7 +118,10 @@ def apply_curated_link(item, registry, today=None):
     if not row or clean_title(item.get("title")) != clean_title(row.get("title")):
         return
     entry = direct_url(row.get("entryUrl"), item.get("url", ""), allow_root=True)
-    if not entry:
+    rules = direct_url(row.get("rulesUrl"), item.get("url", ""), allow_root=True)
+    method = row.get("entryMethod")
+    rules_only = method in ("manual-email", "manual-review") and not row.get("entryUrl") and bool(rules)
+    if not entry and not rules_only:
         return
     try:
         checked = date.fromisoformat(row["checkedOn"])
@@ -127,10 +130,11 @@ def apply_curated_link(item, registry, today=None):
         return
     if checked > today or (not close and (today - checked).days > 30):
         return
-    rules = direct_url(row.get("rulesUrl"), item.get("url", ""), allow_root=True)
-    item.update(entryUrl=entry, rulesUrl=rules, entryLinkStatus="sponsor-located",
+    item.update(entryUrl=entry, rulesUrl=rules, entryLinkStatus="rules-located" if rules_only else "sponsor-located",
                 entryLinkEvidence=rules or entry, entryLinkCheckedOn=str(checked),
                 entryLinkNote=str(row.get("note") or "")[:350])
+    if rules_only:
+        item["entryMethod"] = method
     # A sponsor may run multiple separately named prize packages with an
     # identical directory title. A curated display name distinguishes them.
     if row.get("displayTitle"):
@@ -189,7 +193,7 @@ def retained_campaigns(items, registry, today=None):
             "verification": "Previously located sponsor destination; current availability and eligibility unverified",
         }
         apply_curated_link(item, registry, today)
-        if item.get("entryUrl"):
+        if item.get("entryUrl") or item.get("entryLinkStatus") == "rules-located":
             item["entryLinkNote"] = ("Previously located; not rechecked in this scan. " + item.get("entryLinkNote", ""))[:350]
             if row.get("entryFrequency") == "daily" and "instant win" in row["title"].casefold():
                 item["category"] = "Sweepstakes — Instant win — rules review required"
