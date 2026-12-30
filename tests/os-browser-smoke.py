@@ -515,6 +515,8 @@ with sync_playwright() as p:
         page.reload(wait_until='networkidle')
         page.locator('#cvDialog').wait_for(state='visible')
         page.locator('#cvChooseClear').click()
+        assert page.locator('#cvHeading').inner_text() == 'Make ClearView yours'
+        assert page.locator('#cvClose').is_hidden()
         page.locator('#cvColor').select_option('yellowlight')
         page.keyboard.press('Escape')
         assert page.locator('#cvDialog').is_hidden()
@@ -559,7 +561,15 @@ with sync_playwright() as p:
         page.locator('#cvTour').click()
         assert page.locator('#cvShot').is_visible()
         page.wait_for_function("document.getElementById('cvShot').naturalWidth > 0")
-        for _ in range(5): page.locator('#cvNext').click()
+        page.locator('#cvNext').click()
+        assert 'source records' in page.locator('#cvText').inner_text()
+        assert 'verified opportunities' in page.locator('#cvText').inner_text()
+        page.locator('#cvNext').click()
+        page.locator('#cvNext').click()
+        assert 'Skip known fees' in page.locator('#cvText').inner_text()
+        assert 'unknown, unclear or unrecognized' in page.locator('#cvText').inner_text()
+        page.locator('#cvNext').click()
+        page.locator('#cvNext').click()
         assert page.locator('#cvTitle').inner_text() == 'Wins ledger'
         page.locator('#cvNext').click()
         assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'done'
