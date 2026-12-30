@@ -411,7 +411,7 @@ with sync_playwright() as p:
         page.locator('#pWeekly summary').click()
         assert page.locator('#pWeekTime').inner_text() == '8 min'
         assert '$450.00/h' in page.locator('#pWeekRows').inner_text()
-        assert '1 of 2' in page.locator('#pWeekCoverage').inner_text()
+        assert '1 of 3' in page.locator('#pWeekCoverage').inner_text()  # includes synthetic closed guided follow-up
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Autopilot horizontal overflow'
         # Quick capture keeps a local screenshot and promotes only an unverified candidate.
         page.locator('#cCaptureBtn').click()
@@ -459,7 +459,7 @@ with sync_playwright() as p:
         assert 'Veteran refund capture test' not in raw
         assert json.loads(raw)['format'] == 'winner-vault-v1'
         page.wait_for_function("!document.getElementById('cVaultDialog').open")
-        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));d.command.captures=[];d.radar={watches:[]};localStorage.setItem('fve-v1',JSON.stringify(d))}""")
+        page.evaluate("""() => {const d=JSON.parse(localStorage.getItem('fve-v1'));d.command.captures=[];d.radar={watches:[]};d.autoRun.completed={};d.autoRun.log=[];d.victoria.cases=[];d.wins=[];localStorage.setItem('fve-v1',JSON.stringify(d))}""")
         page.goto('http://127.0.0.1:8765/?view=settings', wait_until='networkidle')
         page.locator('#cVaultImport').click()
         page.locator('#cVaultFile').set_input_files(str(path))
@@ -471,6 +471,10 @@ with sync_playwright() as p:
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].name") == 'My example watch'
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).radar.watches[0].seen.length") == 3
         assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).stack.rows.length") == 2
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).autoRun.log.some(x=>x.reference==='TEST-ENTRY-001')")
+        assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fve-v1')).autoRun.completed).length") >= 2
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).victoria.cases.some(c=>c.guidedId&&c.reference==='TEST-ENTRY-001'&&c.closed)")
+        assert page.evaluate("JSON.parse(localStorage.getItem('fve-v1')).wins.some(w=>w.receiptReference==='TEST-RECEIPT-001')")
         page.goto('http://127.0.0.1:8765/?view=today', wait_until='networkidle')
         page.locator('#rTodayOpen').click()
         page.locator('#rShowAll').click()
