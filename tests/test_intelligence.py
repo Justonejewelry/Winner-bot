@@ -98,20 +98,27 @@ class IntelligenceTests(unittest.TestCase):
             if "freeflys" in url:
                 return Resp(b"<html><h2>Today's Free Samples by Mail:</h2><ul><li><a href='/free-samples/free-20oz-sprite/'>FREE 20oz Sprite</a></li><li><a href='/free-stuff-freebies/free-kong-toy-for-dogs-or-cats/'>FREE KONG Toy for Dogs or Cats</a></li><li><a href='/free-samples/gift-card/'>FREE Gift Card</a></li><li><a href='https://example.org/sample'>FREE Sample Box</a></li><li><a href='/free-samples/free-20oz-sprite/'>FREE 20oz Sprite</a></li></ul><h2>Other posts</h2><ul><li><a href='/free-samples/free-cream/'>FREE Cream Sample</a></li></ul></html>")
             if "reallyfreesamples" in url:
-                return Resp(b"<rss><channel></channel></rss>")
+                raise AssertionError("Retired source must not be fetched")
+            if "tryspree.com" in url:
+                return Resp(b'<a href="/products/12-free-perfume"><span>By mail No purchase US only Online form</span><h3>Perfume Sample</h3></a>')
             if "freestufftimes.com" in url:
-                return Resp(b"<rss><channel><item><title>Example direct sweep</title><link>https://www.freestufftimes.com/contests/example/</link><description><![CDATA[<a href='https://example.org/enter'>Enter giveaway</a><a href='https://example.org/rules'>Official Rules</a>]]></description></item></channel></rss>")
+                if url.endswith("/feed/"):
+                    return Resp(b"<rss><channel></channel></rss>")
+                return Resp(b'<article class="post fst-card category-one-entry"><h2><a href="/contests/29/example-sweep/">Example direct sweep</a></h2><a href="https://example.org/enter">Enter giveaway</a><a href="https://example.org/rules">Official Rules</a></article>')
             return Resp(b"<rss><channel><item><title>Contest</title><link>https://example.org/prize?utm_source=feed</link><description>Read rules</description></item></channel></rss>")
         old = Path.cwd()
         try:
             with tempfile.TemporaryDirectory() as temp:
                 os.chdir(temp)
-                with patch("urllib.request.urlopen", side_effect=fake):
+                with patch("urllib.request.urlopen", side_effect=fake), patch("time.sleep"):
                     runpy.run_path(str(SCRIPTS/"discover.py"), run_name="__main__")
                     first = json.loads(Path("data/discoveries.json").read_text())
                     runpy.run_path(str(SCRIPTS/"discover.py"), run_name="__main__")
                     second = json.loads(Path("data/discoveries.json").read_text())
-                self.assertEqual(first["intelligence"]["summary"]["sourcesWithWarnings"], 2)
+                self.assertEqual(first["intelligence"]["summary"]["sourcesWithWarnings"], 1)
+                self.assertEqual(first["intelligence"]["summary"]["sourcesPaused"], 1)
+                self.assertTrue(any(i["source"]=="TrySpree by-mail sample listing" for i in first["items"]))
+                self.assertTrue(any(h.get("method")=="public HTML fallback" and h["status"]=="ok" for h in first["intelligence"]["sourceHealth"]))
                 self.assertTrue(any(i.get("entryUrl") == "https://example.org/enter" and i.get("entryLinkStatus") == "source-reported" for i in first["items"]))
                 self.assertEqual({i["title"] for i in first["items"] if i.get("source") == "Freeflys sample directory"}, {"FREE 20oz Sprite", "FREE KONG Toy for Dogs or Cats"})
                 self.assertEqual(sum(i.get("geography") == "state" for i in first["items"]), 3)

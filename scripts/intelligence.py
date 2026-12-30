@@ -7,6 +7,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 MAX_STATE = 3000
 MAX_HISTORY = 28
 RETENTION_DAYS = 30
+SOURCE_CACHE_DAYS = 7
+SOURCE_CACHE_MAX = 250
 
 
 def canonical_url(url):
@@ -69,6 +71,37 @@ def state_from_previous(previous):
     return state
 
 
+def retained_source_leads(index, previous, source_results):
+    """Keep bounded, explicitly stale *references* separate from current items.
+    Never copy entry, claim or profile fields; current results always win.
+    """
+    now = timestamp(index.get("generatedAt"))
+    if not now:
+        return []
+    warnings = {x["name"] for x in source_results if x.get("status") in ("error","partial","empty","filtered")}
+    live = {identity(x) for x in index.get("items", [])}
+    prior = previous.get("intelligence") or {}
+    candidates = list(previous.get("items", [])) + list(prior.get("retainedLeads", []))
+    seen, kept = set(), []
+    for row in candidates:
+        if not isinstance(row, dict) or row.get("status") == "directory" or row.get("source") not in warnings:
+            continue
+        url = canonical_url(row.get("url"))
+        key = identity(row)
+        last_seen = timestamp(row.get("lastSeenAt") or previous.get("generatedAt"))
+        if not key or not url.startswith("https://") or key in live or key in seen or not last_seen:
+            continue
+        if not now-timedelta(days=SOURCE_CACHE_DAYS) <= last_seen <= now:
+            continue
+        seen.add(key)
+        kept.append({"url":url,"title":str(row.get("title") or "Previously seen lead")[:250],
+                     "category":str(row.get("category") or "")[:150],"source":str(row["source"])[:200],
+                     "lastSeenAt":last_seen.isoformat(),"closeDate":str(row.get("closeDate") or "")[:20],
+                     "status":"stale-reference"})
+    kept.sort(key=lambda x:x["lastSeenAt"],reverse=True)
+    return kept[:SOURCE_CACHE_MAX]
+
+
 def enrich(index, previous, source_results):
     """Compare consecutive scans without inferring availability, eligibility or earnings."""
     previous = previous if isinstance(previous, dict) else {}
@@ -110,25 +143,28 @@ def enrich(index, previous, source_results):
     counts["absent"] = len(missing)
     old_health = {x.get("name"): x for x in old_meta.get("sourceHealth", []) if isinstance(x, dict)}
     health = []
+    retained = retained_source_leads(index, previous, source_results)
     for result in sorted(source_results, key=lambda x: x["name"]):
         prior = old_health.get(result["name"], {})
         status = result["status"]
-        warning = status in ("error", "partial", "empty")
+        warning = status in ("error", "partial", "empty", "filtered")
         healthy = status == "ok"
         health.append({
             **result,
-            "lastCheckedAt": None if status == "directory" else now,
+            "lastCheckedAt": None if status == "directory" else prior.get("lastCheckedAt") if status == "paused" else now,
+            "retainedCount":sum(x["source"] == result["name"] for x in retained),
             "lastHealthyAt": now if healthy else prior.get("lastHealthyAt"),
             "consecutiveWarnings": int(prior.get("consecutiveWarnings", 0) or 0) + 1 if warning else 0,
         })
-    checked = [x for x in health if x["status"] != "directory"]
+    checked = [x for x in health if x["status"] not in ("directory","paused")]
     warnings = sum(x["status"] != "ok" for x in checked)
     summary = {"at": now, "records": len(index["items"]), **counts, "sourcesChecked": len(checked),
-               "sourcesHealthy": len(checked) - warnings, "sourcesWithWarnings": warnings}
+               "sourcesHealthy": len(checked) - warnings, "sourcesWithWarnings": warnings,
+               "sourcesPaused":sum(x["status"]=="paused" for x in health),"retainedReferences":len(retained)}
     history = [x for x in old_meta.get("history", []) if isinstance(x, dict) and x.get("at") != now]
     history.append(summary)
     index["intelligence"] = {
         "schemaVersion": 1, "previousScanAt": previous.get("generatedAt"), "summary": summary,
-        "sourceHealth": health, "history": history[-MAX_HISTORY:], "state": state,
+        "sourceHealth": health, "history": history[-MAX_HISTORY:], "state": state, "retainedLeads":retained,
     }
     return index

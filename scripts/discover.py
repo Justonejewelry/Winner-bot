@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import re
+import urllib.error
 import urllib.request
 from urllib.parse import urljoin, urlsplit
 from datetime import datetime, timezone
@@ -15,9 +16,10 @@ from discovery_quality import annotate_quality
 from intelligence import canonical_url, enrich
 from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
 from sweep_links import (explicit_links, load_registry, apply_curated_link,
-                         retained_campaigns, CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL)
+                         retained_campaigns, CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL, clean_title)
 
 from sample_links import load_sample_registry, apply_sample_link
+from source_adapters import (request, feed_root, ContestCards, TrySpreeCards, safe_campaign_url, FST_FEED, FST_PAGE, TRYSPREE_PAGE, PAUSED_SAMPLE_FEED)
 
 OUT = Path("data/discoveries.json")
 NOW = datetime.now(timezone.utc).isoformat()
@@ -28,20 +30,9 @@ except (OSError, ValueError):
     previous = {}
 
 
-def source_result(name, url, status, count):
-    source_results[name] = {"name": name, "url": url, "status": status, "recordsSeen": count}
+def source_result(name, url, status, count, **diagnostics):
+    source_results[name] = {"name": name, "url": url, "status": status, "recordsSeen": count, **diagnostics}
 
-
-def request(url, data=None, content_type=None):
-    headers = {"User-Agent": "WinnerBot/2.0 (+read-only public opportunity index)"}
-    if content_type:
-        headers["Content-Type"] = content_type
-    req = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as response:
-        body = response.read(5_000_001)
-        if len(body) > 5_000_000:
-            raise ValueError("Public source response exceeded the 5 MB limit")
-        return body
 
 def add_item(item):
     item.setdefault("geography", "unknown")
@@ -56,15 +47,15 @@ def local_text(node, name):
     return ""
 
 def parse_feed(url, include_entry=False):
-    root = ET.fromstring(request(url))
-    nodes = root.findall(".//item") or [n for n in root.iter() if n.tag.rsplit("}", 1)[-1] == "entry"]
+    root = feed_root(request(url))
+    nodes = [n for n in root.iter() if n.tag.rsplit("}", 1)[-1] in ("item", "entry")]
     parsed = []
     for node in nodes:
         title = local_text(node, "title")
         link = local_text(node, "link")
         if not link:
             for child in list(node):
-                if child.tag.rsplit("}", 1)[-1] == "link":
+                if child.tag.rsplit("}", 1)[-1] == "link" and child.attrib.get("rel", "alternate") == "alternate":
                     link = child.attrib.get("href", "")
                     if link:
                         break
@@ -131,16 +122,12 @@ sweep_feeds = [
     ("Infinite Sweeps — All Sweepstakes", "https://www.infinitesweeps.com/RSS/", "All sweepstakes"),
     ("Infinite Sweeps — Instant Wins", "https://www.infinitesweeps.com/RSS/instant-win/", "Instant win"),
     ("Infinite Sweeps — Daily Entry", "https://www.infinitesweeps.com/RSS/daily-entry/", "Daily entry"),
-    ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry"),
-    ("Free Stuff Times Contests", "https://www.freestufftimes.com/contests/feed/", "All sweepstakes")
+    ("Infinite Sweeps — One Entry", "https://www.infinitesweeps.com/RSS/one-entry/", "One-time entry")
 ]
 for source, url, feed_kind in sweep_feeds:
     full_source = source + " (third-party index)"
     try:
         rows = parse_feed(url, include_entry=True)[:150]
-        # Supplementary feed: only retain leads with an explicit external entry link.
-        if source == "Free Stuff Times Contests":
-            rows = [row for row in rows if row[3].get("entryUrl")]
         for title, link, description, entry in rows:
             add_item({
                 "id": "sweep-" + hashlib.sha256(link.encode()).hexdigest()[:16],
@@ -160,6 +147,42 @@ for source, url, feed_kind in sweep_feeds:
     except Exception as exc:
         source_result(full_source, url, "error", source_counts.get(full_source, 0))
         errors.append(source + ": " + str(exc)[:180])
+
+# Recover the supplementary contest source using its own public HTML cards
+# only if the RSS response parsed empty/filtered or was structurally invalid.
+FST_NAME = "Free Stuff Times Contests (third-party index)"
+try:
+    feed_count, fallback_reason, rows = 0, "", []
+    try:
+        raw_rows = parse_feed(FST_FEED, include_entry=True)[:150]
+        feed_count = len(raw_rows)
+        rows = [(title, link, description, {**entry, "entryUrl":safe_campaign_url(entry.get("entryUrl"), link)}, "All sweepstakes")
+                for title,link,description,entry in raw_rows if safe_campaign_url(entry.get("entryUrl"),link)]
+        if not rows:
+            fallback_reason = "RSS returned no usable explicit entry links."
+    except (ET.ParseError, ValueError):
+        fallback_reason = "RSS response was not a parseable feed."
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (404, 410):
+            raise
+        fallback_reason = "RSS endpoint no longer available (HTTP "+str(exc.code)+")."
+    method, endpoint = "RSS", FST_FEED
+    parsed = feed_count
+    if fallback_reason:
+        method, endpoint = "public HTML fallback", FST_PAGE
+        parser = ContestCards(datetime.now(timezone.utc).date())
+        parser.feed(request(FST_PAGE).decode("utf-8", errors="replace"))
+        rows, parsed = parser.rows[:50], parser.parsed
+    for title, link, description, entry, kind in rows:
+        add_item({"id":"sweep-"+hashlib.sha256(link.encode()).hexdigest()[:16],
+                  "title":title,"category":"Sweepstakes — "+kind+" — rules review required",
+                  "url":link,"source":FST_NAME,"sourceUrl":endpoint,"summary":description or "Directory entry link; official terms unverified.",
+                  "status":"listed","closeDate":"","agency":"","verification":"Not sponsor-verified by Winner Bot",**entry})
+    source_result(FST_NAME,endpoint,"ok" if rows else "filtered" if parsed else "empty",len(rows),
+                  method=method,recordsParsed=parsed,reason=fallback_reason+(" No usable explicit campaign links." if not rows else ""))
+except Exception as exc:
+    source_result(FST_NAME,FST_FEED,"error",0,reason="Source request failed; no alternate access attempted after transport denial.")
+    errors.append(FST_NAME+": "+str(exc)[:180])
 
 # A larger sweepstakes directory is provided as a discovery directory, not misrepresented
 # as a feed of individually parsed contests.
@@ -187,30 +210,26 @@ def merchandise_lead(title):
         return False
     return bool(re.search(r"\b(?:sample[s]?|product[s]?|toy[s]?|food|drink|sprite|snack[s]?|bar[s]?|perfume[s]?|parfum|cream|mask|gel|strips|pouches|wipes|kits?|treats|makeup|skincare|boxes?|rinse|pot|shampoo|conditioner|deodorant|body wash|chocolate|candy|lip|serum|saline|socks|laundry bag|ear plugs|calendars?|stickers?|diapers?|photo print)\b", t))
 
-sample_feeds = [
-    ("Really Free Samples RSS", "https://www.reallyfreesamples.com/rss.xml"),
-]
-for source, url in sample_feeds:
-    try:
-        rows = [row for row in parse_feed(url) if merchandise_lead(row[0])][:150]
-        for title, link, description in rows:
-            add_item({
-                "id": "sample-" + hashlib.sha256(link.encode()).hexdigest()[:16],
-                "title": title,
-                "category": "Free sample — official offer review required",
-                "url": link,
-                "source": source,
-                "sourceUrl": url,
-                "summary": description or "Sample-directory lead. Confirm the brand's official offer, availability, shipping, eligibility, fees and privacy terms.",
-                "status": "listed",
-                "closeDate": "",
-                "agency": "",
-                "verification": "Third-party directory listing; brand offer not independently verified"
-            })
-        source_result(source, url, "ok" if rows else "empty", len(rows))
-    except Exception as exc:
-        source_result(source, url, "error", source_counts.get(source, 0))
-        errors.append(source + ": " + str(exc)[:180])
+# The historical Really Free Samples RSS has repeatedly returned no usable
+# offers; its public site is a directory with mixed-cost/legacy offers, not a
+# current claim feed. Preserve its status explicitly, replace with TrySpree.
+source_result("Really Free Samples RSS", PAUSED_SAMPLE_FEED, "paused", 0,
+              reason="Retired from scheduled checks: repeated empty feed; current item-level offers not verified. Replaced by TrySpree's filtered public card page.")
+TRY_NAME = "TrySpree by-mail sample listing"
+try:
+    parser = TrySpreeCards(merchandise_lead)
+    parser.feed(request(TRYSPREE_PAGE).decode("utf-8", errors="replace"))
+    for title, link, description in parser.rows[:40]:
+        add_item({"id":"sample-"+hashlib.sha256(link.encode()).hexdigest()[:16],"title":title,
+                  "category":"Free sample — official offer review required","url":link,"source":TRY_NAME,
+                  "sourceUrl":TRYSPREE_PAGE,"summary":description,"status":"listed","closeDate":"","agency":"",
+                  "verification":"Third-party listing; brand offer and total $0 not independently verified"})
+    source_result(TRY_NAME,TRYSPREE_PAGE,"ok" if parser.rows else "filtered" if parser.parsed else "empty",
+                  min(len(parser.rows),40),method="public HTML cards",recordsParsed=parser.parsed,
+                  reason="Only physical US mail/online-form cards labeled no purchase; membership, ads and fee-risk methods excluded.")
+except Exception as exc:
+    source_result(TRY_NAME,TRYSPREE_PAGE,"error",0,reason="Public sample listing request failed.")
+    errors.append(TRY_NAME+": "+str(exc)[:180])
 
 # The /free-samples/ landing page is a category directory; the by-mail page
 # actually contains individual offers. Limit parsing to the offer-list sections.
@@ -284,7 +303,7 @@ try:
         })
     source_result("Freeflys sample directory", SAMPLE_PAGE, "ok" if parser.items else "empty", min(len(parser.items), 100))
     if not parser.items:
-        errors.append("Freeflys: no specific merchandise leads parsed; check source markup")
+        source_results["Freeflys sample directory"]["reason"] = "No specific merchandise leads parsed; check source markup."
 except Exception as exc:
     source_result("Freeflys sample directory", SAMPLE_PAGE, "error", source_counts.get("Freeflys sample directory", 0))
     errors.append("Freeflys sample directory: " + str(exc)[:180])
@@ -415,7 +434,13 @@ for item in items:
 # Two discovery feeds may point to the same actual campaign form. Keep the
 # first listing identity and source provenance; never queue duplicate direct entries.
 records, entries = [], {}
+freeflys_titles = {clean_title(x["title"]):x for x in dedup.values() if x.get("source")=="Freeflys sample directory"}
 for item in dedup.values():
+    if item.get("source")==TRY_NAME:
+        prior=freeflys_titles.get(clean_title(item.get("title")))
+        if prior:
+            prior["alsoFoundAt"]=sorted(set(prior.get("alsoFoundAt",[]))|{TRY_NAME})
+            continue
     entry_key = canonical_url(item.get("entryUrl")) if "sweepstakes" in item.get("category", "").lower() else ""
     if entry_key and entry_key in entries:
         prior = entries[entry_key]
@@ -433,7 +458,7 @@ for item in items:
     if name not in source_results:
         source_result(name, item.get("sourceUrl", ""), "directory", source_counts.get(name, 0))
 sources = [{"name": x["name"], "url": x["url"],
-            "type": "Reference directory (not checked live)" if x["status"] == "directory" else "Public read-only discovery source",
+            "type": "Reference directory (not checked live)" if x["status"] == "directory" else "Paused source (not checked)" if x["status"] == "paused" else "Public read-only discovery source",
             "recordsSeen": x["recordsSeen"]} for x in sorted(source_results.values(), key=lambda x: x["name"])]
 if not records:
     raise SystemExit("No listings retrieved; refusing to publish an empty discovery index.")

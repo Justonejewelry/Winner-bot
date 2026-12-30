@@ -28,6 +28,8 @@ with sync_playwright() as p:
                             sampleCheckedOn=stamp[:10],sampleOfferUrl='https://brand.example.org/request',
                             sampleEvidenceUrl='https://brand.example.org/terms',sampleEvidenceType='official',
                             sampleCostEvidence='free-item',sampleOfferNote='Fixture evidence; delivery not confirmed.')
+        report['intelligence']['sourceHealth'].append({'name':'Retired source fixture','status':'paused','recordsSeen':0,'reason':'Replaced by another source.'})
+        report['intelligence']['retainedLeads']=[{'title':'Last known sample fixture','url':'https://example.org/old-sample','source':'Empty fixture RSS','status':'stale-reference','lastSeenAt':stamp}]
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -44,6 +46,12 @@ with sync_playwright() as p:
             assert '2 source warnings · 0 transport errors' in page.locator(locator).text_content(), locator
         assert 'Empty fixture RSS (empty / unparsed feed)' in page.locator('#discoveryErrors').text_content()
         assert 'Partial fixture API (partial response)' in page.locator('#discoveryErrors').text_content()
+        assert 'Paused (not counted as healthy): Retired source fixture' in page.locator('#discoveryErrors').text_content()
+        assert '1 stale reference' in page.locator('#discoveryMeta').text_content()
+        assert '1 last-known source references' in page.locator('#discoveryRetained').text_content()
+        assert page.locator('#discoveryRetained [data-add-discovery],#discoveryRetained [data-auto-sample]').count() == 0
+        assert page.evaluate("!db.sampleRequests.some(x=>x.title==='Last known sample fixture')")
+        assert page.evaluate("!discoveryData.items.some(x=>x.title==='Last known sample fixture')")
         assert '2 sample offers to review' in page.locator('#osFocusTitle').inner_text()
         assert 'Review sample offers' in page.locator('#pPlanList').inner_text()
         page.locator('#osFocusBtn').click()
