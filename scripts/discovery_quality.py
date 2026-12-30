@@ -52,3 +52,101 @@ def annotate_quality(item):
     item["qualityScore"] = max(0, min(100, score))
     item["qualityLabel"] = "Higher confidence source" if score >= 65 else "Review source and details" if score >= 40 else "Low confidence / incomplete"
     return item
+
+# Public index evidence is intentionally separate from local user decisions.
+EVIDENCE_SCHEMA_VERSION = 1
+
+def classify_evidence(item, today=None):
+    """Describe only the public evidence available; never establish approval or eligibility."""
+    from urllib.parse import urlsplit
+
+    today = today or datetime.now(timezone.utc).date()
+    def host(url):
+        try:
+            p = urlsplit(str(url or ""))
+            return p.hostname.lower() if p.scheme == "https" and p.hostname and not p.username and not p.password else ""
+        except (ValueError, TypeError):
+            return ""
+
+    source = str(item.get("source") or "")
+    listing_host = host(item.get("url"))
+    directory = item.get("status") == "directory"
+    if directory:
+        kind = "directory"
+    elif source == "Grants.gov public API" and listing_host in ("grants.gov", "www.grants.gov"):
+        kind = "official-listing"
+    elif source == "FTC active refund notices" and listing_host in ("ftc.gov", "www.ftc.gov"):
+        kind = "official-listing"
+    elif source == "Sponsor campaign library (previously located)":
+        kind = "previously-located"
+    elif "(third-party index)" in source or source in ("Freeflys sample directory", "TrySpree by-mail sample listing"):
+        kind = "third-party-listing"
+    else:
+        kind = "unclassified-listing"
+
+    # Preserve invalid/anomalous source dates even after quality normalization erased them.
+    close, state = normalize_deadline(item.get("closeDate"), today)
+    if item.get("dateState") in ("invalid", "anomalous"):
+        close, state = "", item["dateState"]
+    offer, offer_state = normalize_deadline(item.get("sampleOfferDeadline"), today)
+    if directory:
+        deadline_state, deadline = "not-applicable", ""
+    elif state in ("invalid", "anomalous") or offer_state in ("invalid", "anomalous"):
+        deadline_state, deadline = "invalid", ""
+    elif close and offer and close != offer:
+        deadline_state, deadline = "conflicting", ""
+    elif close or offer:
+        deadline = close or offer
+        deadline_state = "expired" if deadline < today.isoformat() else "date-reported"
+    else:
+        deadline_state, deadline = "not-reported", ""
+
+    cost = item.get("sampleCostEvidence")
+    try:
+        checked_date = date.fromisoformat(str(item.get("sampleCheckedOn") or ""))
+        checked = checked_date.isoformat()
+        fresh = 0 <= (today - checked_date).days <= 14
+    except ValueError:
+        checked, fresh = "", False
+    official_cost = bool(item.get("sampleEvidenceType") == "official" and
+                         host(item.get("sampleEvidenceUrl")) and fresh and
+                         item.get("sampleRoute") in ("direct", "manual", "program"))
+    if directory:
+        cost_state = "not-applicable"
+    elif cost == "fee-required":
+        # A fee warning is never converted into a free or review-ready record.
+        cost_state = "known-fee"
+    elif not cost:
+        cost_state = "unknown"
+    elif cost not in ("unknown", "free-item", "free-delivery"):
+        cost_state = "unrecognized"
+    elif official_cost and cost == "free-delivery":
+        cost_state = "source-reports-free-delivery"
+    elif official_cost and cost == "free-item":
+        cost_state = "source-reports-free-item"
+    else:
+        cost_state = "unknown"
+    # No public scan can establish the user's own zero-cost or eligibility decision.
+    return {
+        "schemaVersion": EVIDENCE_SCHEMA_VERSION,
+        "sourceKind": kind,
+        "eligibilityState": "not-applicable" if directory else "unverified",
+        "costState": cost_state,
+        "deadlineState": deadline_state,
+        "deadline": deadline,
+        "costCheckedOn": checked if official_cost else "",
+        "userVerificationState": "not-applicable" if directory else "not-verified",
+    }
+
+
+def evidence_summary(records):
+    from collections import Counter
+    rows = [x["evidence"] for x in records]
+    return {
+        "schemaVersion": EVIDENCE_SCHEMA_VERSION,
+        "sourceRecords": len(rows),
+        "sourceKinds": dict(Counter(x["sourceKind"] for x in rows)),
+        "costStates": dict(Counter(x["costState"] for x in rows)),
+        "deadlineStates": dict(Counter(x["deadlineState"] for x in rows)),
+        "userVerificationStates": dict(Counter(x["userVerificationState"] for x in rows)),
+    }
