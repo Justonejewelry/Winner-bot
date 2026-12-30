@@ -286,3 +286,50 @@ assert.equal(d.sweepFields(lead).listingUrl,listing);
 assert(html.includes('Direct entry links only'));
 console.log('Passed direct sweepstakes destination, fallback and saved record assertions');
 }
+
+/* WB-01 / WB-02 / WB-03: deterministic source-health and review fixtures. */
+{
+const hs={URL,localDateStr:()=> '2026-12-29',safeExternalUrl:s=>/^https?:\/\//.test(s||'')?s:'',vDate:vs.f.vDate};
+vm.createContext(hs);
+vm.runInContext(extract('function discoveryHealth','function renderIntel')+extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sampleReviewCandidates','function todaySampleReviews')+'\nthis.h={discoveryHealth,healthText,scanWarningDetails,sampleReviewCandidates};',hs);
+const h=hs.h;
+const good=Array.from({length:9},(_,i)=>({name:'Feed '+i,status:'ok'}));
+const rows=[...good,{name:'Empty RSS',status:'empty'},{name:'Partial API',status:'partial'},{name:'Directory',status:'directory'}];
+const data={errors:[],intelligence:{schemaVersion:1,summary:{sourcesChecked:11,sourcesHealthy:9,sourcesWithWarnings:2},sourceHealth:rows}};
+let health=h.discoveryHealth(data);
+assert.equal(health.checked,11);assert.equal(health.healthy,9);assert.equal(health.warnings,2);assert.equal(health.directory,1);
+assert.equal(h.healthText(health),'9/11 healthy · 2 source warnings · 0 transport errors');
+assert(h.scanWarningDetails(health).includes('Empty RSS (empty / unparsed feed)'));
+assert(h.scanWarningDetails(health).includes('Partial API (partial response)'));
+assert(!h.scanWarningDetails(health).includes('Directory'));
+health=h.discoveryHealth({...data,errors:['Network failure']});
+assert.equal(health.warnings,2);
+assert(h.healthText(health).includes('1 transport error'));
+assert(h.scanWarningDetails(health).includes('Transport errors: Network failure'));
+assert(h.healthText(h.discoveryHealth({errors:[]})).includes('Source health unavailable'));
+assert(h.healthText(h.discoveryHealth({})).includes('transport error count unavailable'));
+assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,summary:data.intelligence.summary}}).warnings,2);
+assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,sourceHealth:rows}}).checked,11);
+assert.equal(h.discoveryHealth({intelligence:{schemaVersion:1,summary:{sourcesChecked:1,sourcesHealthy:1,sourcesWithWarnings:1}}}).warnings,null);
+assert.equal(h.discoveryHealth({errors:[],intelligence:{schemaVersion:1,summary:{sourcesChecked:0,sourcesHealthy:0,sourcesWithWarnings:0},sourceHealth:[{name:'Directory',status:'directory'}]}}).checked,0);
+const lead={id:'x',title:'Example sample',url:'https://sample.example.test/offer',category:'Free sample',cost:'unknown',status:'New'};
+const checked={...lead,id:'b',url:'https://sample.example.test/second',status:'Reviewed'};
+const samples=[lead,{...lead,id:'dupe',url:lead.url+'?utm_source=feed'},checked,{...lead,id:'fee',url:'https://example.org/fee',cost:'fee'},{...lead,id:'expired',url:'https://example.org/expired',deadline:'2026-12-28'},{...lead,id:'invalid',url:'https://example.org/invalid',deadline:'2026-02-30'},{...lead,id:'directory',url:'https://example.org/dir',category:'Testing directory'},{...lead,id:'requested',url:'https://example.org/requested',status:'Requested'},{...lead,id:'unsafe',url:'javascript:alert(1)'}];
+assert.equal(h.sampleReviewCandidates(samples,'2026-12-29').map(x=>x.id).join(','),'x,b');
+assert.equal(h.sampleReviewCandidates(samples,'2026-12-29',new Set([lead.url])).map(x=>x.id).join(','),'b');
+assert.equal(h.sampleReviewCandidates([], '2026-12-29').length,0);
+const production=JSON.parse(fs.readFileSync('data/discoveries.json','utf8'));
+const prodHealth=h.discoveryHealth(production);
+assert.equal(prodHealth.checked,prodHealth.healthy+prodHealth.warnings);
+console.log('Passed source-health model, legacy/transport fallback, review deduplication and current index reconciliation assertions');
+}
+{
+const ss={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),discoveryData:{items:[]}};
+vm.createContext(ss);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+'\nthis.count=sweepInventory;',ss);
+const lead={title:'Campaign',category:'Sweepstakes',url:'https://www.infinitesweeps.com/sweepstake/999-test.html',entryUrl:'https://example.org/entry',entryLinkStatus:'sponsor-located'};
+const count=ss.count([lead,{...lead,entryUrl:''},{...lead,status:'directory'},{...lead,closeDate:'2026-12-28'}]);
+assert.equal(count.total,4);assert.equal(count.direct,1);assert.equal(count.unresolved,1);assert.equal(count.directory,1);assert.equal(count.expired,1);
+assert.equal(count.total,count.direct+count.unresolved+count.directory+count.expired);
+console.log('Passed exhaustive sweepstakes inventory assertions');
+}
