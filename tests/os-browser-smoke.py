@@ -18,7 +18,7 @@ with sync_playwright() as p:
             {'id':'wages-example','title':'Workers Owed Wages','url':'https://example.org/wages','category':'Official recovery directory','purpose':'Recovery','geography':'nationwide','status':'directory','changeStatus':'unchanged','verification':'Official government directory; program requirements vary','source':'Example public feed','qualityScore':80,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-direct','title':'Sponsor campaign test','url':'https://www.infinitesweeps.com/sweepstake/999-test.html','entryUrl':'https://example.org/sponsor/entry','rulesUrl':'https://example.org/sponsor/rules','entryLinkStatus':'sponsor-located','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'},
             {'id':'sweep-unresolved','title':'Unresolved sweep test','url':'https://www.infinitesweeps.com/sweepstake/998-test.html','category':'Sweepstakes — daily entry','status':'listed','changeStatus':'unchanged','verification':'Not sponsor-verified','source':'Example public feed','qualityScore':40,'eligibility':'unknown','dateState':'none'}
-        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':9,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':1,'sourcesWithWarnings':0},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp}],'history':[]}}
+        ],'errors':[],'sources':[],'intelligence':{'schemaVersion':1,'summary':{'new':1,'updated':0,'reappeared':0,'records':9,'notReturned':0,'sourcesHealthy':1,'sourcesChecked':3,'sourcesWithWarnings':2},'sourceHealth':[{'name':'Example public feed','status':'ok','recordsSeen':9,'consecutiveWarnings':0,'lastHealthyAt':stamp},{'name':'Empty fixture RSS','status':'empty','recordsSeen':0,'consecutiveWarnings':5},{'name':'Partial fixture API','status':'partial','recordsSeen':1,'consecutiveWarnings':2,'lastHealthyAt':stamp},{'name':'Reference directory fixture','status':'directory','recordsSeen':0}],'history':[]}}
         context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
         page = context.new_page()
         errors = []
@@ -30,7 +30,15 @@ with sync_playwright() as p:
         assert page.locator('[aria-label="Chica action desk"]').count() == 1
         assert page.locator('#osNet').inner_text() == '$0.00'
         assert page.locator('#osIntelNew').inner_text() == '1'
-        assert page.locator('#osIntelSources').inner_text() == '1/1'
+        assert page.locator('#osIntelSources').inner_text() == '1/3'
+        for locator in ['#osHealth','#osIntelSummary','#discoveryMeta','#todayScanMeta']:
+            assert '2 source warnings · 0 transport errors' in page.locator(locator).text_content(), locator
+        assert 'Empty fixture RSS (empty / unparsed feed)' in page.locator('#discoveryErrors').text_content()
+        assert 'Partial fixture API (partial response)' in page.locator('#discoveryErrors').text_content()
+        assert '3 sample offers to review' in page.locator('#osFocusTitle').inner_text()
+        assert 'Review sample offers' in page.locator('#pPlanList').inner_text()
+        page.locator('#osFocusBtn').click()
+        assert page.locator('#samples').is_visible()
         page.goto('http://127.0.0.1:8765/?view=samples', wait_until='networkidle')
         assert page.locator('#samples .photo-hero').count() == 0
         assert page.locator('#sampleList .sample-art').count() == 0
@@ -55,6 +63,21 @@ with sync_playwright() as p:
         assert 'never-copy' not in sample_bundle
         assert 'winnerbot.contact.v1' in sample_bundle
         assert page.evaluate("wbContactPayload({password:'never-copy'})") == ''
+        fallback = []
+        def capture_fallback(dialog):
+            fallback.append((dialog.type, dialog.default_value))
+            dialog.dismiss()
+        page.once('dialog', capture_fallback)
+        page.evaluate("""async () => {
+            const proto = Object.getPrototypeOf(navigator.clipboard);
+            const original = proto.writeText;
+            proto.writeText = async () => {throw new Error('Denied fixture')};
+            try {await wbCopyContact({email:'synthetic@example.test'})}
+            finally {proto.writeText = original}
+        }""")
+        assert fallback and fallback[0][0] == 'prompt'
+        assert json.loads(fallback[0][1])['values']['email'] == 'synthetic@example.test'
+
         form_markup = """<!doctype html><html><body>
         <form id="sample" onsubmit="window.submitted=true;return false">
         <label>First name<input name="first_name" autocomplete="given-name"></label>
@@ -69,6 +92,9 @@ with sync_playwright() as p:
         <label>Full name<input id="already" value="Existing"></label>
         <label>Birth date<input id="birth" autocomplete="bday"></label>
         <input type="hidden" id="hidden" name="email">
+        <fieldset disabled><label>Email<input type="email" id="disabled"></label></fieldset>
+        <div style="opacity:0"><label>Phone<input type="tel" id="invisible"></label></div>
+        <label>ZIP<input autocomplete="postal-code" readonly id="readonly"></label>
         <label><input type="checkbox" id="consent">Consent</label>
         <label>Security code<input id="otp" autocomplete="one-time-code"></label>
         <button type="submit">Submit</button></form>
@@ -84,24 +110,29 @@ with sync_playwright() as p:
             dialog.accept()
         helper_page.on('dialog',handle_form_dialog)
         helper_page.evaluate("async ([source,payload]) => {await (0,eval)('('+source+')')(payload)}",[helper,sample_bundle])
+        assert any('More than one form matches' in m for m in messages)
+        assert helper_page.locator('#sample input[autocomplete="email"]').input_value() == ''
+        helper_page.locator('#sample input[autocomplete="email"]').focus()
+        helper_page.evaluate("async ([source,payload]) => {await (0,eval)('('+source+')')(payload)}",[helper,sample_bundle])
         assert sum('Fill 9 empty contact field(s)?' in m for m in messages) == 1, messages
         assert helper_page.locator('[autocomplete="given-name"]').input_value() == 'Alex'
         assert helper_page.locator('[autocomplete="family-name"]').input_value() == 'Example'
-        assert helper_page.locator('#sample input[type=email]').input_value() == 'alex@example.test'
+        assert helper_page.locator('#sample input[autocomplete="email"]').input_value() == 'alex@example.test'
         assert helper_page.locator('[autocomplete="tel"]').input_value() == '5551234567'
         assert helper_page.locator('[autocomplete="street-address"]').input_value() == '100 Test Street'
         assert helper_page.locator('[autocomplete="address-level2"]').input_value() == 'Test City'
         assert helper_page.locator('select').input_value() == 'Texas'
-        assert helper_page.locator('[autocomplete="postal-code"]').input_value() == '01234'
+        assert helper_page.locator('#sample [autocomplete="postal-code"]:not([readonly])').input_value() == '01234'
         assert helper_page.locator('textarea').input_value() == 'coffee'
         assert helper_page.locator('#already').input_value() == 'Existing'
-        for field in ['#birth','#hidden','#otp','#other','#card','#checkout-email']:
+        for field in ['#birth','#hidden','#otp','#other','#card','#checkout-email','#disabled','#invisible','#readonly']:
             assert helper_page.locator(field).input_value() == '', field
         assert not helper_page.locator('#consent').is_checked()
         assert helper_page.evaluate('!window.submitted')
         helper_page.close()
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
+        assert '2 listings · 1 direct entry link · 1 unresolved · 0 reference directories · 0 expired' in page.locator('#sweepMeta').inner_text()
         assert page.locator('#sweepList .sweep-enter').count() == 1
         assert page.locator('#sweepList .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
         assert 'Direct entry not located' in page.locator('#sweepList').inner_text()
@@ -161,6 +192,7 @@ with sync_playwright() as p:
         assert page.locator('#rResults .r-entry').count() == 2
         assert page.locator('#rDialog').evaluate('(el) => el.scrollWidth <= el.clientWidth + 1'), 'Radar dialog horizontal overflow'
         assert page.locator('#rTodayNew').inner_text() == '2'
+        assert '2 watch matches to review' in page.locator('#osFocusTitle').text_content()
         page.locator('#rMarkAll').click()
         assert page.locator('#rTodayNew').inner_text() == '0'
         page.locator('#rShowAll').click()
