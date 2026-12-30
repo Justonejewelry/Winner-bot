@@ -373,10 +373,22 @@ assert(!g.autoReviewReady(gate,source.url,[true,true,true]));
 assert(!g.autoReviewReady(gate,'https://brand.example.org/terms',[true,false,true]));
 assert(g.autoReviewReady(gate,'https://brand.example.org/terms',[true,true,true]));
 const signature=gate.signature;
-for(const update of [{cost:'fee'},{requiredCost:2},{status:'Closed'},{deadline:'2026-12-28'},{url:'javascript:alert(1)'},{geography:'state',states:['CA']},{mismatch:true}]){
+for(const update of [{cost:'fee'},{requiredCost:2},{cost:'5'},{requiredCost:'2.50'},{shippingCost:'$4.99'},{requiredCost:'FEE'},{shippingCost:'USD 3.25'},{status:'Closed'},{deadline:'2026-12-28'},{url:'javascript:alert(1)'},{geography:'state',states:['CA']},{mismatch:true}]){
  const row={...source,...update};
  assert(g.reviewKnownBlock(row,'2026-12-29'),JSON.stringify(update));
 }
+for(const cost of [0,'0','0.00','$0.00','unknown','free','',null,undefined]){
+ assert.equal(g.reviewKnownBlock({...source,cost},'2026-12-29'),'',String(cost));
+}
+for(const fee of [{requiredCost:'1.25'},{shippingCost:'$3.99'},{cost:'5.00'}]){
+ Object.assign(source,fee);
+ assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]),JSON.stringify(fee));
+ for(const field of Object.keys(fee))delete source[field];
+ source.cost='unknown';
+}
+source.shippingCost='unknown';const withShipping=g.autoReviewGate(enrolled).signature;
+source.shippingCost='0';assert.notEqual(g.autoReviewGate(enrolled).signature,withShipping);
+delete source.shippingCost;
 assert(!g.reviewTermsUrl('https://bit.ly/example'));
 assert(!g.reviewTermsUrl('http://brand.example.org/offer'));
 source.notes='Shipping terms updated';assert.notEqual(g.autoReviewGate(enrolled).signature,signature);
