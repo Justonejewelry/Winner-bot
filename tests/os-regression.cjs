@@ -172,6 +172,10 @@ assert(html.includes('aria-label="Chica action desk"'));
 assert(!html.includes('VICTORIA /'));
 assert(script.includes('db.victoria'));
 assert(script.includes('window.WinnerChica'));
+assert(html.includes('<h1>Chica <span>Ching</span></h1>'));
+assert(script.includes("localStorage.getItem('fve-v1')"));
+assert(script.includes('winner-vault-v1'));
+assert(script.includes('winnerbot.contact.v1'));
 console.log('Passed Chica rebrand and persistence compatibility assertions');
 
 {
@@ -401,7 +405,7 @@ const sweep={kind:'sweep',title:'Sweep fixture',url:'https://www.infinitesweeps.
 sweep.key=g.autoKey('sweep',sweep.url,'sw');
 gate=g.autoReviewGate(sweep);assert(!gate.block);assert.equal(gate.rules,'https://example.org/rules');
 gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',rulesUrl:''}];assert(g.autoReviewGate(sweep).block.includes('not located'));
-gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',entryLinkStatus:'rules-located',entryMethod:'manual-email'}];assert(g.autoReviewGate(sweep).block.includes('Official rules only'));
+gateSandbox.discoveryData.items=[{...sweep,entryUrl:'',entryLinkStatus:'rules-located',entryMethod:'manual-email'}];assert(g.autoReviewGate(sweep).block.includes('Official method only'));
 gateSandbox.discoveryData.items=[{...sweep,entryFrequency:'weekly'}];assert.equal(g.autoReviewGate(sweep).frequency,'weekly');
 assert.notEqual(g.autoReviewGate(sweep).signature,gate.signature);
 console.log('Passed review-only cost, official terms, mismatch, missing destination, changed terms and frequency fixtures');

@@ -9,23 +9,23 @@
   "display": "standalone",
   "icons": [
     {
-      "src": "assets/winner-os-192.png",
+      "src": "assets/chica-ching-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/winner-os-512.png",
+      "src": "assets/chica-ching-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
   ],
   "id": "./",
-  "name": "Winner — Personal value intelligence",
+  "name": "Chica Ching — Personal value intelligence",
   "orientation": "portrait-primary",
   "scope": "./",
-  "short_name": "Winner",
+  "short_name": "Chica Ching",
   "start_url": "./",
   "theme_color": "#090d12",
   "shortcuts": [
@@ -35,7 +35,7 @@
       "url": "./?action=capture"
     },
     {
-      "name": "Search Winner",
+      "name": "Search Chica Ching",
       "short_name": "Search",
       "url": "./?action=search"
     },

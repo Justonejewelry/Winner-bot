@@ -36,6 +36,9 @@ with sync_playwright() as p:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
         assert not errors, errors
+        assert page.title().startswith("Chica Ching")
+        assert page.locator("header .brand h1").inner_text() == "Chica Ching"
+        assert page.evaluate("document.body.scrollWidth <= innerWidth + 1"), "Rebranded shell overflow"
         assert 'CHICA /' in page.locator('#cBriefingTitle').inner_text()
         assert 'CHICA AUTOPILOT' in page.locator('#pAutopilot').inner_text()
         assert page.locator('[aria-label="Chica action desk"]').count() == 1
@@ -57,6 +60,8 @@ with sync_playwright() as p:
         page.locator('#osFocusBtn').click()
         assert page.locator('#samples').is_visible()
         page.goto('http://127.0.0.1:8765/?view=samples', wait_until='networkidle')
+        assert page.locator('#sampleSort').input_value() == 'ready'
+        assert 'NeilMed' in page.locator('#sampleList article').first.inner_text()
         assert page.locator('#samples .photo-hero').count() == 0
         assert page.locator('#sampleList .sample-art').count() == 0
         assert page.locator('#sampleList article').filter(has_text='FREE KONG Toy for Dogs or Cats').locator('img').count() == 1
@@ -187,7 +192,7 @@ with sync_playwright() as p:
         helper_page.close()
         page.goto('http://127.0.0.1:8765/?view=sweepstakes', wait_until='networkidle')
         assert page.locator('#sweepstakes .photo-hero').is_visible()
-        assert '3 listings · 1 direct entry link · 1 official rules only · 1 unresolved · 0 reference directories · 0 expired' in page.locator('#sweepMeta').inner_text()
+        assert '3 listings · 1 direct entry link · 1 official manual method · 1 unresolved · 0 reference directories · 0 expired' in page.locator('#sweepMeta').inner_text()
         assert page.locator('#sweepList .sweep-enter').count() == 1
         assert page.locator('#sweepList .sweep-enter').get_attribute('href') == 'https://example.org/sponsor/entry'
         assert 'Direct entry not located' in page.locator('#sweepList').inner_text()

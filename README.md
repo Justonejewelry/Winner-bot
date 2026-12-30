@@ -1,6 +1,8 @@
-# Winner Bot — Free Value Intelligence Engine
+# Chica Ching — Free Value Intelligence Engine
 
-Winner Bot is a free, mobile-friendly, local-first opportunity tracker. It helps you organize legitimate ways to recover money, reduce expenses, access free resources, and evaluate no-fee income or sweepstakes leads—while keeping every consequential action under your control.
+Formerly Winner Bot. The existing public URL, app identity, local records and backups are intentionally preserved.
+
+Chica Ching is a free, mobile-friendly, local-first opportunity tracker. It helps you organize legitimate ways to recover money, reduce expenses, access free resources, and evaluate no-fee income or sweepstakes leads—while keeping every consequential action under your control.
 
 **Live app:** https://justonejewelry.github.io/Winner-bot/  
 **Repository:** https://github.com/Justonejewelry/Winner-bot
@@ -11,7 +13,7 @@ Winner Bot is a free, mobile-friendly, local-first opportunity tracker. It helps
 - **Prioritization:** rank opportunities with a simple score and probability-weighted expected-value estimate.
 - **Approval queue:** move leads through candidate, pending, approved-to-pursue and passed states. Approval is an internal tracking status only.
 - **Contextual popup helpers:** small `?` buttons explain controls and fields throughout the app, including dynamically created cards. The global **Helpers: On/Off** toggle hides or restores them and remembers your choice in this browser.
-- **Daily sweepstakes entry queue:** for approved sweepstakes, record the official rules URL, confirm no-purchase eligibility, and select daily only when the sponsor explicitly permits it. Set a per-day maximum; Winner Bot shows entries due today, tracks manually confirmed completions, and stops at the limit or deadline.
+- **Daily sweepstakes entry queue:** for approved sweepstakes, record the official rules URL, confirm no-purchase eligibility, and select daily only when the sponsor explicitly permits it. Set a per-day maximum; Chica Ching shows entries due today, tracks manually confirmed completions, and stops at the limit or deadline.
 - **Live discoveries:** browse the latest scheduled, read-only public-source index; search and filter grants, sweepstakes, samples and resource directories, inspect source details, and add leads to the review board.
 - **Sweepstakes finder:** a dedicated feed view for all-entry, daily-entry, instant-win and one-time listings, with search, sorting, source attribution and manual tracking into the opportunity board.
 - **Automation center:** refresh the published index, import unseen leads, check overdue/upcoming deadlines, build a next-action plan, remove duplicate source URLs, undo the most recent cleanup during the current page session, and download a backup.
@@ -31,7 +33,7 @@ The app's **Refresh discoveries** button loads the most recently published index
 ## Money and safety rules
 
 - Default spending authorization is **$0**.
-- No automatic entries, claims, applications, purchases, subscriptions, account creation, outreach or personal-data submission. The daily sweepstakes queue is a reminder and limit tracker—not an entry bot. You open the official entry page, complete the entry yourself, then confirm it in Winner Bot. It does not run while the browser is closed or submit entries in the background. The Free Samples Center can prepare/copy optional reusable answers. Its optional bookmarklet can fill an allowlist of visible, empty contact and shipping fields after confirmation, but only on permitted sample forms; inspect and submit separately. Bookmarklets may be blocked by some websites; the helper does not bypass site restrictions.
+- No automatic entries, claims, applications, purchases, subscriptions, account creation, outreach or personal-data submission. The daily sweepstakes queue is a reminder and limit tracker—not an entry bot. You open the official entry page, complete the entry yourself, then confirm it in Chica Ching. It does not run while the browser is closed or submit entries in the background. The Free Samples Center can prepare/copy optional reusable answers. Its optional bookmarklet can fill an allowlist of visible, empty contact and shipping fields after confirmation, but only on permitted sample forms; inspect and submit separately. Bookmarklets may be blocked by some websites; the helper does not bypass site restrictions.
 - Optional name, email, phone, mailing address, city, state, ZIP and interests are stored only in browser local storage and included in backups. Birth dates, passwords, payment details and government IDs are excluded. Copy all answers places this information on the clipboard; clear it afterward. A third-party site may process typed contact information before submission.
 - A sweepstakes lead must be checked against the sponsor's official rules. The app requires a human confirmation of a valid no-purchase entry method and eligibility before it can enter the approval queue.
 - Verify the official source, eligibility, deadline, fees, hidden costs, privacy terms and legitimacy before acting.
@@ -42,7 +44,7 @@ The app's **Refresh discoveries** button loads the most recently published index
 
 Opportunity records are stored in the browser's `localStorage` for the browser profile and device where they were entered. The static app does not sync those records to an account or upload them to a server. Clearing browser data can erase them. Export backups regularly and keep a copy somewhere safe before changing devices or browsers.
 
-Do not store passwords, Social Security numbers, bank details, full payment-card numbers or other sensitive personal information in Winner Bot. Public discovery requests are performed by the scheduled GitHub Actions workflow; imported records stay in your browser.
+Do not store passwords, Social Security numbers, bank details, full payment-card numbers or other sensitive personal information in Chica Ching. Public discovery requests are performed by the scheduled GitHub Actions workflow; imported records stay in your browser.
 
 ## How scoring works
 
@@ -116,3 +118,4 @@ Cards prioritize an actual campaign page (sponsor or administrator located) and 
 
 ### Deadline-aware sponsor campaign library
 Recent independently located campaigns with a recorded close date remain visible when a short RSS feed rotates them out. The collector preserves the original listing URL and stable ID, uses the sponsor destination and rules link, labels the retained record as not rechecked, and excludes it after the recorded deadline or 30 days from independent research, whichever comes first. Unknown deadlines, unsafe destinations, and currently observed listing identities are never filled from the library as missing records. The library is a static research reference, excluded from live source-check counts. A close date is not a guarantee a promotion remains open until that date; verify the exact cutoff time, time zone, early closure rules and your eligibility on the sponsor site. No automated entries or account actions are performed.
+

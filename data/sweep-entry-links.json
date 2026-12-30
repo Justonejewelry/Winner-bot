@@ -324,5 +324,70 @@
     "note": "Official rules distinguish instant-win registration from grand-prize routes involving purchase/wallet/postage. Direct free form not established. Review only; no credit application, wallet, purchase or postage.",
     "checkedOn": "2026-12-29",
     "entryMethod": "manual-review"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322807-Axiom-Supply-3wheeler-Giveaway.html",
+    "title": "Axiom Supply - 3-Wheeler Giveaway",
+    "entryUrl": "https://axiomsupply.com/pages/giveaway",
+    "rulesUrl": "https://axiomsupply.com/pages/giveaway-rules",
+    "closeDate": "2026-12-31",
+    "entryFrequency": "daily",
+    "note": "Free manual daily action = 25 drawing entries; one action per Pacific day. No automated entry; confirm Pacific reset. US exclusions NY, FL, RI; age/state requirements. Optional marketing opt-in.",
+    "checkedOn": "2026-12-29"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322805-Rutherford-Hill-Napa-Above.html",
+    "title": "Rutherford Hill - Napa Above & Beyond Sweepstakes",
+    "entryUrl": "",
+    "rulesUrl": "https://www.rutherfordhill.com/pages/above-and-beyond-sweepstakes-official-rules",
+    "closeDate": "2026-12-31",
+    "entryFrequency": "one",
+    "note": "Official rules require sponsor email-list signup and DOB; 21+, 50 states/DC. One manual entry; no automated entry. Closes 11:59 PM Pacific. No alcohol prize. Review consent separately.",
+    "checkedOn": "2026-12-29",
+    "entryMethod": "manual-newsletter"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322808-World-Baseball-News-Mizuno-Pro.html",
+    "title": "World Baseball News - Mizuno Pro Classic Glove Giveaway",
+    "entryUrl": "",
+    "rulesUrl": "https://worldbaseballnews.org/mizuno-glove-giveaway/",
+    "closeDate": "2027-01-31",
+    "entryFrequency": "one",
+    "note": "Free newsletter subscription required; existing subscribers entered automatically. One basic entry, optional social bonus; review specific eligibility and consent. Deadline CET.",
+    "checkedOn": "2026-12-29",
+    "entryMethod": "manual-newsletter"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322806-Midcurrent-Riversmith-Travel-Pack-Giveaway.html",
+    "title": "MidCurrent - Riversmith Travel Pack Giveaway",
+    "entryUrl": "",
+    "rulesUrl": "https://midcurrent.com/riversmith-travel-pack-giveaway-december-2026/",
+    "closeDate": "2026-12-31",
+    "entryFrequency": "one",
+    "note": "Newsletter subscription required; existing newsletter subscribers and Plus members automatically entered. US/DC 18+ or age of majority. One entry; closes 11:59 PM Eastern.",
+    "checkedOn": "2026-12-29",
+    "entryMethod": "manual-newsletter"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322811-Shine-Supply-Ultimate-Shine-Supply.html",
+    "title": "Shine Supply - Ultimate Shine Supply Giveaway",
+    "entryUrl": "",
+    "rulesUrl": "https://shinesupply.com/pages/giveaway",
+    "closeDate": "",
+    "entryFrequency": "",
+    "note": "Sponsor campaign requires nominating another person and a video; review conditions and permissions. No guided entry. Exact deadline not independently confirmed.",
+    "checkedOn": "2026-12-29",
+    "entryMethod": "manual-nomination"
+  },
+  {
+    "listingUrl": "https://www.infinitesweeps.com/sweepstake/322804-Mayberrys-Farm-Monthly-Recipe-Contest.html",
+    "title": "Mayberry's Farm - Monthly Recipe Contest",
+    "entryUrl": "",
+    "rulesUrl": "https://mrsmayberrys.com/contest-rules/",
+    "closeDate": "",
+    "entryFrequency": "",
+    "note": "Judged recipe and photo contest; not a random drawing. Review monthly timing, recipe/photo permissions and eligibility. No guided entry.",
+    "checkedOn": "2026-12-29",
+    "entryMethod": "manual-contest"
   }
 ]

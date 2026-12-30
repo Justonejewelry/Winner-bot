@@ -39,4 +39,10 @@ class SampleLinksTests(unittest.TestCase):
         item=self.apply(route="manual",evidenceType="source-reported",costEvidence="free-delivery")
         self.assertEqual(item["sampleCostEvidence"],"unknown")
     def test_registry(self):
-        self.assertEqual(len(load_sample_registry()),12)
+        registry = load_sample_registry()
+        self.assertGreaterEqual(len(registry),19)
+        shirt = next(x for x in registry.values() if "ShirtNSticker" in x["title"])
+        item={"url":shirt["listingUrl"],"title":shirt["title"],"category":"Free sample"}
+        apply_sample_link(item,registry,self.today)
+        self.assertEqual(item["sampleRoute"],"direct")
+        self.assertEqual(item["sampleCostEvidence"],"free-delivery")
