@@ -507,15 +507,42 @@ with sync_playwright() as p:
         page.locator('#cvDialog').wait_for(state='visible')
         assert page.locator('#cvChoice').is_visible()
         assert page.locator('#cvSetup').is_hidden()
+        assert page.locator('#cvClose').is_hidden()
+        # Closing an unchosen first-run prompt or unsaved setup must never silently set a preference.
+        page.keyboard.press('Escape')
+        assert page.locator('#cvDialog').is_hidden()
+        assert page.evaluate("localStorage.getItem('chica.clearview.v1')") is None
+        page.reload(wait_until='networkidle')
+        page.locator('#cvDialog').wait_for(state='visible')
+        page.locator('#cvChooseClear').click()
+        page.locator('#cvColor').select_option('yellowlight')
+        page.keyboard.press('Escape')
+        assert page.locator('#cvDialog').is_hidden()
+        assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert page.evaluate("localStorage.getItem('chica.clearview.v1')") is None
+        page.locator('#cvOpen').click()
         page.locator('#cvChooseClear').click()
         assert page.locator('#cvSetup').is_visible()
         assert page.locator('#cvChoice').is_hidden()
         page.locator('#cvColor').select_option('yellow')
         page.locator('#cvSize').select_option('40')
         page.locator('#cvOne').check()
+        before = page.evaluate("localStorage.getItem('fve-v1')")
         page.locator('#cvSave').click()
         assert page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert page.locator('#cvGuide').is_visible()
+        assert page.locator('#cvStep').inner_text() == 'Step 1 of 6'
+        assert page.locator('#cvTitle').evaluate("(e)=>document.activeElement===e")
+        page.locator('#cvSkip').click()
         assert page.locator('#cvDialog').is_hidden()
+        assert page.locator('#cvFirstMove').is_visible()
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'skipped'
+        assert page.evaluate("localStorage.getItem('fve-v1')") == before
+        page.locator('#cvFirstSweep').click()
+        assert page.locator('#sweepstakes').is_visible()
+        assert page.locator('#cvFirstMove').is_hidden()
+        assert page.evaluate("localStorage.getItem('fve-v1')") == before
+        page.locator('#cvNav').select_option('today')
         assert page.locator('.metrics').is_hidden()
         assert page.locator('#board').is_hidden()
         assert page.locator('#cvNav').is_visible()
@@ -535,6 +562,7 @@ with sync_playwright() as p:
         for _ in range(5): page.locator('#cvNext').click()
         assert page.locator('#cvTitle').inner_text() == 'Wins ledger'
         page.locator('#cvNext').click()
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'done'
         before = page.evaluate("localStorage.getItem('fve-v1')")
         page.locator('#cvVoice').click()
         page.locator('#cvCommand').select_option(label='Find free stuff')
@@ -544,6 +572,12 @@ with sync_playwright() as p:
         page.reload(wait_until='networkidle')
         assert page.locator('html').get_attribute('data-cv-color')=='yellow'
         assert page.locator('#cvDialog').is_hidden()
+        page.locator('#cvNav').select_option('settings')
+        page.locator('#cvDisplaySetup').click()
+        page.locator('#cvColor').select_option('yellowlight')
+        page.locator('#cvClose').click()
+        assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).color") == 'yellow'
         page.locator('#cvOpen').click()
         page.locator('#cvChooseStandard').click()
         assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
