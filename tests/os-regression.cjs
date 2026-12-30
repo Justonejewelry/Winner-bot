@@ -476,7 +476,8 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  // Exercise the actual ClearView script in a minimal DOM harness; browser tests cover real layout/focus.
  const clear=html.match(/<script id="clearview-script">([\s\S]*?)<\/script>/)?.[1];
  assert(clear,'ClearView script missing');
- function launchClearView(initial){
+ assert.match(html,/<div class="cv-actions"><button id="cvNext"[^>]*>Next<\/button><button id="cvPrev"[^>]*>Back<\/button><button id="cvSkip"[^>]*>Skip guide<\/button><button id="cvSpeak"[^>]*>Read this step<\/button><button id="cvVisit"[^>]*>Show me<\/button>/);
+ function launchClearView(initial,items=[]){
   const key='chica.clearview.v1',store=new Map([['fve-v1','existing-records']]),nodes=new Map(),timers=[];
   if(initial!==undefined)store.set(key,JSON.stringify(initial));
   const state={active:null};
@@ -498,19 +499,22 @@ console.log('Passed official testing-directory provenance, deduplication and saf
   const root=get('root'),body=get('body');body.dataset.view='today';
   const nav=['today','discoveries','samples','sweepstakes','settings'].map(view=>{const b=get(view);b.dataset.tab=view;b.onclick=()=>{body.dataset.view=view};return b});
   const document={documentElement:root,body,get activeElement(){return state.active},getElementById:get,querySelectorAll:sel=>sel==='.tabs [data-tab]'?nav:[],querySelector:sel=>sel==='dialog[open]'&&get('cvDialog').open?get('cvDialog'):null,createElement:()=>new MockNode('new')};
-  const ctx={document,window:{},URLSearchParams,location:{search:''},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},MutationObserver:class{observe(){}},setTimeout:fn=>timers.push(fn),requestAnimationFrame:fn=>fn()};
+  const ctx={document,discoveryData:{items},window:{},URLSearchParams,location:{search:''},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},MutationObserver:class{observe(){}},setTimeout:fn=>timers.push(fn),requestAnimationFrame:fn=>fn()};
   vm.createContext(ctx);vm.runInContext(clear,ctx);for(const fn of timers.splice(0))fn();
   return {get,root,store,key,body,state};
  }
  let h=launchClearView();
  assert(h.get('cvDialog').open,'first-run chooser must open');
  assert(h.get('cvSetup').hidden);
+ assert(h.get('cvClose').hidden,'first-run chooser has no close control');
  h.get('cvDialog').cancel();
  assert(!h.store.has(h.key),'Escape must not persist an unchosen display');
  h.get('cvTour').click();h.get('cvSkip').click();
  assert(!h.store.has(h.key),'Replay after unchosen Escape may not persist an implicit choice');
  h=launchClearView();
  h.get('cvChooseClear').click();
+ assert.equal(h.get('cvHeading').textContent,'Make ClearView yours');
+ assert(h.get('cvClose').hidden,'first-run setup must not have a close control');
  assert(h.root.classList.contains('cv'));
  assert.equal(h.get('cvOne').checked,true,'first ClearView setup defaults to one offer');
  h.get('cvColor').value='yellowlight';h.get('cvColor').onchange();
@@ -524,6 +528,7 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  assert.equal(h.get('cvStep').textContent,'Step 1 of 6');
  assert.equal(h.state.active.id,'cvTitle');
  assert.equal(JSON.parse(h.store.get(h.key)).guide,'new');
+ h.get('cvNext').click();assert.match(h.get('cvText').textContent,/Index counts represent source records, not verified opportunities/);
  h.get('cvSkip').click();
  assert(!h.get('cvDialog').open);
  assert.equal(JSON.parse(h.store.get(h.key)).guide,'skipped');
@@ -533,14 +538,17 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  assert(h.get('cvFirstMove').hidden);
  assert.equal(h.store.get('fve-v1'),'existing-records');
  const saved=JSON.parse(h.store.get(h.key));
- h=launchClearView(saved);
+ h=launchClearView(saved,[{},{}]);
  assert(!h.get('cvDialog').open,'saved choice suppresses first run');
  assert.equal(h.root.dataset.cvColor,'yellowlight');
  h.get('cvDisplaySetup').click();h.get('cvColor').value='black';h.get('cvColor').onchange();h.get('cvClose').click();
  assert.equal(h.root.dataset.cvColor,'yellowlight');
  assert.equal(JSON.parse(h.store.get(h.key)).color,'yellowlight');
  h.get('cvDisplayReplay').click();
- for(let i=0;i<6;i++)h.get('cvNext').click();
+ h.get('cvNext').click();assert.match(h.get('cvText').textContent,/2 source records.*not a count of verified opportunities/);
+ h.get('cvNext').click();h.get('cvNext').click();
+ assert.match(h.get('cvText').textContent,/unknown, unclear or unrecognized/);assert.match(h.get('cvText').textContent,/Skip known fees/);assert.match(h.get('cvText').textContent,/verified eligibility, the item and delivery costs/);
+ for(let i=0;i<3;i++)h.get('cvNext').click();
  assert.equal(JSON.parse(h.store.get(h.key)).guide,'done');
  h.get('cvOpen').click();h.get('cvChooseStandard').click();
  assert(!h.root.classList.contains('cv'));
