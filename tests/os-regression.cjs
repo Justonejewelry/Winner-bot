@@ -220,8 +220,9 @@ assert.equal(m.merchandisePhoto(neilmed).asset,'assets/neilmed-sinus-rinse.jpg')
 assert(m.samplePhoto(neilmed).includes('OathOn'));
 assert(m.samplePhoto(neilmed).includes('one listed product option'));
 assert(m.samplePhoto(sprite).includes('Famartin'));
-assert.equal(m.merchandisePhoto(kong),null);
-assert.equal(m.samplePhoto(kong),'');
+assert.equal(m.merchandisePhoto(kong).asset,'assets/kong-classic.jpg');
+assert(m.samplePhoto(kong).includes('Hawkins'));
+assert.equal(m.merchandisePhoto({...kong,title:'FREE KONG Cat Toy'}),null);
 assert.equal(m.samplePhoto({title:'FREE Dove Cream Mask Sample'}),'');
 assert.equal(m.samplePhoto({title:'FREE protein bar'}),'');
 assert.equal(m.samplePhoto({title:'FREE software download'}),'');
@@ -229,7 +230,7 @@ assert(!html.includes('sample-photo-atlas.png'));
 assert(!html.includes('sample-art-'));
 assert(!html.includes('photo-hero sample-hero'));
 assert(html.includes('assets/sweepstakes-hero.png'));
-for(const file of ['assets/sprite-20oz.png','assets/neilmed-sinus-rinse.jpg','assets/sweepstakes-hero.png'])assert(fs.statSync(file).size>1000);
+for(const file of ['assets/sprite-20oz.png','assets/neilmed-sinus-rinse.jpg','assets/kong-classic.jpg','assets/sweepstakes-hero.png'])assert(fs.statSync(file).size>1000);
 console.log('Passed exact product photo matching, credits, and no placeholder artwork assertions');
 }
 
@@ -344,7 +345,7 @@ console.log('Passed exhaustive sweepstakes inventory assertions');
 {
 const gateSandbox={URL,localDateStr:()=> '2026-12-29',parseDiscoveryDate:x=>x||'',safeExternalUrl:x=>/^https:\/\//.test(x||'')?x:'',esc:x=>String(x),nState:()=> 'TX',nStateFits:x=>x.geography!=='state'||x.states.includes('TX'),profileMatch:x=>({mismatch:!!x.mismatch}),discoveryData:{items:[]},db:{sampleRequests:[]}};
 vm.createContext(gateSandbox);
-vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function autoKey','function isAutoEnrolled')+extract('function sweepFreq(item)','function autoFreqLabel')+extract('function reviewSourceUrl','function autoEligibleSweeps')+'\nthis.g={reviewKnownBlock,reviewTermsUrl,autoReviewGate,autoReviewReady,autoKey};',gateSandbox);
+vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sweepIs','function renderSweepstakes')+extract('function autoKey','function isAutoEnrolled')+extract('function sweepFreq(item)','function autoFreqLabel')+extract('function reviewSourceUrl','function autoEligibleSweeps')+'\nthis.g={reviewKnownBlock,reviewTermsUrl,autoReviewGate,autoReviewReady,autoKey,sampleOfferInfo,sampleOfferBlock};',gateSandbox);
 const g=gateSandbox.g;
 const source={kind:'sample',id:'test',title:'Sample fixture',url:'https://www.freeflys.com/offer/abc',category:'Free sample',status:'New',cost:'unknown'};
 const enrolled={...source,key:g.autoKey('sample',source.url,source.id),frequency:'one'};
@@ -365,6 +366,21 @@ assert(!g.reviewTermsUrl('http://brand.example.org/offer'));
 source.notes='Shipping terms updated';assert.notEqual(g.autoReviewGate(enrolled).signature,signature);
 source.cost='fee';assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]));
 source.cost='unknown';
+const direct={...source,sampleRoute:'direct',sampleCheckedOn:'2026-12-29',sampleOfferUrl:'https://brand.example.org/request',sampleEvidenceUrl:'https://brand.example.org/terms',sampleEvidenceType:'official',sampleCostEvidence:'free-item'};
+gateSandbox.discoveryData.items=[direct];
+assert.equal(g.autoReviewGate(enrolled).entry,'https://brand.example.org/request');
+assert.equal(g.autoReviewGate(enrolled).rules,'https://brand.example.org/terms');
+assert.equal(g.sampleOfferInfo(source).cost,'free-item');
+for(const route of ['manual','program','unavailable','stale']){
+ gateSandbox.discoveryData.items=[{...direct,sampleRoute:route}];
+ assert(g.autoReviewGate(enrolled).block,route);
+ assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]));
+}
+gateSandbox.discoveryData.items=[{...direct,title:'Different product'}];assert.equal(g.sampleOfferInfo(source).route,'stale');
+gateSandbox.discoveryData.items=[{...direct,sampleCheckedOn:'2026-12-01'}];assert.equal(g.sampleOfferInfo(source).route,'stale');
+gateSandbox.discoveryData.items=[{...direct,sampleOfferDeadline:'2026-12-28'}];assert.equal(g.sampleOfferInfo(source).route,'unavailable');
+gateSandbox.discoveryData.items=[{...direct,sampleOfferUrl:'https://www.freeflys.com/fake'}];assert.equal(g.sampleOfferInfo(source).route,'unresolved');
+gateSandbox.discoveryData.items=[];
 const sweep={kind:'sweep',title:'Sweep fixture',url:'https://www.infinitesweeps.com/sweepstake/example.html',category:'Sweepstakes',entryLinkStatus:'sponsor-located',entryUrl:'https://example.org/campaign',rulesUrl:'https://example.org/rules',frequency:'daily'};
 sweep.key=g.autoKey('sweep',sweep.url,'sw');
 gate=g.autoReviewGate(sweep);assert(!gate.block);assert.equal(gate.rules,'https://example.org/rules');
