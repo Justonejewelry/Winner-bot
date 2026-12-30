@@ -1487,16 +1487,22 @@ function reviewTermsUrl(value){
 function reviewKnownBlock(row,today){
  if(!row)return 'This saved lead no longer exists.';
  if(row.status==='directory'||/directory/i.test(row.category||'')&&!/official offer review required/i.test(row.category||''))return 'Reference directory — not an individual offer.';
- // Imported and feed-sourced records can store required fees as strings.
- const hasRequiredFee=value=>{
-  if(typeof value==='number')return Number.isFinite(value)&&value>0;
-  if(typeof value!=='string')return false;
+ // Only recognized cost encodings may reach guided review. Unknown is not verified free.
+ const costState=value=>{
+  if(value==null)return 'unknown';
+  if(typeof value==='number')return !Number.isFinite(value)||value<0?'invalid':value>0?'fee':'zero';
+  if(typeof value!=='string')return 'invalid';
   const normalized=value.trim().toLowerCase();
-  if(normalized==='fee')return true;
-  const amount=normalized.replace(/^usd\s*/,'').replace(/^\$\s*/,'');
-  return /^\d+(?:\.\d+)?$/.test(amount)&&Number(amount)>0;
+  if(['','unknown','free'].includes(normalized))return 'unverified';
+  if(normalized==='fee')return 'fee';
+  const amount=normalized.replace(/^usd\s*/,'').replace(/\s*usd$/,'').replace(/^\$\s*/,'');
+  if(!/^\+?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(amount))return 'invalid';
+  const parsed=Number(amount.replace(/,/g,''));
+  return !Number.isFinite(parsed)?'invalid':parsed>0?'fee':'zero';
  };
- if([row.cost,row.requiredCost,row.shippingCost].some(hasRequiredFee))return 'A required fee is recorded. $0 only.';
+ const costStates=[row.cost,row.requiredCost,row.shippingCost].map(costState);
+ if(costStates.includes('fee'))return 'A required fee is recorded. $0 only.';
+ if(costStates.includes('invalid'))return 'Recorded cost format is unrecognized. Recheck the source before guided review.';
  if(['Requested','Approved','Shipped','Received','Closed','Not eligible'].includes(row.status))return 'This offer is no longer awaiting a request.';
  const end=parseDiscoveryDate(row.closeDate||row.deadline);
  if(row.dateState==='expired'||(end&&end<today))return 'The recorded deadline has passed.';
