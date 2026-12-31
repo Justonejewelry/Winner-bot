@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Validate discovery collector syntax
         run: python3 -m py_compile scripts/discover.py scripts/intelligence.py
       - name: Run discovery quality regression tests
@@ -50,3 +53,15 @@ jobs:
             sleep 1
           done
           python3 tests/os-browser-smoke.py
+
+      - name: Check v23 to v24 service-worker upgrade and offline reopen
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA_ROOT=$(mktemp -d)
+          trap 'rm -rf "$QA_ROOT"' EXIT
+          mkdir -p "$QA_ROOT/old" "$QA_ROOT/new"
+          # Pinned predecessor before ClearView/evidence release; same localhost origin in the test.
+          git archive c974a3cb972a630407bee5d987e38ca2062ff445 index.html sw.js manifest.webmanifest assets data/discoveries.json | tar -x -C "$QA_ROOT/old"
+          git archive HEAD index.html sw.js manifest.webmanifest assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C "$QA_ROOT/new"
+          python3 tests/os-offline-upgrade.py "$QA_ROOT/old" "$QA_ROOT/new"
