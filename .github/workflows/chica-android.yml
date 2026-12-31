@@ -1,16 +1,23 @@
-name: Chica Ching Android
+name: Chica Ching Android QA
 on:
   push:
     branches: [android-chica-ching]
-    paths: ['.github/workflows/chica-android.yml', 'index.html', 'assets/**', '**.js', '**.css']
+    paths: ['.github/workflows/chica-android.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      WEB_SHA: da7d046320dc723196b11c67f7cb53214935fae0
+      QA_VERSION_CODE: '2'
+      QA_VERSION_NAME: '1.1-qa'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -18,25 +25,100 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - name: Stage existing web application
+      - name: Verify hosted Android SDK
+        shell: bash
         run: |
-          mkdir -p /tmp/chica-build/www
-          git archive HEAD | tar -x -C /tmp/chica-build/www
-          rm -rf /tmp/chica-build/www/.github
-          cd /tmp/chica-build
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk" && test -d "$sdk/platforms" && test -d "$sdk/build-tools"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf 'Installed platforms:\n'
+          ls "$sdk/platforms"
+          printf 'Installed build tools:\n'
+          ls "$sdk/build-tools"
+      - name: Stage pinned approved web snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "$WEB_SHA^{commit}"
+          git merge-base --is-ancestor "$WEB_SHA" origin/main
+          mkdir -p /tmp/chica-build/www /tmp/chica-build/artifact
+          git archive "$WEB_SHA" index.html manifest.webmanifest sw.js assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C /tmp/chica-build/www
+          cd /tmp/chica-build/www
+          test -s scripts/discovery-evidence.js
+          test -s assets/clearview/ching-today.jpg
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('data/discoveries.json').read_text())
+          assert data['count'] == len(data['items'])
+          assert data['evidenceSummary']['schemaVersion'] == 1
+          assert data['evidenceSummary']['sourceRecords'] == len(data['items'])
+          assert all(i['evidence']['schemaVersion'] == 1 for i in data['items'])
+          print(f"Bundled source records: {len(data['items'])}; generated {data['generatedAt']}")
+          PY
+          printf 'web_sha=%s\npackage_id=com.chicasmap.chicaching\nversion_code=%s\nversion_name=%s\nchannel=debug-qa\n' "$WEB_SHA" "$QA_VERSION_CODE" "$QA_VERSION_NAME" > ../artifact/build-info.txt
+          sha256sum index.html scripts/discovery-evidence.js data/discoveries.json manifest.webmanifest sw.js >> ../artifact/build-info.txt
+          cd ..
           npm init -y
           npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm ls @capacitor/core @capacitor/cli @capacitor/android --depth=0 >> artifact/build-info.txt
+          cp package-lock.json artifact/capacitor-package-lock.json
           npx cap init "Chica Ching" com.chicasmap.chicaching --web-dir www
           npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          f=Path('android/app/build.gradle')
+          s=f.read_text()
+          s,n=re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', lambda m: m[1]+os.environ['QA_VERSION_CODE'], s)
+          assert n==1, 'Unexpected Android versionCode format'
+          s,n=re.subn(r'(?m)^(\s*versionName\s+)"[^"]+"\s*$', lambda m: m[1]+'"'+os.environ['QA_VERSION_NAME']+'"', s)
+          assert n==1, 'Unexpected Android versionName format'
+          f.write_text(s)
+          PY
           npx cap sync android
-      - name: Build installable debug APK
+      - name: Build debug QA APK
+        shell: bash
         run: |
+          set -euo pipefail
           cd /tmp/chica-build/android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+      - name: Verify APK identity and bundled web files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/chica-build
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+          root=Path('www')
+          with ZipFile('android/app/build/outputs/apk/debug/app-debug.apk') as z:
+              for path in root.rglob('*'):
+                  if path.is_file():
+                      rel=path.relative_to(root).as_posix()
+                      expected=hashlib.sha256(path.read_bytes()).hexdigest()
+                      actual=hashlib.sha256(z.read('assets/public/'+rel)).hexdigest()
+                      assert actual==expected, f'APK content mismatch: {rel}'
+              print('Verified every staged web file byte-for-byte inside APK.')
+          PY
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$signer" && test -x "$aapt"
+          "$aapt" dump badging "$apk" > artifact/apk-badging.txt
+          grep -F "package: name='com.chicasmap.chicaching' versionCode='$QA_VERSION_CODE' versionName='$QA_VERSION_NAME'" artifact/apk-badging.txt
+          "$signer" verify --print-certs "$apk" | tee artifact/apk-signing-certificate.txt
+          cp "$apk" artifact/ChicaChing-Android-QA.apk
+          cd artifact
+          sha256sum ChicaChing-Android-QA.apk > APK-SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ChicaChing-Android
-          path: /tmp/chica-build/android/app/build/outputs/apk/debug/app-debug.apk
+          name: ChicaChing-Android-QA
+          path: /tmp/chica-build/artifact/
           if-no-files-found: error
+          retention-days: 14
