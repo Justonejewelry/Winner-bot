@@ -667,7 +667,7 @@ console.log('Passed 39 public evidence adapter assertions (legacy, fee, expirati
  assert.match(describe({...base,evidence:{...base.evidence,userVerificationState:'verified-by-user'}}).kind,/not verified/);
  const ctx={ChicaEvidence:e,localDateStr:()=>today,parseDiscoveryDate:s=>typeof s==='string'?s:'',vDate:s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s),esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))};
  vm.createContext(ctx);
- vm.runInContext(extract('function publicEvidenceFor','function matchingEvidence')+'\nthis.card={publicEvidenceFor,publicEvidenceHtml,publicEvidenceBlocked};',ctx);
+ vm.runInContext(extract('function publicEvidenceFor','function matchingEvidence')+'\nthis.card={publicEvidenceFor,publicEvidenceHtml,publicEvidenceBlocked,evidenceSourceHtml};',ctx);
  assert.match(ctx.card.publicEvidenceHtml(base),/Status:.*Third-party listing — not verified/);
  assert.match(ctx.card.publicEvidenceHtml(base,'Your estimate <unsafe>'),/Your estimate &lt;unsafe&gt;/);
  assert.match(ctx.card.publicEvidenceHtml({...base,requiredCost:'5 USD'}),/data-evidence-tone="blocked"/);
@@ -675,6 +675,10 @@ console.log('Passed 39 public evidence adapter assertions (legacy, fee, expirati
  assert.equal(ctx.card.publicEvidenceBlocked({...base,requiredCost:5}),true);
  assert.equal(ctx.card.publicEvidenceBlocked(base),false);
  assert.match(ctx.card.publicEvidenceHtml(null),/Total cost not confirmed/);
+ assert.match(ctx.card.evidenceSourceHtml('Source <script>','https://example.org'),/Source &lt;script&gt;/);
+ assert.match(ctx.card.evidenceSourceHtml('', 'https://example.org'),/https:\/\/example.org/);
+ assert.match(ctx.card.evidenceSourceHtml('',''),/Not recorded/);
+ assert.match(ctx.card.evidenceSourceHtml('Official source','', 'Agency <unsafe>'),/Agency &lt;unsafe&gt;/);
  assert.match(ctx.card.publicEvidenceHtml({...base,evidence:undefined}),/Recorded date:.*2027-01-15 — unverified/);
  delete ctx.ChicaEvidence;
  assert.match(ctx.card.publicEvidenceHtml(base),/evidence unavailable/);

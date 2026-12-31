@@ -602,12 +602,23 @@ with sync_playwright() as p:
     for item in fixture['items']:
         if item['id'] == 'neilmed-example':
             item['evidence'] = {'schemaVersion':1,'sourceKind':'third-party-listing','costState':'source-reports-free-item','costCheckedOn':item['sampleCheckedOn'],'deadlineState':'not-reported'}
+    fixture_day = fixture['generatedAt'][:10]
     fixture['items'] += [
         {'title':'CC Fee alert','url':'https://example.org/fee-alert','category':'Grant','status':'listed','source':'Example public feed','shippingCost':'5 USD','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'known-fee','deadlineState':'not-reported'}},
         {'title':'CC Future date','url':'https://example.org/future-date','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2030-01-15','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'date-reported','deadline':'2030-01-15'}},
         {'title':'CC Expired date','url':'https://example.org/expired-date','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2020-01-01','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'expired','deadline':'2020-01-01'}},
         {'title':'CC Unsupported','url':'https://example.org/unsupported','category':'Grant','status':'listed','source':'Example public feed','evidence':{'schemaVersion':99,'costState':'source-reports-free-item','userVerificationState':'verified-by-user'}},
+        {'title':'CC Missing date','url':'https://example.org/no-date','category':'Grant','status':'listed','source':'Example public feed','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'not-reported'}},
+        {'title':'CC Conflicting dates','url':'https://example.org/conflicting','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2030-01-15','sampleOfferDeadline':'2030-01-16','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'conflicting'}},
+        {'title':'CC Free delivery sample','url':'https://example.org/free-delivery','category':'Free sample — official offer review required','status':'listed','source':'TrySpree by-mail sample listing','sampleRoute':'direct','sampleOfferUrl':'https://brand.example.org/request-delivery','sampleEvidenceUrl':'https://brand.example.org/delivery-terms','sampleEvidenceType':'official','sampleCheckedOn':fixture_day,'sampleCostEvidence':'free-delivery','evidence':{'schemaVersion':1,'sourceKind':'third-party-listing','costState':'source-reports-free-delivery','costCheckedOn':fixture_day,'deadlineState':'not-reported'}},
     ]
+    def assert_card_order(card, title):
+        assert card.count()==1, title
+        children=card.evaluate("el=>Array.from(el.children).slice(0,3).map(x=>({tag:x.tagName,evidence:x.classList.contains('evidence-card'),source:x.classList.contains('evidence-source')}))")
+        assert len(children)==3 and children[0]['tag']=='H3' and children[1]['evidence'] and children[2]['source'], (title, children)
+        assert 'Source:' in card.locator('.evidence-source').inner_text(), title
+        assert card.locator('.evidence-source').inner_text().replace('Source:','').strip(), title
+        assert card.evaluate("el=>{const kids=Array.from(el.children);const actions=el.querySelector('.actions');return !actions||kids.indexOf(actions)>kids.indexOf(el.querySelector('.evidence-source'))}"), title
     for mode,width in [('standard',390),('clear',320)]:
         context=browser.new_context(viewport={'width':width,'height':900},service_workers='block')
         context.route('**/data/discoveries.json*',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps(fixture)))
@@ -624,24 +635,37 @@ with sync_playwright() as p:
             page.locator('#cvSave').click()
             page.locator('#cvSkip').click()
         page.evaluate("tab('discoveries')")
-        for title,label,blocked in [('CC Fee alert','Required fee recorded — blocked',True),('CC Future date','Source-reported deadline:',False),('CC Expired date','Expired — do not pursue',True),('CC Unsupported','Total cost not confirmed',False),('Unclaimed Property Search','Reference directory',True)]:
+        for title,label,blocked in [('CC Fee alert','Required fee recorded — blocked',True),('CC Future date','Source-reported deadline:',False),('CC Expired date','Expired — do not pursue',True),('CC Unsupported','Total cost not confirmed',False),('CC Missing date','No confirmed deadline',False),('CC Conflicting dates','Conflicting dates',False),('CC Free delivery sample','Source reports free delivery; item cost unconfirmed',False),('Unclaimed Property Search','Reference directory',True)]:
             page.locator('#discoverySearch').fill(title)
             card=page.locator('#discoveryList article').filter(has_text=title)
             assert card.count()==1, title
             assert label in card.locator('.evidence-card').inner_text(), title
             assert card.locator('[data-add-discovery]').count()==(0 if blocked else 1),title
             assert card.locator('h3').inner_text()==title
+            assert_card_order(card,title)
             assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'),title
         page.evaluate("tab('samples')")
         page.locator('#sampleSearch').fill('NeilMed')
-        assert 'Source reports a free item; delivery cost unconfirmed' in page.locator('#sampleList .evidence-card').inner_text()
+        sample=page.locator('#sampleList article').filter(has_text='NeilMed')
+        assert 'Source reports a free item; delivery cost unconfirmed' in sample.locator('.evidence-card').inner_text()
+        assert_card_order(sample,'NeilMed')
+        assert 'Freeflys sample directory' in sample.locator('.evidence-source').inner_text()
+        page.locator('#sampleSearch').fill('CC Free delivery sample')
+        sample=page.locator('#sampleList article').filter(has_text='CC Free delivery sample')
+        assert 'Source reports free delivery; item cost unconfirmed' in sample.locator('.evidence-card').inner_text()
+        assert 'No confirmed deadline' in sample.locator('.evidence-card').inner_text()
+        assert_card_order(sample,'CC Free delivery sample')
+        assert 'TrySpree by-mail sample listing' in sample.locator('.evidence-source').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'sample card overflow'
         page.evaluate("db.opportunities=[{id:'evidence-fee',title:'CC Fee alert',status:'pending',category:'Other',url:'https://example.org/fee-alert',cost:0,cash:50,prob:50,time:15}];render();tab('queue')")
         page.locator('#vDecisionFilters [data-v-filter=check]').click()
         approval=page.locator('#queueList .v-decision').filter(has_text='CC Fee alert')
         assert 'Required fee recorded — blocked' in approval.locator('.evidence-card').inner_text()
         assert approval.locator('[data-approve]').count()==0
-        assert 'Source:' in approval.inner_text()
+        assert_card_order(approval,'CC Fee alert')
+        assert 'Example public feed' in approval.locator('.evidence-source').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'approval card overflow'
         assert not errors, errors
-        print('Integrated evidence cards passed',mode,width,'public source, local cost and fee/expiry action gates')
+        print('Integrated evidence cards passed',mode,width,'DOM reading order, source provenance, missing/conflicting deadlines, free delivery and fee/expiry action gates')
         context.close()
     browser.close()
