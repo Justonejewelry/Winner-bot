@@ -1,0 +1,168 @@
+"""Real service-worker upgrade test; disposable browser profile and local fixtures only."""
+import http.server
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+OLD_CACHE = 'winner-bot-os-v23'
+NEW_CACHE = 'winner-bot-os-v24'
+TITLE = 'Offline QA synthetic candidate'
+NOTES = 'Synthetic record for service-worker upgrade; no real offer or permission.'
+
+
+def snapshot(root):
+    data = json.loads((root / 'data/discoveries.json').read_text())
+    return data['generatedAt'], len(data['items'])
+
+
+def wait_index(page, expected):
+    stamp, count = expected
+    page.wait_for_function(
+        "expected => typeof discoveryData !== 'undefined' && "
+        "discoveryData.generatedAt === expected[0] && discoveryData.items.length === expected[1]",
+        arg=[stamp, count],
+    )
+
+
+def wait_cache(page, current, retired=None):
+    page.wait_for_function(
+        """async keys => {
+          const names=await caches.keys();
+          return names.includes(keys[0]) && (!keys[1] || !names.includes(keys[1])) &&
+            !!navigator.serviceWorker.controller;
+        }""",
+        arg=[current, retired],
+    )
+
+
+def wait_cached_index(page, cache_name, stamp):
+    page.wait_for_function(
+        """async args => {
+          try {
+            const c=await caches.open(args[0]);
+            const response=await c.match('./data/discoveries.json',{ignoreSearch:true});
+            if (!response) return false;
+            return (await response.json()).generatedAt===args[1];
+          } catch (_) { return false; }
+        }""",
+        arg=[cache_name, stamp],
+    )
+
+
+def saved_record(page):
+    return page.evaluate(
+        "(title) => JSON.parse(localStorage.getItem('fve-v1') || '{}')"
+        ".opportunities?.find(item => item.title === title) || null",
+        TITLE,
+    )
+
+
+def assert_preserved(page, original):
+    current = saved_record(page)
+    assert current, 'Synthetic candidate was lost'
+    for key in ('id', 'title', 'status', 'notes'):
+        assert current.get(key) == original.get(key), (key, current.get(key), original.get(key))
+
+
+def run(old_root, new_root):
+    old, new = snapshot(old_root), snapshot(new_root)
+    root = {'path': old_root}
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(root['path']), **kwargs)
+
+        def end_headers(self):
+            # Prevent HTTP cache from concealing the service-worker version change.
+            self.send_header('Cache-Control', 'no-store')
+            super().end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f'http://127.0.0.1:{server.server_port}/'
+
+    try:
+        with sync_playwright() as p:
+            options = {'executable_path': os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}
+            browser = p.chromium.launch(headless=True, **options)
+            context = browser.new_context(viewport={'width':390,'height':844}, service_workers='allow')
+            errors = []
+            page = context.new_page()
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto(base+'?view=board', wait_until='networkidle')
+            wait_cache(page, OLD_CACHE)
+            page.reload(wait_until='networkidle')
+            wait_index(page, old)
+            wait_cached_index(page, OLD_CACHE, old[0])
+            page.locator('#addOpp').click()
+            page.locator('#oppTitle').fill(TITLE)
+            page.locator('#oppStatus').select_option('candidate')
+            page.locator('#oppNotes').fill(NOTES)
+            page.get_by_role('button', name='Save opportunity', exact=True).click()
+            page.locator('#oppDialog').wait_for(state='hidden')
+            original = saved_record(page)
+            assert original and original['status']=='candidate' and original['notes']==NOTES
+            print('PASS: pre-release v23 worker controlled page, cached index and saved synthetic candidate.')
+
+            # Same origin, different published files. Force the ordinary update check, not cache writes.
+            root['path'] = new_root
+            page.evaluate("async () => { const reg=await navigator.serviceWorker.ready; await reg.update(); }")
+            wait_cache(page, NEW_CACHE, OLD_CACHE)
+            page.goto(base+'?view=discoveries', wait_until='networkidle')
+            page.locator('#cvDialog').wait_for(state='visible')
+            page.locator('#cvChooseClear').click()
+            page.locator('#cvColor').select_option('yellow')
+            page.locator('#cvSize').select_option('32')
+            page.locator('#cvSave').click()
+            page.locator('#cvSkip').click()
+            page.locator('#cvNav').select_option('discoveries')
+            wait_index(page, new)
+            wait_cached_index(page, NEW_CACHE, new[0])
+            assert_preserved(page, original)
+            assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+            assert page.locator('#discoveryList .evidence-card').count() > 0
+            print('PASS: v24 activated, old cache removed, app loaded current evidence and preserved local record.')
+
+            # Reopen in a new tab of the same isolated profile, with the network disabled.
+            context.set_offline(True)
+            page.close()
+            page = context.new_page()
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto(base+'?view=discoveries', wait_until='domcontentloaded')
+            wait_index(page, new)
+            assert_preserved(page, original)
+            assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+            assert page.locator('#cvDialog').is_hidden()
+            page.locator('#cvNav').select_option('discoveries')
+            assert page.locator('#discoveryList .evidence-card').count() > 0
+            print('PASS: offline reopen loaded cached evidence, ClearView setting and synthetic record.')
+
+            context.set_offline(False)
+            with page.expect_response(lambda res: '/data/discoveries.json?' in res.url) as response:
+                page.locator('#discoveryReload').click()
+            assert response.value.ok
+            page.wait_for_function("discoveryLoadState === 'loaded'")
+            wait_index(page, new)
+            assert_preserved(page, original)
+            assert not errors, errors
+            print('PASS: reconnect and reload index succeeded; no JS page errors or record loss.')
+            context.close()
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        raise SystemExit('Usage: python3 tests/os-offline-upgrade.py OLD_WEB_ROOT NEW_WEB_ROOT')
+    run(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
