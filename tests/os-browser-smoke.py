@@ -35,6 +35,12 @@ with sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
+        # Verify first-run display choice, then continue all existing standard-mode regressions.
+        page.locator('#cvDialog').wait_for(state='visible')
+        assert page.locator('#cvChoice').is_visible()
+        assert page.locator('#cvSetup').is_hidden()
+        page.locator('#cvChooseStandard').click()
+        assert page.locator('#cvDialog').is_hidden()
         assert not errors, errors
         assert page.title().startswith("Chica Ching")
         assert page.locator("header .brand h1").inner_text() == "Chica Ching"
@@ -490,5 +496,176 @@ with sync_playwright() as p:
         assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'Command center horizontal overflow'
         assert not errors, errors
         print(name, 'passed navigation, mission, recovery, Autopilot, capture, search, notifications and encrypted backups')
+        context.close()
+    for width in [320, 390, 1440]:
+        context = browser.new_context(viewport={'width':width,'height':900}, service_workers='block')
+        context.route('**/data/discoveries.json*', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(report)))
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto('http://127.0.0.1:8765/', wait_until='networkidle')
+        page.locator('#cvDialog').wait_for(state='visible')
+        assert page.locator('#cvChoice').is_visible()
+        assert page.locator('#cvSetup').is_hidden()
+        assert page.locator('#cvClose').is_hidden()
+        # Closing an unchosen first-run prompt or unsaved setup must never silently set a preference.
+        page.keyboard.press('Escape')
+        assert page.locator('#cvDialog').is_hidden()
+        assert page.evaluate("localStorage.getItem('chica.clearview.v1')") is None
+        page.reload(wait_until='networkidle')
+        page.locator('#cvDialog').wait_for(state='visible')
+        page.locator('#cvChooseClear').click()
+        assert page.locator('#cvHeading').inner_text() == 'Make ClearView yours'
+        assert page.locator('#cvClose').is_hidden()
+        page.locator('#cvColor').select_option('yellowlight')
+        page.keyboard.press('Escape')
+        assert page.locator('#cvDialog').is_hidden()
+        assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert page.evaluate("localStorage.getItem('chica.clearview.v1')") is None
+        page.locator('#cvOpen').click()
+        page.locator('#cvChooseClear').click()
+        assert page.locator('#cvSetup').is_visible()
+        assert page.locator('#cvChoice').is_hidden()
+        page.locator('#cvColor').select_option('yellow')
+        page.locator('#cvSize').select_option('40')
+        page.locator('#cvOne').check()
+        before = page.evaluate("localStorage.getItem('fve-v1')")
+        page.locator('#cvSave').click()
+        assert page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert page.locator('#cvGuide').is_visible()
+        assert page.locator('#cvStep').inner_text() == 'Step 1 of 6'
+        assert page.locator('#cvTitle').evaluate("(e)=>document.activeElement===e")
+        page.locator('#cvSkip').click()
+        assert page.locator('#cvDialog').is_hidden()
+        assert page.locator('#cvFirstMove').is_visible()
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'skipped'
+        assert page.evaluate("localStorage.getItem('fve-v1')") == before
+        page.locator('#cvFirstSweep').click()
+        assert page.locator('#sweepstakes').is_visible()
+        assert page.locator('#cvFirstMove').is_hidden()
+        assert page.evaluate("localStorage.getItem('fve-v1')") == before
+        page.locator('#cvNav').select_option('today')
+        # There are two metrics groups (dashboard and sample tracker). Neither should be visible on ClearView Today.
+        assert page.locator('section.metrics').count() == 1
+        assert page.locator('section.metrics').is_hidden()
+        assert page.locator('.metrics:visible').count() == 0
+        assert page.locator('#board').is_hidden()
+        assert page.locator('#cvNav').is_visible()
+        for view in ['today','board','discoveries','samples','queue','wins','settings']:
+            page.locator('#cvNav').select_option(view)
+            assert page.locator('#'+view).is_visible(), view
+            assert page.locator('#cvDialog').is_hidden()
+        page.locator('#cvNav').select_option('samples')
+        cards = page.locator('#sampleList article')
+        if cards.count()>1:
+            assert page.locator('#sampleList article:visible').count()==1
+            page.get_by_role('button', name='Next offer', exact=True).click()
+            assert page.locator('#sampleList article:visible').count()==1
+        page.locator('#cvTour').click()
+        assert page.locator('#cvShot').is_visible()
+        page.wait_for_function("document.getElementById('cvShot').naturalWidth > 0")
+        page.locator('#cvNext').click()
+        assert 'source records' in page.locator('#cvText').inner_text()
+        assert 'verified opportunities' in page.locator('#cvText').inner_text()
+        page.locator('#cvNext').click()
+        page.locator('#cvNext').click()
+        assert 'Skip known fees' in page.locator('#cvText').inner_text()
+        assert 'unknown, unclear or unrecognized' in page.locator('#cvText').inner_text()
+        page.locator('#cvNext').click()
+        page.locator('#cvNext').click()
+        assert page.locator('#cvTitle').inner_text() == 'Wins ledger'
+        page.locator('#cvNext').click()
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'done'
+        before = page.evaluate("localStorage.getItem('fve-v1')")
+        page.locator('#cvVoice').click()
+        page.locator('#cvCommand').select_option(label='Find free stuff')
+        page.locator('#cvRun').click()
+        assert page.locator('#samples').is_visible()
+        assert page.evaluate("localStorage.getItem('fve-v1')")==before
+        page.reload(wait_until='networkidle')
+        assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+        assert page.locator('#cvDialog').is_hidden()
+        page.locator('#cvNav').select_option('settings')
+        page.locator('#cvDisplaySetup').click()
+        page.locator('#cvColor').select_option('yellowlight')
+        page.locator('#cvClose').click()
+        assert page.locator('html').get_attribute('data-cv-color')=='yellow'
+        assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).color") == 'yellow'
+        page.locator('#cvOpen').click()
+        page.locator('#cvChooseStandard').click()
+        assert not page.locator('html').evaluate("(e)=>e.classList.contains('cv')")
+        assert not errors, errors
+        print('ClearView',width,'onboarding, navigation, tour, screenshot, paging, voice fallback and persistence passed')
+        context.close()
+    # CC-004: verify the actual integrated cards with separate synthetic source evidence.
+    fixture = json.loads(json.dumps(report))
+    for item in fixture['items']:
+        if item['id'] == 'neilmed-example':
+            item['evidence'] = {'schemaVersion':1,'sourceKind':'third-party-listing','costState':'source-reports-free-item','costCheckedOn':item['sampleCheckedOn'],'deadlineState':'not-reported'}
+    fixture_day = fixture['generatedAt'][:10]
+    fixture['items'] += [
+        {'title':'CC Fee alert','url':'https://example.org/fee-alert','category':'Grant','status':'listed','source':'Example public feed','shippingCost':'5 USD','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'known-fee','deadlineState':'not-reported'}},
+        {'title':'CC Future date','url':'https://example.org/future-date','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2030-01-15','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'date-reported','deadline':'2030-01-15'}},
+        {'title':'CC Expired date','url':'https://example.org/expired-date','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2020-01-01','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'expired','deadline':'2020-01-01'}},
+        {'title':'CC Unsupported','url':'https://example.org/unsupported','category':'Grant','status':'listed','source':'Example public feed','evidence':{'schemaVersion':99,'costState':'source-reports-free-item','userVerificationState':'verified-by-user'}},
+        {'title':'CC Missing date','url':'https://example.org/no-date','category':'Grant','status':'listed','source':'Example public feed','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'not-reported'}},
+        {'title':'CC Conflicting dates','url':'https://example.org/conflicting','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2030-01-15','sampleOfferDeadline':'2030-01-16','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'conflicting'}},
+        {'title':'CC Free delivery sample','url':'https://example.org/free-delivery','category':'Free sample — official offer review required','status':'listed','source':'TrySpree by-mail sample listing','sampleRoute':'direct','sampleOfferUrl':'https://brand.example.org/request-delivery','sampleEvidenceUrl':'https://brand.example.org/delivery-terms','sampleEvidenceType':'official','sampleCheckedOn':fixture_day,'sampleCostEvidence':'free-delivery','evidence':{'schemaVersion':1,'sourceKind':'third-party-listing','costState':'source-reports-free-delivery','costCheckedOn':fixture_day,'deadlineState':'not-reported'}},
+    ]
+    def assert_card_order(card, title):
+        assert card.count()==1, title
+        children=card.evaluate("el=>Array.from(el.children).slice(0,3).map(x=>({tag:x.tagName,evidence:x.classList.contains('evidence-card'),source:x.classList.contains('evidence-source')}))")
+        assert len(children)==3 and children[0]['tag']=='H3' and children[1]['evidence'] and children[2]['source'], (title, children)
+        assert 'Source:' in card.locator('.evidence-source').inner_text(), title
+        assert card.locator('.evidence-source').inner_text().replace('Source:','').strip(), title
+        assert card.evaluate("el=>{const kids=Array.from(el.children);const actions=el.querySelector('.actions');return !actions||kids.indexOf(actions)>kids.indexOf(el.querySelector('.evidence-source'))}"), title
+    for mode,width in [('standard',390),('clear',320)]:
+        context=browser.new_context(viewport={'width':width,'height':900},service_workers='block')
+        context.route('**/data/discoveries.json*',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps(fixture)))
+        page=context.new_page()
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.goto('http://127.0.0.1:8765/',wait_until='networkidle')
+        if mode=='standard':
+            page.locator('#cvChooseStandard').click()
+        else:
+            page.locator('#cvChooseClear').click()
+            page.locator('#cvSize').select_option('40')
+            page.locator('#cvColor').select_option('yellow')
+            page.locator('#cvSave').click()
+            page.locator('#cvSkip').click()
+        page.evaluate("tab('discoveries')")
+        for title,label,blocked in [('CC Fee alert','Required fee recorded — blocked',True),('CC Future date','Source-reported deadline:',False),('CC Expired date','Expired — do not pursue',True),('CC Unsupported','Total cost not confirmed',False),('CC Missing date','No confirmed deadline',False),('CC Conflicting dates','Conflicting dates',False),('CC Free delivery sample','Source reports free delivery; item cost unconfirmed',False),('Unclaimed Property Search','Reference directory',True)]:
+            page.locator('#discoverySearch').fill(title)
+            card=page.locator('#discoveryList article').filter(has_text=title)
+            assert card.count()==1, title
+            assert label in card.locator('.evidence-card').inner_text(), title
+            assert card.locator('[data-add-discovery]').count()==(0 if blocked else 1),title
+            assert card.locator('h3').inner_text()==title
+            assert_card_order(card,title)
+            assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'),title
+        page.evaluate("tab('samples')")
+        page.locator('#sampleSearch').fill('NeilMed')
+        sample=page.locator('#sampleList article').filter(has_text='NeilMed')
+        assert 'Source reports a free item; delivery cost unconfirmed' in sample.locator('.evidence-card').inner_text()
+        assert_card_order(sample,'NeilMed')
+        assert 'Freeflys sample directory' in sample.locator('.evidence-source').inner_text()
+        page.locator('#sampleSearch').fill('CC Free delivery sample')
+        sample=page.locator('#sampleList article').filter(has_text='CC Free delivery sample')
+        assert 'Source reports free delivery; item cost unconfirmed' in sample.locator('.evidence-card').inner_text()
+        assert 'No confirmed deadline' in sample.locator('.evidence-card').inner_text()
+        assert_card_order(sample,'CC Free delivery sample')
+        assert 'TrySpree by-mail sample listing' in sample.locator('.evidence-source').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'sample card overflow'
+        page.evaluate("db.opportunities=[{id:'evidence-fee',title:'CC Fee alert',status:'pending',category:'Other',url:'https://example.org/fee-alert',cost:0,cash:50,prob:50,time:15}];render();tab('queue')")
+        page.locator('#vDecisionFilters [data-v-filter=check]').click()
+        approval=page.locator('#queueList .v-decision').filter(has_text='CC Fee alert')
+        assert 'Required fee recorded — blocked' in approval.locator('.evidence-card').inner_text()
+        assert approval.locator('[data-approve]').count()==0
+        assert_card_order(approval,'CC Fee alert')
+        assert 'Example public feed' in approval.locator('.evidence-source').inner_text()
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'approval card overflow'
+        assert not errors, errors
+        print('Integrated evidence cards passed',mode,width,'DOM reading order, source provenance, missing/conflicting deadlines, free delivery and fee/expiry action gates')
         context.close()
     browser.close()

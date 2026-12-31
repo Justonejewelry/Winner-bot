@@ -1,10 +1,14 @@
 /* Chica Ching service worker — offline app shell, never stale HTML forever.
    HTML + discovery data: network-first (cache fallback offline).
    Assets/icons: cache-first. Everything else GET: stale-while-revalidate. */
-const CACHE = 'winner-bot-os-v23';
+const CACHE = 'winner-bot-os-v24';
 const SHELL = [
   './',
   './index.html',
+  './scripts/discovery-evidence.js',
+  './assets/clearview/ching-today.jpg',
+  './assets/clearview/ching-samples.jpg',
+  './assets/clearview/ching-approval.jpg',
   './manifest.webmanifest',
   './assets/chica-ching-180.png',
   './assets/chica-ching-192.png',

@@ -1,0 +1,19 @@
+# ClearView verification
+- Draft PR #28. Do not merge or publish before checks are green and manual low-vision review.
+- Existing application script intentionally unchanged. Navigation-only voice allowlist; microphone is opt-in per command; no voice approval, claims, spend, account or data entry.
+- First-run high-contrast display chooser: Standard skips customization; ClearView opens its contrast/text/reading options. The chooser can be reopened anytime.
+- Screenshot guide uses public Chica Ching Standard captures from 2026-12-30: Today, Free Samples Center and Approval inbox. ClearView uses the same functionality in a simplified layout.
+- Automated: standard smoke + ClearView onboarding, persistence, single-offer UI, walkthrough images, navigation and non-microphone voice fallback; original approval regressions remain.
+- Manual gates: keyboard-only focus, VoiceOver/TalkBack, Windows Narrator/NVDA, physical microphone permission/denial, 200% text and 400% browser zoom, 320px reflow, all four palettes at each text size, view and dialog clipping, Android APK, and actual users with low vision. Verify no accidental action or approval. Review all status labels with color-independent contrast.
+
+## CC-003 engineering handoff, December 30, 2026
+- Standard selection immediately saves the choice and closes onboarding; first-run Escape and dismissing a guide without having chosen a mode do not persist an implicit choice. Unsaved ClearView changes are reverted when backing out, cancelling or pressing Escape.
+- ClearView selection previews customization; Save and continue persists settings then launches the optional six-step guide (if not previously completed or skipped). Skip/Finish persist guide status, and Settings → Display can replay the guide or change/customize the mode. A first-move panel links to ordinary discovery navigation after the first guide; no claims, approvals or spending actions are performed.
+- Retain existing Warm-on-dark preset for compatibility and add Black-on-yellow. ClearView content is centered at up to 680px; added skip link, accessible labels, preview border and mobile guide control wrapping. Existing help screenshots remain with descriptive alt text. Existing application script and fve-v1 records are unchanged. No new brand assets included; pending approval separately.
+- Added actual-script VM regression coverage for explicit choice, Escape, unsaved settings rollback, one-offer preference, optional guide progress, skipping/finishing/replay and record preservation. Expanded Playwright browser scenarios across 320/390/1440 widths. Complete local Node suite and JS syntax check pass. Browser launch attempted but local Chromium binary absent; run real browser smoke in GitHub Actions before considering release. Manual screen-reader, zoom/reflow, color, physical device and pilot testing remain required.
+- Remaining CC-003: opportunity evidence/status-card UX and date/cost presentation depend on CC-002 schema/fee PR; review Muse's remaining design specification against actual screens; keep existing approved Standard layout and no automatic external actions.
+
+## Muse review follow-up
+- Explicitly distinguish source-record counts (loaded dynamically when available) from verified opportunity counts. Free-sample instructions require official eligibility, item and delivery cost checks; unknown/unclear/unrecognized cost needs checking and known fees are skipped. Voice reads the same displayed copy.
+- Primary guide controls ordered Next/Back/Skip before Read/Show me; corrected the narrow-width grid cascade. No sticky controls, pending real 320px/400% zoom review; sticky actions can consume the small viewport. Added tests for the existing first-run heading and omitted Close control.
+- Actual screen-reader announcements and mobile/zoom layout still require device review; these changes are not release approval.

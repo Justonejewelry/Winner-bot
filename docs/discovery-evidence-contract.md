@@ -1,0 +1,18 @@
+# CC-002: public discovery evidence contract (v1)
+
+This additive contract describes the public index, not eligibility, user approval, winnings, permission, or availability. Existing source fields stay intact. Consumers must treat absent/unknown schema versions as unverified, retain the established fee/approval guards, and never replace the user's local review state with scanned data. No new account access, spending, claims, submissions, public publishing, or live network scan was performed for this draft.
+
+Each new scan adds `item.evidence` and top-level `evidenceSummary`.
+- sourceKind: directory, official-listing, previously-located, third-party-listing, unclassified-listing. Even official listings require eligibility and terms review. Directory status outranks the source name.
+- costState: not-applicable, unknown, unrecognized, known-fee, source-reports-free-item, source-reports-free-delivery. Only recent official sample research (within existing 14-day window, safe HTTPS evidence, supported route) qualifies for the two source-reported states. These never imply total $0. Known-fee is a rejection signal, not an authorization; the public registry does not currently emit this marker. No user confirmation may be synthesized.
+- deadlineState: not-applicable, not-reported, invalid (including anomalous), conflicting, expired, date-reported. A reported calendar date is not an open/verified opportunity; re-evaluate relative to local date before any action. Missing, conflicting and invalid deadlines require review, not automatic availability. Directory is not an actionable opportunity. The normalized deadline is empty when missing/invalid/conflicting.
+- eligibilityState: not-applicable or unverified; userVerificationState: not-applicable or not-verified. A separate local user-confirmed review could later indicate verified-by-user $0, subject to the fee guard and exact evidence match. Never import that state from the public index.
+- costCheckedOn: research date for qualifying official cost evidence; blank otherwise.
+- evidenceSummary counts source records by kind and cost/deadline/user-verification state. Do not advertise verified deals based on these counts.
+- Consumers retain original listing URL/source, research evidence URL, original dateState, and timestamp as provenance. No independent sponsor verification inferred from classifications.
+
+## Test evidence (Dec 30, 2026)
+16 Python tests (quality + intelligence), including a two-pass mocked collector, pass locally. Fixtures exercise directories, official vs third-party, unrecognized cost, explicit fee marker, stale/future/unsafe evidence, missing/anomalous/expired/conflicting deadlines and ensure no user-verified state. Replay against the existing 2026-12-30T12:50:15Z snapshot (not a new live crawl) produced 621 records: 389 official listings (313 grants and 76 refund notices), 119 directories, 102 third-party leads and 11 previously located campaigns. 492 actionable-candidate records have unknown cost; 8 source-reported free item and 2 source-reported free delivery. 502 non-directory records are not verified by the user; 119 directory records are not applicable. 310 reported dates, 176 missing, 15 invalid/anomalous, 119 directory not applicable, 1 expired by sample research. None should be advertised as verified opportunities.
+
+## Integration gates
+UI adapters and status cards pending Muse review; public snapshot unchanged and legacy indexes have no evidence field until a collector refresh. Integrate defensive fallback and local fee guard before showing badges; no behavior change in this producer-only draft. Run complete CI and manual review before considering merge. Justin alone authorizes release.
