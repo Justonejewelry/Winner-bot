@@ -471,3 +471,60 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  assert.equal(Object.keys(ctx.db.autoRun.completed).length,0);
  console.log('Passed durable guided completion migration, same-campaign aliases, one/daily/weekly limits, board overlap, skip and deadline regressions');
 }
+
+{
+/* CC-002 defensive public evidence adapter checks; no user actions or network. */
+const assert=require('node:assert/strict');
+const {readPublicEvidence:e}=require('../scripts/discovery-evidence.js');
+const today='2026-12-30';
+const record={status:'listed',source:'TrySpree by-mail sample listing',url:'https://example.org/offer',sampleRoute:'direct',sampleCostEvidence:'free-delivery',
+  sampleEvidenceType:'official',sampleEvidenceUrl:'https://brand.example/terms',
+  sampleCheckedOn:'2026-12-29',closeDate:'2026-12-31',
+  evidence:{schemaVersion:1,sourceKind:'third-party-listing',
+    eligibilityState:'unverified',userVerificationState:'not-verified',
+    costState:'source-reports-free-delivery',costCheckedOn:'2026-12-29',
+    deadlineState:'date-reported',deadline:'2026-12-31'}};
+const withEv=(patch,raw={})=>({...record,...raw,evidence:{...record.evidence,...patch}});
+const valid=e(record,today);
+assert.equal(valid.sourceKind,'third-party-listing');
+assert.equal(valid.costState,'source-reports-free-delivery');
+assert.equal(valid.deadlineState,'date-reported');
+assert.equal(valid.userVerificationState,'not-verified');
+assert.equal(e(withEv({eligibilityState:'eligible',userVerificationState:'verified-by-user'}),today).eligibilityState,'unverified');
+assert.equal(e(withEv({userVerificationState:'verified-by-user'}),today).userVerificationState,'not-verified');
+assert.equal(e({...record,evidence:undefined},today).costState,'unknown');
+assert.equal(e(withEv({schemaVersion:99}),today).schemaState,'unsupported');
+assert.equal(e(withEv({schemaVersion:99}),today).costState,'unknown');
+assert.equal(e(withEv({schemaVersion:'1'}),today).costState,'unknown');
+assert.equal(e({...record,status:'directory'},today).sourceKind,'directory');
+assert.equal(e({...record,status:'directory'},today).costState,'not-applicable');
+assert.equal(e(withEv({}, {sampleCostEvidence:'fee-required'}),today).costState,'known-fee');
+assert.equal(e(withEv({costState:'known-fee',schemaVersion:99}),today).costState,'known-fee');
+assert.equal(e(withEv({costState:'mystery'}),today).costState,'unrecognized');
+assert.equal(e(withEv({sourceKind:'verified-by-user'}),today).sourceKind,'unclassified-listing');
+assert.equal(e(withEv({sourceKind:'official-listing'},{source:'Grants.gov public API',url:'https://www.grants.gov/offer'}),today).sourceKind,'official-listing');
+assert.equal(e(withEv({sourceKind:'official-listing'},{source:'Grants.gov public API',url:'https://notgrants.gov/offer'}),today).sourceKind,'unclassified-listing');
+assert.equal(e(withEv({}, {sampleEvidenceUrl:'https://user@brand.example/terms'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleEvidenceUrl:'javascript:alert(1)'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleEvidenceType:'third-party'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleRoute:'stale'}),today).costState,'unknown');
+assert.equal(e(withEv({costCheckedOn:'2026-12-15'},{sampleCheckedOn:'2026-12-15'}),today).costState,'unknown');
+assert.equal(e(withEv({costCheckedOn:'2026-12-16'},{sampleCheckedOn:'2026-12-16'}),today).costState,'source-reports-free-delivery');
+assert.equal(e(withEv({costCheckedOn:'2027-01-01'},{sampleCheckedOn:'2027-01-01'}),today).costState,'unknown');
+assert.equal(e(withEv({costState:'source-reports-free-item'},{sampleCostEvidence:'free-item'}),today).costState,'source-reports-free-item');
+assert.equal(e(record,'2027-01-01').deadlineState,'expired');
+assert.equal(e(record,'2026-12-31').deadlineState,'date-reported');
+assert.equal(e(withEv({deadline:'2026-02-30'}),today).deadlineState,'invalid');
+assert.equal(e(withEv({deadline:''}),today).deadlineState,'invalid');
+assert.equal(e(withEv({deadline:'2027-01-01'}),today).deadlineState,'conflicting');
+assert.equal(e(withEv({},{sampleOfferDeadline:'2027-01-01'}),today).deadlineState,'conflicting');
+assert.equal(e(withEv({},{dateState:'anomalous'}),today).deadlineState,'invalid');
+assert.equal(e({closeDate:'2026-12-29'},today).deadlineState,'expired');
+assert.equal(e({closeDate:'2026-12-31'},today).deadlineState,'not-reported');
+assert.equal(e({},today).userVerificationState,'not-verified');
+assert.equal(e(null,today).costState,'unknown');
+assert.throws(()=>e(record,'bogus'),TypeError);
+const before=JSON.stringify(record);e(record,today);assert.equal(JSON.stringify(record),before);
+console.log('Passed 39 public evidence adapter assertions (legacy, fee, expiration, source claims and no user verification)');
+
+}
