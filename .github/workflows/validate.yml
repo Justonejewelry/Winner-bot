@@ -38,7 +38,9 @@ jobs:
           node --check /tmp/app.js
 
       - name: Run WINNER OS unit regressions
-        run: node tests/os-regression.cjs
+        run: |
+          node tests/os-regression.cjs
+          node tests/os-discovery-transport.cjs
       - name: Install browser test runtime
         run: |
           python3 -m pip install playwright
@@ -53,6 +55,7 @@ jobs:
             sleep 1
           done
           python3 tests/os-browser-smoke.py
+          python3 tests/os-discovery-provenance.py
 
       - name: Check v23 to v24 service-worker upgrade and offline reopen
         shell: bash

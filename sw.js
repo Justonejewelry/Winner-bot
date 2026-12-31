@@ -62,16 +62,37 @@ self.addEventListener('fetch', event => {
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   const isData = url.pathname.endsWith('/data/discoveries.json');
 
-  if (isHtml || isData) {
-    // Network-first: fresh when online, cached shell/data when offline.
+  if (isData) {
+    // Label the actual transport; navigator.onLine cannot distinguish cached fallback.
+    const label = (response, source) => {
+      const headers = new Headers(response.headers);
+      headers.set('X-Chica-Discovery-Source', source);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    };
+    event.respondWith(
+      fetch(req).then(res => {
+        if (!res.ok) return res;
+        const copy = res.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put('./data/discoveries.json', copy)).catch(() => {}));
+        return label(res, 'network');
+      }).catch(async () => {
+        const cached = await caches.match('./data/discoveries.json', { ignoreSearch: true });
+        return cached ? label(cached, 'cache') : Response.error();
+      })
+    );
+    return;
+  }
+
+  if (isHtml) {
+    // Network-first: fresh when online, cached shell when offline.
     event.respondWith(
       fetch(req)
         .then(res => {
           if (res.ok) { const copy = res.clone();
-          event.waitUntil(caches.open(CACHE).then(cache => cache.put(isHtml ? './index.html' : './data/discoveries.json', copy))); }
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put('./index.html', copy))); }
           return res;
         })
-        .catch(() => caches.match(isHtml ? './index.html' : './data/discoveries.json', { ignoreSearch: true }))
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }
