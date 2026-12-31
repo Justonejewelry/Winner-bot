@@ -545,7 +545,10 @@ with sync_playwright() as p:
         assert page.locator('#cvFirstMove').is_hidden()
         assert page.evaluate("localStorage.getItem('fve-v1')") == before
         page.locator('#cvNav').select_option('today')
-        assert page.locator('.metrics').is_hidden()
+        # There are two metrics groups (dashboard and sample tracker). Neither should be visible on ClearView Today.
+        assert page.locator('section.metrics').count() == 1
+        assert page.locator('section.metrics').is_hidden()
+        assert page.locator('.metrics:visible').count() == 0
         assert page.locator('#board').is_hidden()
         assert page.locator('#cvNav').is_visible()
         for view in ['today','board','discoveries','samples','queue','wins','settings']:
