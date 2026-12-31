@@ -612,6 +612,16 @@ with sync_playwright() as p:
         {'title':'CC Conflicting dates','url':'https://example.org/conflicting','category':'Grant','status':'listed','source':'Example public feed','closeDate':'2030-01-15','sampleOfferDeadline':'2030-01-16','evidence':{'schemaVersion':1,'sourceKind':'unclassified-listing','costState':'unknown','deadlineState':'conflicting'}},
         {'title':'CC Free delivery sample','url':'https://example.org/free-delivery','category':'Free sample — official offer review required','status':'listed','source':'TrySpree by-mail sample listing','sampleRoute':'direct','sampleOfferUrl':'https://brand.example.org/request-delivery','sampleEvidenceUrl':'https://brand.example.org/delivery-terms','sampleEvidenceType':'official','sampleCheckedOn':fixture_day,'sampleCostEvidence':'free-delivery','evidence':{'schemaVersion':1,'sourceKind':'third-party-listing','costState':'source-reports-free-delivery','costCheckedOn':fixture_day,'deadlineState':'not-reported'}},
     ]
+    fixture['items'] += [
+        {'id':'cc-t05-expired-sample','title':'CC Expired sample import','url':'https://example.org/expired-sample','category':'Free sample — official offer review required','status':'listed','source':'TrySpree by-mail sample listing','dateState':'none','closeDate':'','sampleOfferDeadline':'2020-01-01','evidence':{'schemaVersion':1,'sourceKind':'third-party-listing','costState':'unknown','deadlineState':'expired','deadline':'2020-01-01'}},
+        {'id':'cc-t05-fee-sample','title':'CC Fee sample import','url':'https://example.org/fee-sample','category':'Free sample — official offer review required','status':'listed','source':'TrySpree by-mail sample listing','sampleCostEvidence':'fee-required','evidence':{'schemaVersion':1,'sourceKind':'third-party-listing','costState':'known-fee','deadlineState':'not-reported'}},
+    ]
+    fixture['count'] = len(fixture['items'])
+    kinds = {}
+    for item in fixture['items']:
+        kind = 'directory' if item.get('status') == 'directory' else item.get('evidence',{}).get('sourceKind','unclassified-listing')
+        kinds[kind] = kinds.get(kind,0)+1
+    fixture['evidenceSummary'] = {'schemaVersion':1,'sourceRecords':fixture['count'],'sourceKinds':kinds}
     def assert_card_order(card, title):
         assert card.count()==1, title
         children=card.evaluate("el=>Array.from(el.children).slice(0,3).map(x=>({tag:x.tagName,evidence:x.classList.contains('evidence-card'),source:x.classList.contains('evidence-source')}))")
@@ -644,7 +654,19 @@ with sync_playwright() as p:
             assert card.locator('h3').inner_text()==title
             assert_card_order(card,title)
             assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'),title
+        assert f"{fixture['count']} source records" in page.locator('#discoveryMeta').inner_text()
+        assert f"{kinds.get('directory',0)} reference director" in page.locator('#discoveryMeta').inner_text()
         page.evaluate("tab('samples')")
+        assert '2 held back: 1 expired / 1 required fee' in page.locator('#sampleImportStatus').inner_text()
+        assert page.evaluate("!db.sampleRequests.some(x=>['CC Expired sample import','CC Fee sample import'].includes(x.title))")
+        # Preserve a previous saved sample instead of deleting or auto-importing it again.
+        page.evaluate("""db.sampleRequests.push({id:'cc-t05-history',title:'CC Expired sample import',url:'https://example.org/expired-sample',category:'Free sample',status:'Received',cost:'unknown',notes:'Preserve historical record'});renderSamples()""")
+        page.locator('#sampleSearch').fill('CC Expired sample import')
+        history = page.locator('#sampleList article').filter(has_text='CC Expired sample import')
+        assert 'Saved earlier — check before acting' in history.inner_text()
+        assert history.locator('[data-sample-status],[data-auto-sample]').count()==0
+        assert page.evaluate("db.sampleRequests.find(x=>x.id==='cc-t05-history').status")=='Received'
+        assert page.evaluate('document.body.scrollWidth <= innerWidth + 1'), 'sample history overflow'
         page.locator('#sampleSearch').fill('NeilMed')
         sample=page.locator('#sampleList article').filter(has_text='NeilMed')
         assert 'Source reports a free item; delivery cost unconfirmed' in sample.locator('.evidence-card').inner_text()
