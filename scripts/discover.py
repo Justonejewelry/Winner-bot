@@ -399,7 +399,8 @@ except Exception as exc:
 # Match exact independently researched campaign links and retain source listing identity.
 registry = load_registry()
 sample_registry = load_sample_registry()
-scan_day = datetime.now(timezone.utc).date()
+scan_now = datetime.now(timezone.utc)
+scan_day = scan_now.date()
 for item in items:
     if "sweepstakes" in item.get("category", "").lower() and item.get("status") != "directory":
         apply_curated_link(item, registry, scan_day)
@@ -407,7 +408,7 @@ for item in items:
 
 # Short RSS feeds may stop listing campaigns before official deadlines. Keep
 # recently researched, dated campaigns as separately attributed references.
-retained = list(retained_campaigns(items, registry, scan_day))
+retained = list(retained_campaigns(items, registry, scan_day, scan_now))
 for item in retained:
     add_item(item)
 source_result(CAMPAIGN_LIBRARY_NAME, CAMPAIGN_LIBRARY_URL, "directory", len(retained))
@@ -427,7 +428,7 @@ for item in items:
             source_names.add(item.get("source", "Unknown source"))
         prior["alsoFoundAt"] = sorted(source_names)
         if not prior.get("entryUrl") and (item.get("entryUrl") or item.get("entryLinkStatus") == "rules-located"):
-            prior.update({k: v for k, v in item.items() if k.startswith("entryLink") or k in ("entryUrl", "rulesUrl", "entryFrequency", "entryMethod")})
+            prior.update({k: v for k, v in item.items() if k.startswith("entryLink") or k in ("entryUrl", "rulesUrl", "entryFrequency", "entryMethod", "entryResetZone", "entryActionLimit", "entryClosesAt", "entryDrawingEntries")})
         if len(item.get("summary", "")) > len(prior.get("summary", "")):
             prior["summary"] = item["summary"]
 
@@ -445,12 +446,14 @@ for item in dedup.values():
     if entry_key and entry_key in entries:
         prior = entries[entry_key]
         prior["alsoFoundAt"] = sorted(set(prior.get("alsoFoundAt", [])) | {item.get("source", "Unknown source")} | set(item.get("alsoFoundAt", [])))
+        if item.get("entryResetZone") and item.get("entryLinkStatus") == "sponsor-located" and clean_title(item.get("title")) == clean_title(prior.get("title")):
+            prior.update({k: item[k] for k in ("entryResetZone", "entryActionLimit", "entryClosesAt", "entryDrawingEntries", "entryFrequency", "rulesUrl", "closeDate", "entryLinkStatus", "entryLinkEvidence", "entryLinkCheckedOn", "entryLinkNote") if k in item})
         continue
     if entry_key:
         entries[entry_key] = item
     records.append(item)
 for item in records:
-    annotate_quality(item)
+    annotate_quality(item, scan_now)
 
 # Fixed directories are recorded explicitly, not described as live checks.
 for item in items:

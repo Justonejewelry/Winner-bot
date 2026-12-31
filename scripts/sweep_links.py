@@ -3,9 +3,10 @@ import hashlib
 import ipaddress
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone, time
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.parse import urljoin, urlsplit
 from intelligence import canonical_url
 
@@ -111,6 +112,28 @@ def load_registry(path=None):
         return {}
 
 
+def verified_daily_window(row):
+    """Only explicitly curated midnight-to-midnight daily limits. No inferred timezone."""
+    if row.get("entryFrequency") != "daily" or type(row.get("entryActionLimit")) is not int or row.get("entryActionLimit") != 1:
+        return {}
+    zone, cutoff = row.get("entryResetZone"), row.get("entryClosesAt")
+    if zone not in ("America/Los_Angeles", "America/New_York", "America/Chicago", "America/Denver"):
+        return {}
+    if not isinstance(cutoff, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", cutoff):
+        return {}
+    try:
+        instant = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
+        if instant.astimezone(ZoneInfo(zone)).date().isoformat() != row.get("closeDate"):
+            return {}
+    except (ValueError, TypeError):
+        return {}
+    result = {"entryResetZone": zone, "entryActionLimit": 1, "entryClosesAt": cutoff}
+    units = row.get("entryDrawingEntries")
+    if type(units) is int and 1 <= units <= 10000:
+        result["entryDrawingEntries"] = units
+    return result
+
+
 def apply_curated_link(item, registry, today=None):
     """Match a current listing exactly, not just a brand name or guessed URL."""
     today = today or date.today()
@@ -143,6 +166,8 @@ def apply_curated_link(item, registry, today=None):
         item["closeDate"] = str(close)
     if row.get("entryFrequency") in ("daily", "weekly", "one"):
         item["entryFrequency"] = row["entryFrequency"]
+    if entry and rules:
+        item.update(verified_daily_window(row))
 
 
 # Registry records are research references, not fresh network checks. A limited
@@ -153,7 +178,7 @@ CAMPAIGN_LIBRARY_URL = "https://github.com/Justonejewelry/Winner-bot/blob/main/d
 RETENTION_DAYS = 30
 
 
-def retained_campaigns(items, registry, today=None):
+def retained_campaigns(items, registry, today=None, now=None):
     """Yield registry-only campaigns with a known deadline and recent research.
 
     A listing already present in this scan (even with a changed title) takes
@@ -161,6 +186,7 @@ def retained_campaigns(items, registry, today=None):
     campaign. Network availability is deliberately not inferred.
     """
     today = today or date.today()
+    now = now or datetime.combine(today, time.min, tzinfo=timezone.utc)
     seen = {canonical_url(item.get("url")) for item in items}
     for key, row in registry.items():
         if key in seen:
@@ -170,7 +196,9 @@ def retained_campaigns(items, registry, today=None):
             close = date.fromisoformat(row["closeDate"])
         except (ValueError, KeyError, TypeError):
             continue
-        if close < today or checked > today or (today - checked).days > RETENTION_DAYS:
+        window = verified_daily_window(row) if row.get("entryUrl") and row.get("rulesUrl") else {}
+        ended = (now >= datetime.fromisoformat(window["entryClosesAt"].replace("Z", "+00:00"))) if window else close < today
+        if ended or checked > today or (today - checked).days > RETENTION_DAYS:
             continue
         link = str(row.get("listingUrl") or "")
         if not key or key != canonical_url(link) or not row.get("title"):

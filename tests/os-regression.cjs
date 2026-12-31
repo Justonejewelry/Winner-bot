@@ -425,7 +425,7 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  const today='2026-12-29',date=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
  const ctx={URL,localDateStr:d=>d?d.toISOString().slice(0,10):today,parseDiscoveryDate:x=>x||'',db:{autoRun:null,sampleRequests:[],opportunities:[],sampleProfile:{}},discoveryData:{items:[]},sweepIs:x=>x.category==='Sweepstakes',sweepCurrent:x=>({entry:x.entryUrl||'',expired:!!x.expired}),sampleOfferInfo:x=>({offer:x?.entryUrl||''}),reviewSourceUrl:x=>/^https:\/\//.test(x||'')?x:''};
  vm.createContext(ctx);
- vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sanitizeAutoRun','function reviewSourceUrl')+'\nthis.a={sanitizeAutoRun,autoValidDate,autoKey,autoRemember,autoHistory,autoRecorded,autoAliases,autoEnroll,autoUnenroll,autoNextDue,autoIsDue,autoDueItems,autoBoardDone};',ctx);
+ vm.runInContext(extract('function normalizeUrl','function isDuplicateOpportunity')+extract('function sponsorDay','function sweepInfo')+extract('function sanitizeAutoRun','function reviewSourceUrl')+'\nthis.a={sanitizeAutoRun,autoValidDate,autoKey,autoRemember,autoHistory,autoRecorded,autoAliases,autoEnroll,autoUnenroll,autoNextDue,autoIsDue,autoDueItems,autoBoardDone,autoBoardDue,sponsorDay,sweepWindow,sponsorWindowLabel};',ctx);
  const a=ctx.a,one={kind:'sweep',title:'One',url:'https://example.org/listing',entryUrl:'https://sponsor.example/entry?campaign=A',frequency:'one'};
  const key=a.autoKey(one.kind,one.url),alias={...one,url:'https://example.org/another-listing',entryUrl:one.entryUrl+'#tracking'};
  const aliasKey=a.autoKey(alias.kind,alias.url);
@@ -469,5 +469,39 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  a.autoEnroll(key,daily);
  assert(!a.autoIsDue(ctx.db.autoRun.items[key],today,key));assert(a.autoIsDue(ctx.db.autoRun.items[key],date(today,1),key));
  assert.equal(Object.keys(ctx.db.autoRun.completed).length,0);
+ // Explicit sponsor timing: device day is already Dec 30 while Pacific is Dec 29.
+ const pt={...daily,entryLinkStatus:'sponsor-located',entryFrequency:'daily',entryResetZone:'America/Los_Angeles',entryActionLimit:1,entryDrawingEntries:25,entryClosesAt:'2027-01-01T07:59:00Z',deadline:'2026-12-31'};
+ const at=Date.parse('2026-12-30T07:50:00Z'),reset=Date.parse('2026-12-30T08:00:00Z');
+ ctx.db.autoRun=a.sanitizeAutoRun(null);
+ assert.equal(a.sweepWindow(pt).limit,1);assert.equal(a.sweepWindow(pt).draw,25);
+ assert(a.sponsorWindowLabel(a.sweepWindow(pt)).includes('25 drawing entries per action'));
+ assert.equal(a.sponsorDay(reset-1,'America/Los_Angeles'),'2026-12-29');
+ assert.equal(a.sponsorDay(reset,'America/Los_Angeles'),'2026-12-30');
+ assert.equal(a.sponsorDay(Date.parse('2026-12-30T04:59:59Z'),'America/New_York'),'2026-12-29');
+ assert.equal(a.sponsorDay(Date.parse('2026-12-30T05:00:00Z'),'America/New_York'),'2026-12-30');
+ assert.equal(a.sponsorDay(Date.parse('2027-03-15T06:59:59Z'),'America/Los_Angeles'),'2027-03-14');
+ assert.equal(a.sponsorDay(Date.parse('2027-03-15T07:00:00Z'),'America/Los_Angeles'),'2027-03-15');
+ a.autoEnroll(key,pt);a.autoRemember(ctx.db.autoRun,a.autoAliases(pt,key),'2026-12-30',false,'2026-12-31',at);
+ assert(!a.autoIsDue(pt,'2026-12-30',key,reset-1));assert(a.autoIsDue(pt,'2026-12-30',key,reset));
+ assert(!a.autoIsDue(pt,'2026-12-30',key,at-1));
+ ctx.db.autoRun=a.sanitizeAutoRun(JSON.parse(JSON.stringify(ctx.db.autoRun)));
+ assert(a.autoIsDue(pt,'2026-12-30',key,reset));
+ assert(!a.autoIsDue(pt,'2027-01-01',key,Date.parse(pt.entryClosesAt)));
+ assert(a.autoIsDue(pt,'2027-01-01',key,Date.parse(pt.entryClosesAt)-1));
+ ctx.db.autoRun=a.sanitizeAutoRun(null);
+ a.autoRemember(ctx.db.autoRun,a.autoAliases(pt,key),'2026-12-29',false,'2026-12-30');
+ assert(!a.autoIsDue(pt,'2026-12-30',key,reset));assert(a.autoIsDue(pt,'2026-12-31',key,reset+86400000));
+ ctx.db.autoRun=a.sanitizeAutoRun(null);
+ const board={...pt,category:'Sweepstakes',status:'approved',freeEntryVerified:true,dailyLimit:25,entryHistory:[{date:'2026-12-30',loggedAt:at}]};
+ ctx.db.opportunities=[board];
+ assert(!a.autoBoardDue(board,'2026-12-30',reset-1));
+ assert(a.autoBoardDue(board,'2026-12-30',reset));
+ assert(!a.autoIsDue({...pt,url:alias.url},'2026-12-30',aliasKey,reset-1));
+ assert(!a.autoBoardDue(board,'2026-12-30',reset-1,{autoRun:null,opportunities:[board]}));
+ ctx.db.opportunities=[];
+ a.autoRemember(ctx.db.autoRun,a.autoAliases(daily,key),'2026-12-30',false,'2026-12-31',at);
+ assert(!a.autoIsDue(daily,'2026-12-31',key,at+24*3600000));
+ assert(a.autoIsDue(daily,'2026-12-31',key,at+25*3600000));
+ console.log('Passed sponsor midnight (PT/ET and DST), cutoff, 25 drawing entries vs 1 action, legacy date hold, alias board overlap and unknown reset checks');
  console.log('Passed durable guided completion migration, same-campaign aliases, one/daily/weekly limits, board overlap, skip and deadline regressions');
 }
