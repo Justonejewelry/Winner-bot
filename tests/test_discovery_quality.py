@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from discovery_quality import classify_eligibility, normalize_deadline, annotate_quality
+from discovery_quality import classify_eligibility, normalize_deadline, annotate_quality, classify_evidence, evidence_summary
 
 
 class DiscoveryQualityTests(unittest.TestCase):
@@ -48,6 +48,44 @@ class DiscoveryQualityTests(unittest.TestCase):
         item = annotate_quality({"title": "Example", "url": "https://example.org", "source": "USA.gov", "summary": "A listing"})
         self.assertGreaterEqual(item["qualityScore"], 0)
         self.assertLessEqual(item["qualityScore"], 100)
+
+    def test_public_evidence_cannot_self_verify(self):
+        today = date(2026, 12, 30)
+        record = {"status": "listed", "source": "TrySpree by-mail sample listing",
+                  "sampleCostEvidence": "free-delivery", "sampleEvidenceType": "official",
+                  "sampleEvidenceUrl": "https://brand.example/offer", "sampleCheckedOn": "2026-12-29",
+                  "sampleRoute": "direct", "closeDate": "2026-12-31"}
+        e = classify_evidence(record, today)
+        self.assertEqual(e["sourceKind"], "third-party-listing")
+        self.assertEqual(e["costState"], "source-reports-free-delivery")
+        self.assertEqual(e["deadlineState"], "date-reported")
+        self.assertEqual(e["eligibilityState"], "unverified")
+        self.assertEqual(e["userVerificationState"], "not-verified")
+        for overrides in ({"sampleCheckedOn": "2026-12-01"}, {"sampleCheckedOn": "2027-01-01"},
+                          {"sampleEvidenceUrl": "javascript:alert(1)"}, {"sampleEvidenceType":"source-reported"},
+                          {"sampleRoute":"stale"}):
+            self.assertEqual(classify_evidence({**record, **overrides}, today)["costState"], "unknown")
+        self.assertEqual(classify_evidence({**record,"sampleCostEvidence":"free-item"},today)["costState"],"source-reports-free-item")
+        self.assertEqual(classify_evidence({**record,"sampleCostEvidence":"fee-required"},today)["costState"],"known-fee")
+        self.assertEqual(classify_evidence({**record,"sampleCostEvidence":"mystery"},today)["costState"],"unrecognized")
+        self.assertEqual(classify_evidence({**record,"sampleCostEvidence":None},today)["costState"],"unknown")
+
+    def test_source_and_deadline_states(self):
+        today = date(2026, 12, 30)
+        self.assertEqual(classify_evidence({"status":"directory"},today)["sourceKind"],"directory")
+        self.assertEqual(classify_evidence({"status":"directory"},today)["deadlineState"],"not-applicable")
+        official = {"source":"Grants.gov public API","url":"https://www.grants.gov/search-results-detail/1"}
+        self.assertEqual(classify_evidence(official,today)["sourceKind"],"official-listing")
+        self.assertNotEqual(classify_evidence({**official,"url":"https://notgrants.gov/example"},today)["sourceKind"],"official-listing")
+        self.assertEqual(classify_evidence({},today)["deadlineState"],"not-reported")
+        self.assertEqual(classify_evidence({"closeDate":"2026-12-29"},today)["deadlineState"],"expired")
+        self.assertEqual(classify_evidence({"dateState":"anomalous","closeDate":""},today)["deadlineState"],"invalid")
+        self.assertEqual(classify_evidence({"closeDate":"2026-12-31","sampleOfferDeadline":"2027-01-01"},today)["deadlineState"],"conflicting")
+        rows = [{"evidence":classify_evidence(row,today)} for row in (official,{"status":"directory"},{})]
+        summary = evidence_summary(rows)
+        self.assertEqual(summary["sourceRecords"],3)
+        self.assertEqual(summary["sourceKinds"],{"official-listing":1,"directory":1,"unclassified-listing":1})
+        self.assertEqual(summary["userVerificationStates"],{"not-verified":2,"not-applicable":1})
 
 
 if __name__ == "__main__":

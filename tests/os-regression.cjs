@@ -373,10 +373,38 @@ assert(!g.autoReviewReady(gate,source.url,[true,true,true]));
 assert(!g.autoReviewReady(gate,'https://brand.example.org/terms',[true,false,true]));
 assert(g.autoReviewReady(gate,'https://brand.example.org/terms',[true,true,true]));
 const signature=gate.signature;
-for(const update of [{cost:'fee'},{requiredCost:2},{status:'Closed'},{deadline:'2026-12-28'},{url:'javascript:alert(1)'},{geography:'state',states:['CA']},{mismatch:true}]){
+for(const update of [{cost:'fee'},{requiredCost:2},{cost:'5'},{requiredCost:'2.50'},{shippingCost:'$4.99'},{requiredCost:'FEE'},{shippingCost:'USD 3.25'},{status:'Closed'},{deadline:'2026-12-28'},{url:'javascript:alert(1)'},{geography:'state',states:['CA']},{mismatch:true}]){
  const row={...source,...update};
  assert(g.reviewKnownBlock(row,'2026-12-29'),JSON.stringify(update));
 }
+for(const cost of [0,'0','0.00','$0.00','unknown','free','',null,undefined]){
+ assert.equal(g.reviewKnownBlock({...source,cost},'2026-12-29'),'',String(cost));
+}
+// Extended formats and malformed data must never bypass the guided-review gate.
+for(const field of ['cost','requiredCost','shippingCost']){
+ for(const value of ['5 USD','.50','5.','1,000','+5',' USD 12.50 ','$5 shipping','fee: $5','5 dollars',true,false,[],{amount:5},-1,'-1',NaN,Infinity,'1e2']){
+  assert(g.reviewKnownBlock({...source,[field]:value},'2026-12-29'),field+': '+String(value));
+ }
+ for(const value of [0,'0','0.00','0 USD','USD 0.00','+0','$.00','unknown','free','  ','',null,undefined]){
+  assert.equal(g.reviewKnownBlock({...source,[field]:value},'2026-12-29'),'',field+': '+String(value));
+ }
+}
+assert.equal(g.reviewKnownBlock({...source,requiredCost:true},'2026-12-29'),'Recorded cost format is unrecognized. Recheck the source before guided review.');
+for(const fee of [{requiredCost:'5 USD'},{shippingCost:'$5 shipping'},{cost:{amount:5}},{requiredCost:true}]){
+ Object.assign(source,fee);
+ assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]),JSON.stringify(fee));
+ for(const field of Object.keys(fee))delete source[field];
+ source.cost='unknown';
+}
+for(const fee of [{requiredCost:'1.25'},{shippingCost:'$3.99'},{cost:'5.00'}]){
+ Object.assign(source,fee);
+ assert(!g.autoReviewReady(g.autoReviewGate(enrolled),'https://brand.example.org/terms',[true,true,true]),JSON.stringify(fee));
+ for(const field of Object.keys(fee))delete source[field];
+ source.cost='unknown';
+}
+source.shippingCost='unknown';const withShipping=g.autoReviewGate(enrolled).signature;
+source.shippingCost='0';assert.notEqual(g.autoReviewGate(enrolled).signature,withShipping);
+delete source.shippingCost;
 assert(!g.reviewTermsUrl('https://bit.ly/example'));
 assert(!g.reviewTermsUrl('http://brand.example.org/offer'));
 source.notes='Shipping terms updated';assert.notEqual(g.autoReviewGate(enrolled).signature,signature);
@@ -470,4 +498,186 @@ console.log('Passed official testing-directory provenance, deduplication and saf
  assert(!a.autoIsDue(ctx.db.autoRun.items[key],today,key));assert(a.autoIsDue(ctx.db.autoRun.items[key],date(today,1),key));
  assert.equal(Object.keys(ctx.db.autoRun.completed).length,0);
  console.log('Passed durable guided completion migration, same-campaign aliases, one/daily/weekly limits, board overlap, skip and deadline regressions');
+}
+
+{
+ // Exercise the actual ClearView script in a minimal DOM harness; browser tests cover real layout/focus.
+ const clear=html.match(/<script id="clearview-script">([\s\S]*?)<\/script>/)?.[1];
+ assert(clear,'ClearView script missing');
+ assert.match(html,/<div class="cv-actions"><button id="cvNext"[^>]*>Next<\/button><button id="cvPrev"[^>]*>Back<\/button><button id="cvSkip"[^>]*>Skip guide<\/button><button id="cvSpeak"[^>]*>Read this step<\/button><button id="cvVisit"[^>]*>Show me<\/button>/);
+ function launchClearView(initial,items=[]){
+  const key='chica.clearview.v1',store=new Map([['fve-v1','existing-records']]),nodes=new Map(),timers=[];
+  if(initial!==undefined)store.set(key,JSON.stringify(initial));
+  const state={active:null};
+  class MockNode{
+   constructor(id){this.id=id;this.hidden=false;this.value='';this.checked=false;this.disabled=false;this.open=false;this.dataset={};this.childNodes=[{textContent:id}];this.events={};this.attrs={};const classes=new Set();this.classList={toggle:(k,on)=>on?classes.add(k):classes.delete(k),contains:k=>classes.has(k)};this.style={setProperty:()=>{}};this.isConnected=true}
+   setAttribute(k,v){this.attrs[k]=String(v)}
+   removeAttribute(k){delete this.attrs[k]}
+   focus(){state.active=this}
+   scrollIntoView(){}
+   append(){}
+   querySelector(){return this}
+   addEventListener(name,cb){this.events[name]=cb}
+   showModal(){this.open=true}
+   close(){this.open=false;this.events.close?.()}
+   cancel(){this.events.cancel?.({preventDefault(){}});if(this.open)this.close()}
+   click(){this.onclick?.()}
+  }
+  const get=id=>{if(['discoveryList','sampleList'].includes(id))return null;assert(html.includes('id="'+id+'"')||id==='root'||id==='body',id+' not in HTML');if(!nodes.has(id))nodes.set(id,new MockNode(id));return nodes.get(id)};
+  const root=get('root'),body=get('body');body.dataset.view='today';
+  const nav=['today','discoveries','samples','sweepstakes','settings'].map(view=>{const b=get(view);b.dataset.tab=view;b.onclick=()=>{body.dataset.view=view};return b});
+  const document={documentElement:root,body,get activeElement(){return state.active},getElementById:get,querySelectorAll:sel=>sel==='.tabs [data-tab]'?nav:[],querySelector:sel=>sel==='dialog[open]'&&get('cvDialog').open?get('cvDialog'):null,createElement:()=>new MockNode('new')};
+  const ctx={document,discoveryData:{items},window:{},URLSearchParams,location:{search:''},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},MutationObserver:class{observe(){}},setTimeout:fn=>timers.push(fn),requestAnimationFrame:fn=>fn()};
+  vm.createContext(ctx);vm.runInContext(clear,ctx);for(const fn of timers.splice(0))fn();
+  return {get,root,store,key,body,state};
+ }
+ let h=launchClearView();
+ assert(h.get('cvDialog').open,'first-run chooser must open');
+ assert(h.get('cvSetup').hidden);
+ assert(h.get('cvClose').hidden,'first-run chooser has no close control');
+ h.get('cvDialog').cancel();
+ assert(!h.store.has(h.key),'Escape must not persist an unchosen display');
+ h.get('cvTour').click();h.get('cvSkip').click();
+ assert(!h.store.has(h.key),'Replay after unchosen Escape may not persist an implicit choice');
+ h=launchClearView();
+ h.get('cvChooseClear').click();
+ assert.equal(h.get('cvHeading').textContent,'Make ClearView yours');
+ assert(h.get('cvClose').hidden,'first-run setup must not have a close control');
+ assert(h.root.classList.contains('cv'));
+ assert.equal(h.get('cvOne').checked,true,'first ClearView setup defaults to one offer');
+ h.get('cvColor').value='yellowlight';h.get('cvColor').onchange();
+ h.get('cvDialog').cancel();
+ assert(!h.root.classList.contains('cv'),'cancel setup rolls preview back');
+ assert(!h.store.has(h.key));
+ h.get('cvOpen').click();h.get('cvChooseClear').click();
+ h.get('cvColor').value='yellowlight';h.get('cvColor').onchange();
+ h.get('cvSave').click();
+ assert(h.get('cvDialog').open&&!h.get('cvGuide').hidden);
+ assert.equal(h.get('cvStep').textContent,'Step 1 of 6');
+ assert.equal(h.state.active.id,'cvTitle');
+ assert.equal(JSON.parse(h.store.get(h.key)).guide,'new');
+ h.get('cvNext').click();assert.match(h.get('cvText').textContent,/Index counts represent source records, not verified opportunities/);
+ h.get('cvSkip').click();
+ assert(!h.get('cvDialog').open);
+ assert.equal(JSON.parse(h.store.get(h.key)).guide,'skipped');
+ assert.equal(h.get('cvFirstMove').hidden,false);
+ h.get('cvFirstAll').click();
+ assert.equal(h.body.dataset.view,'discoveries');
+ assert(h.get('cvFirstMove').hidden);
+ assert.equal(h.store.get('fve-v1'),'existing-records');
+ const saved=JSON.parse(h.store.get(h.key));
+ h=launchClearView(saved,[{},{}]);
+ assert(!h.get('cvDialog').open,'saved choice suppresses first run');
+ assert.equal(h.root.dataset.cvColor,'yellowlight');
+ h.get('cvDisplaySetup').click();h.get('cvColor').value='black';h.get('cvColor').onchange();h.get('cvClose').click();
+ assert.equal(h.root.dataset.cvColor,'yellowlight');
+ assert.equal(JSON.parse(h.store.get(h.key)).color,'yellowlight');
+ h.get('cvDisplayReplay').click();
+ h.get('cvNext').click();assert.match(h.get('cvText').textContent,/2 source records.*not a count of verified opportunities/);
+ h.get('cvNext').click();h.get('cvNext').click();
+ assert.match(h.get('cvText').textContent,/unknown, unclear or unrecognized/);assert.match(h.get('cvText').textContent,/Skip known fees/);assert.match(h.get('cvText').textContent,/verified eligibility, the item and delivery costs/);
+ for(let i=0;i<3;i++)h.get('cvNext').click();
+ assert.equal(JSON.parse(h.store.get(h.key)).guide,'done');
+ h.get('cvOpen').click();h.get('cvChooseStandard').click();
+ assert(!h.root.classList.contains('cv'));
+ assert.equal(JSON.parse(h.store.get(h.key)).mode,'standard');
+ assert.equal(h.store.get('fve-v1'),'existing-records');
+ h=launchClearView();
+ h.get('cvChooseStandard').click();
+ assert(!h.get('cvDialog').open);
+ assert.equal(JSON.parse(h.store.get(h.key)).mode,'standard');
+ console.log('Passed ClearView first-choice dismissal, preview rollback, optional guided onboarding, replay and record preservation assertions');
+}
+
+{
+/* CC-002 defensive public evidence adapter checks; no user actions or network. */
+const assert=require('node:assert/strict');
+const {readPublicEvidence:e}=require('../scripts/discovery-evidence.js');
+const today='2026-12-30';
+const record={status:'listed',source:'TrySpree by-mail sample listing',url:'https://example.org/offer',sampleRoute:'direct',sampleCostEvidence:'free-delivery',
+  sampleEvidenceType:'official',sampleEvidenceUrl:'https://brand.example/terms',
+  sampleCheckedOn:'2026-12-29',closeDate:'2026-12-31',
+  evidence:{schemaVersion:1,sourceKind:'third-party-listing',
+    eligibilityState:'unverified',userVerificationState:'not-verified',
+    costState:'source-reports-free-delivery',costCheckedOn:'2026-12-29',
+    deadlineState:'date-reported',deadline:'2026-12-31'}};
+const withEv=(patch,raw={})=>({...record,...raw,evidence:{...record.evidence,...patch}});
+const valid=e(record,today);
+assert.equal(valid.sourceKind,'third-party-listing');
+assert.equal(valid.costState,'source-reports-free-delivery');
+assert.equal(valid.deadlineState,'date-reported');
+assert.equal(valid.userVerificationState,'not-verified');
+assert.equal(e(withEv({eligibilityState:'eligible',userVerificationState:'verified-by-user'}),today).eligibilityState,'unverified');
+assert.equal(e(withEv({userVerificationState:'verified-by-user'}),today).userVerificationState,'not-verified');
+assert.equal(e({...record,evidence:undefined},today).costState,'unknown');
+assert.equal(e(withEv({schemaVersion:99}),today).schemaState,'unsupported');
+assert.equal(e(withEv({schemaVersion:99}),today).costState,'unknown');
+assert.equal(e(withEv({schemaVersion:'1'}),today).costState,'unknown');
+assert.equal(e({...record,status:'directory'},today).sourceKind,'directory');
+assert.equal(e({...record,status:'directory'},today).costState,'not-applicable');
+assert.equal(e(withEv({}, {sampleCostEvidence:'fee-required'}),today).costState,'known-fee');
+assert.equal(e(withEv({costState:'known-fee',schemaVersion:99}),today).costState,'known-fee');
+assert.equal(e(withEv({costState:'mystery'}),today).costState,'unrecognized');
+assert.equal(e(withEv({sourceKind:'verified-by-user'}),today).sourceKind,'unclassified-listing');
+assert.equal(e(withEv({sourceKind:'official-listing'},{source:'Grants.gov public API',url:'https://www.grants.gov/offer'}),today).sourceKind,'official-listing');
+assert.equal(e(withEv({sourceKind:'official-listing'},{source:'Grants.gov public API',url:'https://notgrants.gov/offer'}),today).sourceKind,'unclassified-listing');
+assert.equal(e(withEv({}, {sampleEvidenceUrl:'https://user@brand.example/terms'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleEvidenceUrl:'javascript:alert(1)'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleEvidenceType:'third-party'}),today).costState,'unknown');
+assert.equal(e(withEv({}, {sampleRoute:'stale'}),today).costState,'unknown');
+assert.equal(e(withEv({costCheckedOn:'2026-12-15'},{sampleCheckedOn:'2026-12-15'}),today).costState,'unknown');
+assert.equal(e(withEv({costCheckedOn:'2026-12-16'},{sampleCheckedOn:'2026-12-16'}),today).costState,'source-reports-free-delivery');
+assert.equal(e(withEv({costCheckedOn:'2027-01-01'},{sampleCheckedOn:'2027-01-01'}),today).costState,'unknown');
+assert.equal(e(withEv({costState:'source-reports-free-item'},{sampleCostEvidence:'free-item'}),today).costState,'source-reports-free-item');
+assert.equal(e(record,'2027-01-01').deadlineState,'expired');
+assert.equal(e(record,'2026-12-31').deadlineState,'date-reported');
+assert.equal(e(withEv({deadline:'2026-02-30'}),today).deadlineState,'invalid');
+assert.equal(e(withEv({deadline:''}),today).deadlineState,'invalid');
+assert.equal(e(withEv({deadline:'2027-01-01'}),today).deadlineState,'conflicting');
+assert.equal(e(withEv({},{sampleOfferDeadline:'2027-01-01'}),today).deadlineState,'conflicting');
+assert.equal(e(withEv({},{dateState:'anomalous'}),today).deadlineState,'invalid');
+assert.equal(e({closeDate:'2026-12-29'},today).deadlineState,'expired');
+assert.equal(e({closeDate:'2026-12-31'},today).deadlineState,'not-reported');
+assert.equal(e({},today).userVerificationState,'not-verified');
+assert.equal(e(null,today).costState,'unknown');
+assert.throws(()=>e(record,'bogus'),TypeError);
+const before=JSON.stringify(record);e(record,today);assert.equal(JSON.stringify(record),before);
+console.log('Passed 39 public evidence adapter assertions (legacy, fee, expiration, source claims and no user verification)');
+
+}
+
+{
+ const assert=require('node:assert/strict'),e=require('../scripts/discovery-evidence.js');
+ const today='2026-12-31',date='2027-01-15';
+ const base={title:'Synthetic offer',status:'listed',url:'https://example.org/offer',source:'TrySpree by-mail sample listing',closeDate:date,sampleRoute:'direct',sampleCheckedOn:today,sampleCostEvidence:'free-item',sampleEvidenceUrl:'https://brand.example/terms',sampleEvidenceType:'official',evidence:{schemaVersion:1,sourceKind:'third-party-listing',costState:'source-reports-free-item',costCheckedOn:today,deadlineState:'date-reported',deadline:date}};
+ const describe=row=>e.describePublicEvidence(e.readPublicEvidence(row,today));
+ assert.match(describe(base).cost,/free item; delivery cost unconfirmed/);
+ assert.match(describe(base).deadline,/Source-reported deadline: 2027-01-15.*availability unconfirmed/);
+ assert.match(describe({...base,evidence:{...base.evidence,schemaVersion:2}}).cost,/Total cost not confirmed/);
+ assert.match(describe({...base,evidence:{...base.evidence,schemaVersion:2}}).kind,/not verified/);
+ assert.match(describe({...base,status:'directory'}).kind,/Reference directory/);
+ assert.equal(describe({...base,status:'directory'}).blocked,true);
+ assert.equal(describe({...base,requiredCost:'5 USD'}).blocked,true);
+ assert.match(describe({...base,shippingCost:'.50'}).cost,/fee recorded — blocked/);
+ assert.match(describe({...base,requiredCost:'5 maybe'}).cost,/unclear/);
+ assert.match(describe({...base,dateState:'expired'}).deadline,/Expired/);
+ assert.match(describe({...base,sampleOfferDeadline:'2027-01-16'}).deadline,/Conflicting dates/);
+ assert.match(describe({...base,closeDate:'2027-02-30'}).deadline,/invalid/);
+ assert.match(describe({...base,sampleCostEvidence:'free-delivery',evidence:{...base.evidence,costState:'source-reports-free-delivery'}}).cost,/free delivery; item cost unconfirmed/);
+ assert.match(describe({...base,evidence:{...base.evidence,userVerificationState:'verified-by-user'}}).kind,/not verified/);
+ const ctx={ChicaEvidence:e,localDateStr:()=>today,parseDiscoveryDate:s=>typeof s==='string'?s:'',vDate:s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s),esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))};
+ vm.createContext(ctx);
+ vm.runInContext(extract('function publicEvidenceFor','function matchingEvidence')+'\nthis.card={publicEvidenceFor,publicEvidenceHtml,publicEvidenceBlocked};',ctx);
+ assert.match(ctx.card.publicEvidenceHtml(base),/Status:.*Third-party listing — not verified/);
+ assert.match(ctx.card.publicEvidenceHtml(base,'Your estimate <unsafe>'),/Your estimate &lt;unsafe&gt;/);
+ assert.match(ctx.card.publicEvidenceHtml({...base,requiredCost:'5 USD'}),/data-evidence-tone="blocked"/);
+ assert.equal(ctx.card.publicEvidenceBlocked({...base,status:'directory'}),true);
+ assert.equal(ctx.card.publicEvidenceBlocked({...base,requiredCost:5}),true);
+ assert.equal(ctx.card.publicEvidenceBlocked(base),false);
+ assert.match(ctx.card.publicEvidenceHtml(null),/Total cost not confirmed/);
+ assert.match(ctx.card.publicEvidenceHtml({...base,evidence:undefined}),/Recorded date:.*2027-01-15 — unverified/);
+ delete ctx.ChicaEvidence;
+ assert.match(ctx.card.publicEvidenceHtml(base),/evidence unavailable/);
+ assert.match(ctx.card.publicEvidenceHtml({...base,evidence:{costState:'known-fee'}}),/Required fee recorded — blocked/);
+ console.log('Passed evidence-card label, conservative source claim, blocked fee, expired, legacy and offline HTML assertions');
 }

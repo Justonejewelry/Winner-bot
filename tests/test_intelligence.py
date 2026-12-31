@@ -115,6 +115,8 @@ class IntelligenceTests(unittest.TestCase):
                     first = json.loads(Path("data/discoveries.json").read_text())
                     runpy.run_path(str(SCRIPTS/"discover.py"), run_name="__main__")
                     second = json.loads(Path("data/discoveries.json").read_text())
+                self.assertEqual(first["evidenceSummary"]["sourceRecords"], len(first["items"]))
+                self.assertTrue(all(i["evidence"]["userVerificationState"] in ("not-verified","not-applicable") for i in first["items"]))
                 self.assertEqual(first["intelligence"]["summary"]["sourcesWithWarnings"], 1)
                 self.assertEqual(first["intelligence"]["summary"]["sourcesPaused"], 1)
                 self.assertTrue(any(i["source"]=="TrySpree by-mail sample listing" for i in first["items"]))
