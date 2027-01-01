@@ -36,17 +36,17 @@ class DesignModernizationTests(unittest.TestCase):
         self.assertEqual(self.css_color("--accent"), "#35d07f")
         self.assertRegex(
             self.html,
-            r'<div class="brandmark"><img src="assets/chica-map-logo\\.svg" alt=""></div>',
+            r'<div class="brandmark"><img src="assets/chica-map-logo\.svg" alt=""></div>',
         )
 
     def test_standard_palette_contrast_regression(self):
         # Parse the approved Standard theme so future palette edits cannot bypass AA coverage.
         active_tab = re.search(
-            r"\\.tab\\.active\\{[^}]*background:(#[0-9a-fA-F]{6})[^}]*color:(#[0-9a-fA-F]{6})",
+            r"\.tab\.active\{[^}]*background:(#[0-9a-fA-F]{6})[^}]*color:(#[0-9a-fA-F]{6})",
             self.modernization_css,
         )
         self.assertIsNotNone(active_tab, "missing active-tab modernization colors")
-        link = re.search(r"a\\{color:(#[0-9a-fA-F]{6})", self.modernization_css)
+        link = re.search(r"a\{color:(#[0-9a-fA-F]{6})", self.modernization_css)
         self.assertIsNotNone(link, "missing modernization link color")
         pairs = (
             (self.css_color("--text"), self.css_color("--bg")),
