@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -20,23 +21,40 @@ def _contrast(foreground, background):
 class DesignModernizationTests(unittest.TestCase):
     def setUp(self):
         self.html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+        self.modernization_css = self.html.split(
+            "/* Chica Ching Design Modernization: warm human-centered Standard theme */", 1
+        )[1].split("</style>", 1)[0]
+
+    def css_color(self, token):
+        match = re.search(rf"{re.escape(token)}:(#[0-9a-fA-F]{{6}})", self.modernization_css)
+        self.assertIsNotNone(match, f"missing modernization color {token}")
+        return match.group(1).lower()
 
     def test_warm_standard_palette_and_chica_logo(self):
         self.assertIn("Chica Ching Design Modernization", self.html)
-        self.assertIn("--bg:#211b18", self.html)
-        self.assertIn("--accent:#35d07f", self.html)
-        self.assertIn('src="assets/chica-map-logo.svg"', self.html)
-        self.assertIn('alt=""', self.html)
+        self.assertEqual(self.css_color("--bg"), "#211b18")
+        self.assertEqual(self.css_color("--accent"), "#35d07f")
+        self.assertRegex(
+            self.html,
+            r'<div class="brandmark"><img src="assets/chica-map-logo\\.svg" alt=""></div>',
+        )
 
     def test_standard_palette_contrast_regression(self):
-        # Keep the approved Standard theme at WCAG AA (4.5:1) for normal text.
+        # Parse the approved Standard theme so future palette edits cannot bypass AA coverage.
+        active_tab = re.search(
+            r"\\.tab\\.active\\{[^}]*background:(#[0-9a-fA-F]{6})[^}]*color:(#[0-9a-fA-F]{6})",
+            self.modernization_css,
+        )
+        self.assertIsNotNone(active_tab, "missing active-tab modernization colors")
+        link = re.search(r"a\\{color:(#[0-9a-fA-F]{6})", self.modernization_css)
+        self.assertIsNotNone(link, "missing modernization link color")
         pairs = (
-            ("#fff8f2", "#211b18"),
-            ("#decabd", "#332823"),
-            ("#35d07f", "#332823"),
-            ("#8ff0b4", "#211b18"),
-            ("#b8f6cd", "#234c38"),
-            ("#f4bf62", "#211b18"),
+            (self.css_color("--text"), self.css_color("--bg")),
+            (self.css_color("--muted"), self.css_color("--surface")),
+            (self.css_color("--accent"), self.css_color("--surface")),
+            (link.group(1), self.css_color("--bg")),
+            (active_tab.group(2), active_tab.group(1)),
+            (self.css_color("--warn"), self.css_color("--bg")),
         )
         for foreground, background in pairs:
             with self.subTest(foreground=foreground, background=background):
