@@ -535,8 +535,8 @@ html.cv .cv-pager button{flex:1 1 120px}
 <dialog class="dialog c-dialog r-dialog" id="rDialog" aria-labelledby="rHeading"><div class="dialoghead"><div><h2 id="rHeading">Chica Money Radar</h2><small id="rScanStatus" class="muted">Waiting for scan</small></div><button type="button" data-close aria-label="Close money radar">×</button></div><div class="r-toolbar"><button id="rNew" type="button" class="primary">＋ New watch</button><button id="rRefresh" type="button">Refresh index</button></div><details id="rEditor"><summary id="rEditorSummary">Create a watch</summary><p class="r-note">Choose a preset or enter your own search. Matches are tracked locally, never submitted.</p><div class="r-presets" id="rPresets"><button type="button" data-r-preset="recovery">Missing money</button><button type="button" data-r-preset="refund">Refunds</button><button type="button" data-r-preset="benefits">Assistance</button><button type="button" data-r-preset="veteran">Veterans</button><button type="button" data-r-preset="sample">Free samples</button><button type="button" data-r-preset="sweep">Sweepstakes</button><button type="button" data-r-preset="grant">Grants</button></div><form id="rForm"><div class="formgrid"><label class="wide">Watch name<input id="rName" maxlength="80" required placeholder="e.g. Missing money"></label><label class="wide">Keywords (optional)<input id="rQuery" maxlength="100" placeholder="All words must match, e.g. Walmart refund"></label><label>Category<select id="rType"><option value="all">Any category</option><option value="recovery">Money recovery</option><option value="refund">Refund notices</option><option value="benefits">Benefits / assistance</option><option value="veteran">Veteran-related</option><option value="sample">Samples / testing</option><option value="sweep">Sweepstakes</option><option value="grant">Grants</option><option value="resource">Resource directories</option></select></label><label>Region<select id="rRegion" aria-label="Watch region"></select></label></div><label class="r-check"><input id="rOfficial" type="checkbox"> Official-source listings only</label><label class="r-check"><input id="rOrg" type="checkbox"> Include organization-only listings</label><p class="r-note">Known state restrictions are respected; unknown geography still requires verification.</p><p class="r-note" id="rFormMessage" aria-live="polite"></p><div class="actions"><button type="submit" id="rSave" class="primary">Save watch</button><button id="rCancel" type="button">Cancel</button></div></form></details><div class="r-watch-heading"><h3>Your watches</h3><small id="rActiveCount"></small></div><div id="rWatchList"></div><section id="rResultsSection" hidden><div class="r-watch-heading"><div><h3 id="rResultsHeading">Matches</h3><small id="rResultsMeta"></small></div><button id="rMarkAll" type="button">Mark all reviewed</button></div><div class="r-result-filters" role="group" aria-label="Radar results filter"><button type="button" id="rOnlyUnread" aria-pressed="true">Unreviewed</button><button type="button" id="rShowAll" aria-pressed="false">All matches</button></div><div id="rResults"></div><button type="button" id="rMore" hidden>Load more</button></section><p class="c-footer-note">Radar checks the public index while Chica Ching is open, including refreshed scans. No background push, automatic claims, purchases or eligibility guarantees.</p></dialog>
 <dialog class="dialog c-dialog r-dialog" id="kDialog" aria-labelledby="kDialogTitle"><div class="dialoghead"><div><h2 id="kDialogTitle">Opportunity Stacks</h2><small id="kRegion" class="muted"></small></div><button type="button" data-close aria-label="Close opportunity stacks">×</button></div><div class="k-builder"><label>My priority <select id="kGoal"><option value="recover">Recover money owed to me</option><option value="household">Stretch my household budget</option><option value="veteran">Find veteran and income resources</option></select></label><button type="button" class="primary" id="kBuild">Build plan</button><p class="r-note" id="kSuggestion"></p></div><div id="kPlan"></div><label class="k-review" id="kReviewWrap" hidden><input type="checkbox" id="kReview"> <span>I checked that each program permits my other planned benefits or refunds, the opportunities are independent, and there is no duplicate reimbursement.</span></label><p class="r-note" id="kReviewNote"></p><p class="c-footer-note">A stack is a private research plan, not approval, an eligibility decision or expected income. Never pay a fee, claim the same expense twice, or assume benefits can be combined. No account creation, purchase, or submission is automated.</p></dialog>
 <dialog class="dialog c-dialog" id="companionDialog" aria-labelledby="companionHeading">
-  <div class="dialoghead"><div><h2 id="companionHeading">Chica Companion</h2><small id="companionDestination" class="muted">Guided official-page visit</small></div><button type="button" data-companion-close aria-label="Close Chica Companion">×</button></div>
-  <p id="companionIntro">Chica will stay with you through a guided visit. She cannot see or control the outside page in this phase, and nothing is submitted for you.</p>
+  <div class="dialoghead"><div><h2 id="companionHeading">Chica Companion</h2><small id="companionDestination" class="muted">Guided visit</small></div><button type="button" data-companion-close aria-label="Close Chica Companion">×</button></div>
+  <p id="companionIntro">Keep this tab open for guidance. Chica cannot see or control the other page. Nothing is submitted for you.</p>
   <ol id="companionSteps" class="companion-steps">
     <li><label><input type="checkbox" data-companion-step="terms"> I will read the official terms and eligibility.</label></li>
     <li><label><input type="checkbox" data-companion-step="cost"> I checked the destination cost; if it is unknown, I will stop and verify before acting.</label></li>
@@ -547,7 +547,7 @@ html.cv .cv-pager button{flex:1 1 120px}
     <div class="formgrid"><label>Email address<input id="companionEmail" type="email" autocomplete="email"></label><button type="button" data-companion-copy="email">Copy email address</button><label>Name<input id="companionName" type="text" autocomplete="name"></label><button type="button" data-companion-copy="name">Copy name</button></div>
   </details>
   <div class="actions"><button type="button" class="primary" id="companionOpen" disabled>Open destination page</button><button type="button" data-companion-close>Close</button></div>
-  <fieldset class="companion-return"><legend>When you return</legend><label><input type="radio" name="companionReturn" value="yes"> Yes, I finished the page.</label><label><input type="radio" name="companionReturn" value="no"> Not yet.</label></fieldset>
+  <fieldset class="companion-return" disabled><legend>When you return</legend><label><input type="radio" name="companionReturn" value="yes"> Yes, I finished the page.</label><label><input type="radio" name="companionReturn" value="no"> Not yet.</label></fieldset>
   <p id="companionStatus" role="status" aria-live="polite" class="c-hint"></p>
 </dialog>
 <script src="scripts/discovery-evidence.js"></script>
@@ -746,7 +746,7 @@ function sampleCard(x,info){
  return '<article class="card sample-photo-card"><h3>'+esc(x.title)+'</h3>'+publicEvidenceHtml(matched,/required fee/i.test(localBlock)?'Required fee recorded — blocked':x.cost==='free'?'You recorded $0 item and delivery; recheck eligibility and terms':'Total cost not confirmed')+evidenceSourceHtml(matched?.source,x.url)+samplePhoto(x)+'<div class="meta"><span class="tag">'+esc(x.status)+'</span><span class="tag">'+esc(sampleRouteLabel(info.route))+'</span>'+(x.deadline?'<span class="tag">Recorded deadline '+esc(x.deadline)+'</span>':'')+(x.claimedAt?'<span class="tag">Requested '+esc(x.claimedAt)+'</span>':'')+(x.expectedWindow?'<span class="tag">Expected: '+esc(x.expectedWindow)+'</span>':'')+'</div><p class="muted">'+esc(x.category||'Uncategorized')+' · '+esc(x.notes||'No notes yet.')+'</p>'+
  (info.note?'<p class="muted"><strong>'+esc(info.evidenceType==='official'?'Official-source research':'Listing-reported research')+' · '+esc(info.checked)+'</strong><br>'+esc(info.note)+(info.deadline?' · Deadline '+esc(info.deadline):'')+'</p>':'')+
  (held?'<p class="muted"><strong>Saved earlier — check before acting.</strong></p>':'')+(block?'<p class="muted">'+esc(block)+'</p>':'')+
- (info.offer&&!localBlock&&!sourceBlock?'<div class="actions"><a class="sweep-secondary" href="'+esc(info.offer)+'" target="_blank" rel="noopener noreferrer">'+(info.route==='direct'?'Open official request page ↗':info.route==='program'?'Review official program ↗':'Review official offer / requirements ↗')+'</a></div>':'')+
+ (info.offer&&!localBlock&&!sourceBlock?'<div class="actions"><a class="sweep-secondary" '+(!block&&intelFresh()&&info.route==='direct'&&info.cost==='free-delivery'&&e.costState==='source-reports-free-delivery'&&!['invalid','conflicting','expired'].includes(e.deadlineState)?'data-companion-action="sample" ':'')+'href="'+esc(info.offer)+'" target="_blank" rel="noopener noreferrer">'+(info.route==='direct'?'Open official request page ↗':info.route==='program'?'Review official program ↗':'Review official offer / requirements ↗')+'</a></div>':'')+
  (info.evidence&&info.evidence!==info.offer&&normalizeUrl(info.evidence)!==normalizeUrl(x.url)?'<p><a href="'+esc(info.evidence)+'" target="_blank" rel="noopener noreferrer">Read research evidence ↗</a></p>':'')+
  (!block||enrolled?'<label class="auto-enroll'+(enrolled?' on':'')+'"><input type="checkbox" data-auto-sample="'+esc(x.id)+'" '+(enrolled?'checked':'')+'><span>'+esc(block?'Remove blocked review':info.route==='direct'?'Add to guided review':'Research in guided review')+'<small>'+esc(autoCardStatus(key))+'</small></span></label>':'')+
  (safeExternalUrl(x.url)?'<p><a href="'+esc(safeExternalUrl(x.url))+'" target="_blank" rel="noopener noreferrer">Original listing / source ↗</a></p>':'')+
@@ -2942,25 +2942,61 @@ loadDiscoveries();
 const commandAction=new URLSearchParams(location.search).get('action');if(commandAction==='capture')cShowCapture();else if(commandAction==='search')cShowSearch();
 </script><script id="companion-script">(()=>{'use strict';
 const companionKey='chica.companion.phaseA.v2', companion=$('companionDialog'), companionOpen=$('companionOpen'), companionStatus=$('companionStatus'), companionDestination=$('companionDestination');
-let companionUrl='';
+let companionUrl='', trigger=null, visit=0;
+const returnPanel=companion.querySelector('.companion-return');
+function resetReturn(){
+ returnPanel.disabled=true;
+ returnPanel.querySelectorAll('input').forEach(input=>input.checked=false);
+}
 const companionSteps=[...document.querySelectorAll('[data-companion-step]')];
 const companionStorageKey=()=>companionKey+':'+encodeURIComponent(companionUrl);
 const companionSave=()=>{try{localStorage.setItem(companionStorageKey(),JSON.stringify(companionSteps.reduce((o,e)=>(o[e.dataset.companionStep]=e.checked,o),{})))}catch{}};
 const companionLoad=()=>{companionSteps.forEach(e=>e.checked=false);try{const v=JSON.parse(localStorage.getItem(companionStorageKey())||'{}');companionSteps.forEach(e=>e.checked=v[e.dataset.companionStep]===true)}catch{}};
 const companionReady=()=>companionSteps.every(e=>e.checked);
 const companionRefresh=()=>{companionOpen.disabled=!companionReady()||!companionUrl;companionStatus.textContent=companionReady()?'Review complete. You choose when to open the destination page.':'Check each safety step before opening the official page.'};
-const companionShow=url=>{companionUrl=url;companionDestination.textContent='Destination: '+url;companionLoad();companionRefresh();companion.showModal();};
+const companionShow=link=>{visit++;trigger=link;resetReturn();const url=link.href;companionUrl=url;companionDestination.textContent='Destination: '+url;companionLoad();companionRefresh();companion.showModal();};
 const companionResetTransient=()=>{['companionEmail','companionName'].forEach(id=>{const input=$(id);if(input)input.value=''});document.querySelectorAll('input[name="companionReturn"]').forEach(input=>{input.checked=false});};
-const companionClose=()=>{companion.close();companionResetTransient();companionUrl='';companionStatus.textContent=''};
+const companionClose=()=>{visit++;companion.close();companionResetTransient();resetReturn();trigger?.focus();trigger=null;companionUrl='';companionStatus.textContent=''};
 companionSteps.forEach(e=>e.addEventListener('change',()=>{companionSave();companionRefresh()}));
 document.querySelectorAll('[data-companion-close]').forEach(e=>e.addEventListener('click',companionClose));
 companion.addEventListener('click',e=>{if(e.target===companion)companionClose()});
 companion.addEventListener('cancel',e=>{e.preventDefault();companionClose()});
-companion.addEventListener('close',companionResetTransient);
-companionOpen.addEventListener('click',()=>{if(!companionReady()||!companionUrl)return;window.open(companionUrl,'_blank','noopener,noreferrer');companionStatus.textContent='Destination page opened in a new tab. Finish there, then return and choose Yes or Not yet.'});
-document.querySelectorAll('[data-companion-copy]').forEach(btn=>btn.addEventListener('click',async()=>{const id='companion'+btn.dataset.companionCopy[0].toUpperCase()+btn.dataset.companionCopy.slice(1),input=$(id),value=input?.value||'';if(!value){companionStatus.textContent='Enter a value first; Chica will not guess or save it.';input?.focus();return}try{await navigator.clipboard.writeText(value);companionStatus.textContent='Copied '+btn.textContent.replace(/^Copy /,'').toLowerCase()+'.'}catch{input.select();document.execCommand('copy');companionStatus.textContent='Copied. Check the destination before pasting.'}}));
-document.addEventListener('click',e=>{const link=e.target.closest('a[href]');if(!link||!link.target||link.target!=='_blank'||!/^https?:/i.test(link.href)||!link.closest('#board,#discoveries,#samples,#sweepstakes,#queue'))return;e.preventDefault();companionShow(link.href)});
-document.querySelectorAll('input[name="companionReturn"]').forEach(e=>e.addEventListener('change',()=>{companionStatus.textContent=e.value==='yes'?'Thanks for confirming. Chica records no entry or claim here; use the existing app confirmation path if you want to track it.':'No problem. Your progress remains here for when you are ready.'}));
+companion.addEventListener('close',()=>{if(!companion.open){visit++;resetReturn();companionResetTransient();companionUrl='';trigger=null}});
+companionOpen.addEventListener('click',()=>{
+ if(!companionReady()||!companionUrl)return;
+ resetReturn();
+ if(!intelFresh()||!trigger?.isConnected||trigger.href!==companionUrl){
+  companionStatus.textContent='The listing may have changed. Close and refresh before continuing.';
+  return;
+ }
+ try{window.open(companionUrl,'_blank','noopener,noreferrer')}
+ catch{companionStatus.textContent='Could not request a new tab. Check your browser settings.';return}
+ returnPanel.disabled=false;
+ companionStatus.textContent='New tab requested. Chica cannot tell whether it opened or you finished. If blocked, check your browser settings.';
+});
+document.querySelectorAll('[data-companion-copy]').forEach(btn=>btn.addEventListener('click',async()=>{
+ const input=$(btn.dataset.companionCopy==='email'?'companionEmail':'companionName');
+ const value=input.value, current=visit;
+ if(!value){companionStatus.textContent='Enter a value first.';input.focus();return}
+ const active=()=>companion.open&&current===visit&&input.value===value;
+ let copied=false;
+ try{await navigator.clipboard.writeText(value);copied=true}
+ catch{
+  if(!active())return;
+  input.focus();input.select();
+  try{copied=document.execCommand('copy')===true}catch{}
+ }
+ if(active())companionStatus.textContent=copied?'Copied '+btn.textContent.slice(5).toLowerCase()+'.':'Copy unavailable. Use Copy on the selected text.';
+}));
+document.addEventListener('click',event=>{
+ const link=event.target.closest('#samples a[data-companion-action="sample"][target="_blank"][href]');
+ if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!intelFresh()||!/^https:/i.test(link.href))return;
+ event.preventDefault();
+ companionShow(link);
+});
+returnPanel.addEventListener('change',()=>{
+ if(!returnPanel.disabled)companionStatus.textContent='No entry or claim recorded. Use the app’s separate confirmation step to track it.';
+});
 })();</script><script id="clearview-script">(()=>{
 'use strict';
 const el=id=>document.getElementById(id),root=document.documentElement,key='chica.clearview.v1';
