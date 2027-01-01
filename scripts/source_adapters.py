@@ -83,6 +83,14 @@ def safe_campaign_url(value, source):
     return url
 
 
+def card_campaign_url(href, listing):
+    """Reject an unparseable card link without aborting the source scan."""
+    try:
+        return safe_campaign_url(urljoin(listing, href), listing)
+    except (TypeError, ValueError):
+        return ""
+
+
 def reported_deadline(value, today):
     """Use explicit year or current year only with matching weekday; never roll forward."""
     match = re.search(r"Last day to enter:\s*([A-Za-z]{3}),\s*([A-Za-z]{3})\s+(\d{1,2})(?:,\s*(\d{4}))?\b", value)
@@ -157,8 +165,8 @@ class ContestCards(HTMLParser):
             return
         # A directory label is not an independent sponsor verification. Reject
         # referral/redirect destinations and ambiguous multiple entry links.
-        entries = {safe_campaign_url(urljoin(link,h),link) for h,label,_ in c["anchors"] if ENTRY_LABEL.fullmatch(label)}
-        rules = {safe_campaign_url(urljoin(link,h),link) for h,label,_ in c["anchors"] if RULES_LABEL.fullmatch(label)}
+        entries = {card_campaign_url(h,link) for h,label,_ in c["anchors"] if ENTRY_LABEL.fullmatch(label)}
+        rules = {card_campaign_url(h,link) for h,label,_ in c["anchors"] if RULES_LABEL.fullmatch(label)}
         entries.discard("");rules.discard("")
         if len(entries) != 1:
             return

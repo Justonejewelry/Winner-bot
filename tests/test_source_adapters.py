@@ -60,6 +60,24 @@ class SourceAdaptersTests(unittest.TestCase):
         self.assertEqual(reported_deadline("Last day to enter: Fri, Jan 22, 2027",date(2026,12,29)),"2027-01-22")
         self.assertEqual(reported_deadline("Last day to enter: Sun, Dec 31",date(2026,12,29)),"")
 
+    def test_malformed_campaign_link_does_not_abort_source(self):
+        def card(slug, links):
+            return f'<article class="fst-card category-daily"><h2><a href="/contests/29/{slug}/">{slug}</a></h2>{links}</article>'
+        good = '<a href="https://brand.example.org/entry">Enter giveaway</a>'
+        malformed_entry = '<a href="https://[broken">Enter giveaway</a>'
+        malformed_rules = '<a href="https://[broken">Official Rules</a>'
+        protocol_relative = '<a href="//other.example.org/entry">Enter giveaway</a>'
+        html = (card("before", good) + card("bad-entry", malformed_entry)
+                + card("bad-rules", good + malformed_rules)
+                + card("after", protocol_relative))
+        parser = ContestCards(date(2026, 12, 31))
+        parser.feed(html)
+        self.assertEqual(parser.parsed, 4)
+        self.assertEqual([row[0] for row in parser.rows], ["before", "bad-rules", "after"])
+        self.assertEqual(parser.rows[1][3]["rulesUrl"], "")
+        self.assertEqual(parser.rows[1][3]["entryLinkStatus"], "source-reported")
+        self.assertEqual(parser.rows[2][3]["entryUrl"], "https://other.example.org/entry")
+
     def test_sample_cards(self):
         def card(id,title,body):
             return f'<a href="/products/{id}-some-product"><span>{body}</span><h3>{title}</h3></a>'
