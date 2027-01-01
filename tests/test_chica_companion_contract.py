@@ -10,7 +10,12 @@ def test_companion_phase_a_is_present_and_safe():
     assert 'data-companion-step="cost"' in html
     assert 'data-companion-step="privacy"' in html
     assert "window.open(companionUrl" in html
-    assert "companionKey='chica.companion.phaseA.v2'" in html\n    assert "companionStorageKey" in html\n    assert "companionResetTransient" in html\n    assert "addEventListener('cancel'" in html\n    assert "Destination: '+url" in html\n    assert "if it is unknown" in html
+    assert "companionKey='chica.companion.phaseA.v2'" in html
+    assert "companionStorageKey" in html
+    assert "companionResetTransient" in html
+    assert "addEventListener('cancel'" in html
+    assert "Destination: '+url" in html
+    assert "if it is unknown" in html
     assert "passwords, payment details, or Social Security numbers" in html
     assert "Nothing is submitted for you." in html
 
