@@ -60,13 +60,17 @@ def check(browser, mode):
     copy = page.locator('[data-companion-copy="name"]')
     status = page.locator('#companionStatus')
     for action in ['return false', 'throw Error()']:
-        page.evaluate('document.execCommand=()=>{'+action+'}')
+        page.evaluate('() => { document.execCommand=()=>{'+action+'}; }')
         copy.click()
         assert 'Copy unavailable' in status.inner_text()
         assert field.evaluate('e=>e.selectionEnd-e.selectionStart') == 9
-    page.evaluate('navigator.clipboard.writeText=async()=>{}')
+    page.evaluate('() => { navigator.clipboard.writeText=async()=>{}; }')
     copy.click()
     assert status.inner_text() == 'Copied name.'
+    page.evaluate("() => { window.open=()=>{throw Error('blocked')}; }")
+    page.locator('#companionOpen').click()
+    assert radio.is_disabled() and 'Could not request' in status.inner_text()
+    page.evaluate('() => { window.open=()=>{window.attempts++;return null}; }')
     page.locator('#companionOpen').click()
     assert radio.is_enabled() and page.evaluate('window.attempts') == 1
     assert 'cannot tell' in status.inner_text()
