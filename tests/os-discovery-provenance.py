@@ -132,7 +132,9 @@ def run(root, legacy_worker):
 
             state['data'] = 'network'
             assert page.evaluate('loadDiscoveries()') is True
-            assert page.evaluate('intelFresh()') is True
+            assert page.evaluate('intelFresh()') is True, page.evaluate(
+                '({source:discoveryTransport, online:navigator.onLine, state:discoveryLoadState, age:Date.now()-Date.parse(discoveryData.generatedAt)})'
+            )
             assert count(page) == 1, 'Fresh network response should allow one local candidate'
             assert page.evaluate("""async marker => {
                 const response=await fetch('/data/discoveries.json?probe='+Date.now(),{cache:'no-store'});

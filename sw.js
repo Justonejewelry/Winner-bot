@@ -70,12 +70,16 @@ self.addEventListener('fetch', event => {
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     };
     event.respondWith(
-      fetch(req).then(res => {
+      fetch(req).then(async res => {
         if (!res.ok) return res;
-        const copy = res.clone();
-        event.waitUntil(caches.open(CACHE).then(cache => cache.put('./data/discoveries.json', copy)).catch(() => {}));
+        // Complete the write before a client can close its last tab after refreshing.
+        // A cache failure must not replace a successful response with an older snapshot.
+        try {
+          const cache = await caches.open(CACHE);
+          await cache.put('./data/discoveries.json', res.clone());
+        } catch { /* Network data is still usable when storage is unavailable. */ }
         return label(res, 'network');
-      }).catch(async () => {
+      }, async () => {
         const cached = await caches.match('./data/discoveries.json', { ignoreSearch: true });
         return cached ? label(cached, 'cache') : Response.error();
       })
