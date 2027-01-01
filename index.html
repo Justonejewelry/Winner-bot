@@ -555,7 +555,7 @@ const seed={opportunities:[],wins:[],sampleRequests:[],sampleProfile:{name:'',em
 let db;try{db=JSON.parse(localStorage.getItem('fve-v1'))||structuredClone(seed)}catch{db=structuredClone(seed)}
 db.sampleRequests ||= [];db.sampleProfile ||= {name:'',email:'',interests:''};db.vaultProfile=db.vaultProfile&&typeof db.vaultProfile==='object'?db.vaultProfile:null;db.opportunities ||= [];db.opportunities.forEach(o=>{o.entryFrequency ||= 'none';o.dailyLimit ||= 1;o.entryHistory ||= [];o.rulesUrl ||= '';});
 let discoveryData={generatedAt:null,items:[],errors:[]};
-let discoveriesImportedThisSession=false,discoveryLoadState='idle',discoveryLoadError='';
+let discoveriesImportedThisSession=false,discoveryLoadState='idle',discoveryLoadError='',discoveryTransport='unknown';
 function save(){try{localStorage.setItem('fve-v1',JSON.stringify(db));render();return true}catch(error){alert('Could not save changes in this browser. Export a backup and free up browser storage before continuing.');console.error(error);return false}}
 function localDateStr(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 function safeExternalUrl(value){try{const u=new URL(String(value||''));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?esc(u.href):''}catch{return ''}}
@@ -585,6 +585,7 @@ function discoveryRank(item){
 function unseenDiscoveries(){const known=[...db.opportunities];return (discoveryData.items||[]).filter(item=>item.url&&!publicEvidenceBlocked(item)&&nRecommendation(item)&&discoveryRank(item)>-1000&&!isDuplicateOpportunity(item,known))}
 function topDiscoveryRecommendations(limit=8){return unseenDiscoveries().sort((a,b)=>discoveryRank(b)-discoveryRank(a)||(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999')).slice(0,limit)}
 function importTopRecommendations(){
+ if(!intelFresh())return 0;
  const top=topDiscoveryRecommendations(8);
  if(!top.length)return 0;
  for(const item of top){
@@ -636,6 +637,7 @@ function renderFirstRunBanner(){
  if(db.opportunities.length>0||discoveriesImportedThisSession){banner.hidden=true;banner.innerHTML='';return}
  banner.hidden=false;
  if(discoveryLoadState==='loaded'){
+  if(!intelFresh()){banner.innerHTML='<h3>Discovery scan not confirmed fresh</h3><p>You can browse the available listings. Refresh with a successful current network scan before importing recommendations.</p><div class="actions"><button type="button" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return}
   const count=unseenDiscoveries().length;
   if(count>0){banner.innerHTML='<h3>New discoveries ready</h3><p>'+count+' new leads found from the latest public scan. Import the highest-priority ones?</p><div class="actions"><button type="button" class="primary" id="importTopBtn">Import top recommendations</button><button type="button" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return}
   banner.innerHTML='<h3>No new discoveries in the latest scan</h3><p>The scan loaded, but there are no unseen leads to import right now. You can browse the full index or add an opportunity yourself.</p><div class="actions"><button type="button" class="primary" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return;
@@ -1026,12 +1028,17 @@ $('discoverySearch').addEventListener('input',renderDiscoveryList);$('showProfil
 $('discoveryChange').addEventListener('change',renderDiscoveryList);$('discoveryType').addEventListener('change',renderDiscoveryList);$('discoveryVerification').addEventListener('change',renderDiscoveryList);$('discoveryDeadline').addEventListener('change',renderDiscoveryList);$('discoveryEligibility').addEventListener('change',renderDiscoveryList);$('sweepSearch').addEventListener('input',renderSweepstakes);$('sweepFrequency').addEventListener('change',renderSweepstakes);$('sweepSort').addEventListener('change',renderSweepstakes);$('sweepLinks').addEventListener('change',renderSweepstakes);$('sweepReload').onclick=loadDiscoveries;
 async function loadDiscoveries(){
   const box=$('discoveryList'),meta=$('discoveryMeta'),err=$('discoveryErrors');
-  discoveryLoadState='loading';discoveryLoadError='';if(!(discoveryData.items||[]).length)box.innerHTML='<div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div>';renderToday();
+  discoveryLoadState='loading';discoveryLoadError='';discoveryTransport='unknown';if(!(discoveryData.items||[]).length)box.innerHTML='<div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div>';renderToday();
   try{
+    const controlledBefore=!!navigator.serviceWorker?.controller;
     const response=await fetch('data/discoveries.json?ts='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw new Error('Index unavailable ('+response.status+')');
     const data=await response.json();
     data.items=Array.isArray(data.items)?data.items:[];data.count=data.items.length;
+    // A legacy controlling worker may serve an unmarked cached response even while online.
+    const marker=response.headers.get('X-Chica-Discovery-Source');
+    discoveryTransport=marker==='network'||marker==='cache'?marker:
+      marker===null&&!controlledBefore&&!navigator.serviceWorker?.controller?'network':'unknown';
     discoveryData=data;
     discoveryLoadState='loaded';
     const when=data.generatedAt?relativeScanTime(data.generatedAt)+' ('+new Date(data.generatedAt).toLocaleString()+')':'not yet generated';
@@ -2059,7 +2066,7 @@ function osGoal(){const m=db.osMission;return m&&typeof m.name==='string'&&Numbe
 function intelFresh(data=discoveryData,now=Date.now()){
  const stamp=Date.parse(data?.generatedAt||''),age=now-stamp,summary=data?.intelligence?.summary;
  if(Number.isInteger(summary?.sourcesChecked)&&summary.sourcesChecked>0&&summary.sourcesHealthy===0)return false;
- return navigator.onLine&&discoveryLoadState==='loaded'&&Number.isFinite(stamp)&&age>=-300000&&age<=18*3600000;
+ return navigator.onLine&&discoveryLoadState==='loaded'&&discoveryTransport==='network'&&Number.isFinite(stamp)&&age>=-300000&&age<=18*3600000;
 }
 function intelChanged(item){return ['new','updated','reappeared'].includes(item.changeStatus)}
 function intelOfficial(item){return /^official (listing|program page|government directory|FTC notice)/i.test(String(item.verification||''))}
