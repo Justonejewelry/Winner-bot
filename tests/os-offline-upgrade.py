@@ -53,14 +53,35 @@ def wait_cached_index(page, cache_name, stamp):
     )
 
 
+def cache_snapshot(page, phase):
+    """Inspect existing caches without creating missing ones or fetching data."""
+    try:
+        state = page.evaluate("""async () => {
+          const names = await caches.keys();
+          const snapshots = [];
+          for (const cacheName of names) {
+            const options = {cacheName, ignoreSearch:true};
+            const shell = await caches.match('./index.html', options);
+            const data = await caches.match('./data/discoveries.json', options);
+            snapshots.push({cacheName, shell:shell?.status, index:data?.status,
+                            generatedAt:data ? (await data.json()).generatedAt : null});
+          }
+          return {snapshots, controlled:!!navigator.serviceWorker.controller,
+                  online:navigator.onLine};
+        }""")
+    except Exception as exc:
+        state = {'diagnostic_error':str(exc)}
+    print('CACHE_SNAPSHOT', phase, json.dumps(state), flush=True)
+
+
 def offline_diagnostics(page, responses, failures, errors, expected):
     """Report separate evidence on a disposable profile; never print real records."""
     try:
         state = page.evaluate("""async (title) => {
           let cache = null, cacheError = '';
           try {
-            const c = await caches.open('winner-bot-os-v24');
-            const r = await c.match('./data/discoveries.json', {ignoreSearch:true});
+            const r = await caches.match('./data/discoveries.json',
+                {cacheName:'winner-bot-os-v24', ignoreSearch:true});
             if(r){const j=await r.json();cache={status:r.status,stamp:j.generatedAt,count:j.items?.length}}
           }catch(e){cacheError=String(e)}
           let index=null,record=false;
@@ -154,6 +175,7 @@ def run(old_root, new_root):
             print('PASS: v24 activated, old cache removed, app loaded current evidence and preserved local record.')
 
             # Reopen in a new tab of the same isolated profile, with the network disabled.
+            cache_snapshot(page, 'before_network_disable')
             context.set_offline(True)
             page.close()
             page = context.new_page()
@@ -165,6 +187,7 @@ def run(old_root, new_root):
                 page.goto(base+'?view=discoveries', wait_until='domcontentloaded')
                 wait_index(page, new)
             finally:
+                cache_snapshot(page, 'reopened_tab')
                 offline_diagnostics(page, responses, failures, errors, new)
             assert_preserved(page, original)
             assert page.locator('html').get_attribute('data-cv-color')=='yellow'
