@@ -34,6 +34,20 @@ class SampleLinksTests(unittest.TestCase):
         for url in ("https://www.freeflys.com/other","https://tryspree.com/offer","https://bit.ly/test","https://brand.example.com/redirect?url=bad"):
             self.assertFalse(official_url(url,self.item["url"]))
             self.assertNotIn("sampleRoute",self.apply(offerUrl=url))
+    def test_directory_hostname_trailing_dot_is_not_official(self):
+        for url in (
+            "https://tryspree.com./offer",
+            "https://www.TrySpree.com./offer",
+            "https://rewards.tryspree.com./offer",
+            "https://freebies.com./evidence",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(official_url(url,self.item["url"]), "")
+                self.assertNotIn("sampleRoute",self.apply(offerUrl=url))
+                self.assertNotIn("sampleRoute",self.apply(evidenceUrl=url,costEvidence="free-delivery"))
+        self.assertEqual(official_url("https://brand.example.com/offer",self.item["url"]),
+                         "https://brand.example.com/offer")
+        self.assertEqual(self.apply()["sampleRoute"],"direct")
     def test_source_reported_not_direct_or_free(self):
         self.assertNotIn("sampleRoute",self.apply(evidenceType="source-reported"))
         item=self.apply(route="manual",evidenceType="source-reported",costEvidence="free-delivery")
