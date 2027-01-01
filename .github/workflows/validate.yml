@@ -60,8 +60,20 @@ jobs:
           set -euo pipefail
           QA_ROOT=$(mktemp -d)
           trap 'rm -rf "$QA_ROOT"' EXIT
-          mkdir -p "$QA_ROOT/old" "$QA_ROOT/new"
+          mkdir -p "$QA_ROOT/old" "$QA_ROOT/new" "$QA_ROOT/control"
           # Pinned predecessor before ClearView/evidence release; same localhost origin in the test.
           git archive c974a3cb972a630407bee5d987e38ca2062ff445 index.html sw.js manifest.webmanifest assets data/discoveries.json | tar -x -C "$QA_ROOT/old"
           git archive HEAD index.html sw.js manifest.webmanifest assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C "$QA_ROOT/new"
-          python3 tests/os-offline-upgrade.py "$QA_ROOT/old" "$QA_ROOT/new"
+          # Diagnostic control: use the exact pre-draft main app with the same new discovery fixture.
+          git archive 5a49b3e248680facef962fc7cee17efd86e6e31e index.html sw.js manifest.webmanifest assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C "$QA_ROOT/control"
+          cp "$QA_ROOT/new/data/discoveries.json" "$QA_ROOT/control/data/discoveries.json"
+          echo "::group::Main control (same data fixture)"
+          control_status=0
+          python3 tests/os-offline-upgrade.py "$QA_ROOT/old" "$QA_ROOT/control" || control_status=$?
+          echo "::endgroup::"
+          echo "::group::Draft head (same data fixture)"
+          draft_status=0
+          python3 tests/os-offline-upgrade.py "$QA_ROOT/old" "$QA_ROOT/new" || draft_status=$?
+          echo "::endgroup::"
+          echo "OFFLINE_CONTROL_RESULT main=$control_status draft=$draft_status"
+          test "$control_status" -eq 0 && test "$draft_status" -eq 0

@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from discovery_quality import classify_eligibility, normalize_deadline, annotate_quality, classify_evidence, evidence_summary
+from discovery_quality import classify_eligibility, normalize_deadline, annotate_quality, classify_evidence, evidence_summary, quality_summary
 
 
 class DiscoveryQualityTests(unittest.TestCase):
@@ -86,6 +86,25 @@ class DiscoveryQualityTests(unittest.TestCase):
         self.assertEqual(summary["sourceRecords"],3)
         self.assertEqual(summary["sourceKinds"],{"official-listing":1,"directory":1,"unclassified-listing":1})
         self.assertEqual(summary["userVerificationStates"],{"not-verified":2,"not-applicable":1})
+
+    def test_quality_summary_expiry_follows_evidence(self):
+        today = date(2026, 12, 31)
+        rows = [
+            {"dateState": "none", "sampleOfferDeadline": "2026-12-27", "qualityScore": 50},
+            {"dateState": "open", "closeDate": "2027-01-01", "qualityScore": 80},
+            {"dateState": "anomalous", "qualityScore": 30},
+            {"dateState": "open", "closeDate": "2027-01-01", "sampleOfferDeadline": "2027-01-02", "qualityScore": 50},
+            {"status": "directory", "qualityScore": 50},
+        ]
+        for row in rows:
+            row["evidence"] = classify_evidence(row, today)
+        summary = quality_summary(rows)
+        self.assertEqual(summary["expired"], 1)
+        self.assertEqual(summary["expired"], evidence_summary(rows)["deadlineStates"]["expired"])
+        self.assertEqual(summary["anomalousDates"], 1)
+        self.assertEqual(summary["higherConfidence"], 1)
+        self.assertEqual(summary["needsReview"], 3)
+        self.assertEqual(summary["lowConfidence"], 1)
 
 
 if __name__ == "__main__":
