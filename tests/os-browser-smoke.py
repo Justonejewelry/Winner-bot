@@ -61,6 +61,15 @@ with sync_playwright() as p:
         print('Exact Chica mascot rendered with green cape; neutral silhouette preserved',name,pixels)
         palette=page.evaluate("""() => {const css=getComputedStyle(document.documentElement); return [css.getPropertyValue('--bg').trim(),css.getPropertyValue('--accent').trim()]}""")
         assert palette == ['#211b18','#35d07f'], ('Actual Standard palette', palette)
+        if name == 'desktop':
+            # The prior rendered draft placed the fixed left sidebar over the access bar.
+            assert page.evaluate("""() => {
+              const nav=document.querySelector('.tabs').getBoundingClientRect();
+              return Array.from(document.querySelectorAll('#cvBar > button')).filter(el=>el.getClientRects().length)
+                .every(el=>el.getBoundingClientRect().left>=nav.right-1);
+            }"""), 'Desktop access tools overlap the sidebar'
+        else:
+            assert page.evaluate("() => document.querySelector('#cvBar').getBoundingClientRect().height < 240"), 'Standard access tools consume too much mobile height'
         if os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
             from pathlib import Path
             Path('design-preview').mkdir(exist_ok=True)
@@ -559,6 +568,12 @@ with sync_playwright() as p:
         page.locator('#cvSkip').click()
         assert page.locator('#cvDialog').is_hidden()
         assert page.locator('#cvFirstMove').is_visible()
+        if width <= 390:
+            assert page.evaluate("""() => {
+              const search=document.querySelector('#cSearchBtn').getBoundingClientRect();
+              const capture=document.querySelector('#cCaptureBtn').getBoundingClientRect();
+              return search.width>innerWidth*0.70 && capture.width>innerWidth*0.70 && capture.top>=search.bottom-1;
+            }"""), 'ClearView large text actions must stack on phones'
         if width == 390 and os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
             from pathlib import Path
             Path('design-preview').mkdir(exist_ok=True)

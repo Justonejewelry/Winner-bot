@@ -384,6 +384,9 @@ html:not(.cv) .bottom-nav{background:#271d18f5}
 html:not(.cv) .os-balance,html:not(.cv) .os-focus,html:not(.cv) .os-mission,html:not(.cv) .os-health,html:not(.cv) .os-intel,html:not(.cv) .os-intel-metrics div,html:not(.cv) .v-today-grid button,html:not(.cv) .v-today-grid>div,html:not(.cv) .v-decision,html:not(.cv) .p-task,html:not(.cv) .top .actions>.c-control,html:not(.cv) .c-dialog .dialoghead,html:not(.cv) .c-result{background:var(--surface)!important;border-color:var(--line)!important;color:var(--text)}
 html:not(.cv) .top .actions>#cCaptureBtn{background:var(--accent)!important;color:#08251a}
 html:not(.cv) input,html:not(.cv) select,html:not(.cv) textarea{background:#281f1b;border-color:#795d49}
+/* Match the fixed desktop sidebar gutter and keep Standard accessibility controls compact. */
+@media(min-width:761px){html:not(.cv) #cvBar{max-width:1180px;margin:0 auto;padding:12px 24px 12px 236px}}
+@media(max-width:760px){html:not(.cv) #cvBar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:stretch;padding:10px 12px}html:not(.cv) #cvBar>button:not(.help-dot){min-width:0;white-space:normal;font-size:14px;line-height:1.2;padding:8px}html:not(.cv) #cvBar>p,html:not(.cv) #cvBar>section{grid-column:1/-1}}
 </style><style id="clearview-style">
 .cv-skip-link{position:fixed;left:12px;top:12px;transform:translateY(-200%);z-index:5000;padding:12px;background:#000;color:#fff;border:3px solid currentColor;border-radius:8px}
 .cv-skip-link:focus{transform:none;outline:4px solid #8ef0c8;outline-offset:3px}
@@ -425,6 +428,8 @@ html.cv .top{position:static!important;min-height:0!important;padding:12px!impor
 html.cv .top .actions{display:flex!important;flex-wrap:wrap!important;width:100%!important}
 html.cv .top .actions .c-control-label,html.cv .top .actions .c-settings-label{display:inline!important}
 html.cv .top .actions .c-control{flex:1 1 180px!important}
+/* At large ClearView text sizes on phones, one action per row prevents broken words. */
+@media(max-width:560px){html.cv .top .actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important}html.cv .top .actions button{width:100%!important;max-width:100%;justify-content:flex-start!important;text-align:left;padding:12px!important}}
 html.cv .tabs,html.cv .bottom-nav{display:none!important}
 html.cv #cvBar{display:grid;grid-template-columns:minmax(0,1fr);max-width:680px;margin:auto}
 html.cv #cvNav{width:100%}html.cv #cvBar button{width:100%}
