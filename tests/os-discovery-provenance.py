@@ -133,12 +133,12 @@ def run(root, legacy_worker):
                 const worker=navigator.serviceWorker.controller;
                 return worker && worker!==window.previousWorker && worker.state==='activated';
             }""")
-            page.wait_for_function("""async marker => {
+            assert page.evaluate("""async marker => {
                 try {
                     const response=await fetch('/data/discoveries.json?probe='+Date.now(),{cache:'no-store'});
                     return response.headers.get(marker)==='cache';
                 } catch (_) { return false; }
-            }""", arg=MARKER)
+            }""", MARKER) is True, 'Activated worker did not label cached probe'
             assert page.evaluate('loadDiscoveries()') is True
             assert_cached(page, 0)
             assert page.evaluate('discoveryTransport') == 'cache', 'Updated worker must identify cached responses'
