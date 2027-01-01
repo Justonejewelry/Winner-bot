@@ -35,7 +35,14 @@ def check(browser, mode):
         evidence:{schemaVersion:1,costState:'source-reports-free-delivery',costCheckedOn:today}
       }));
       discoveryData={generatedAt:new Date().toISOString(),items:rows};discoveryLoadState='loaded';
-      $('sampleList').innerHTML=rows.map(row=>sampleCard(row,sampleOfferInfo(row))).join('');
+      // Synthetic rows model a fresh network response, including on transport-aware builds.
+      if(typeof discoveryTransport!=='undefined')discoveryTransport='network';
+      const renderRows=()=>rows.map(row=>sampleCard(row,sampleOfferInfo(row))).join('');
+      const current=discoveryData.generatedAt;
+      discoveryData.generatedAt='2000-01-01T00:00:00Z';
+      if(renderRows().includes('data-companion-action'))throw Error('Stale guide exposed');
+      discoveryData.generatedAt=current;
+      $('sampleList').innerHTML=renderRows();
       Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error()}}});
     }""")
     links = page.locator('#samples [data-companion-action]')
