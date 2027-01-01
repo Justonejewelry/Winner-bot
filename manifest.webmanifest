@@ -23,7 +23,7 @@
   ],
   "id": "./",
   "name": "Chica Ching — Personal value intelligence",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "scope": "./",
   "short_name": "Chica Ching",
   "start_url": "./",
