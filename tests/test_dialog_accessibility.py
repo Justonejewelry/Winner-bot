@@ -66,6 +66,17 @@ class DialogAccessibilityTests(unittest.TestCase):
                     self.assertIn(heading, dialog["headings"])
                     self.assertEqual(self.parsed.ids.get(heading), 1)
 
+    def test_all_dialogs_have_an_accessible_name(self):
+        for dialog_id, dialog in self.parsed.dialogs.items():
+            with self.subTest(dialog=dialog_id):
+                attrs = dialog["attrs"]
+                if attrs.get("aria-label", "").strip():
+                    continue
+                heading = attrs.get("aria-labelledby")
+                self.assertTrue(heading)
+                self.assertIn(heading, dialog["headings"])
+                self.assertEqual(self.parsed.ids.get(heading), 1)
+
     def test_icon_close_buttons_have_action_names_and_do_not_submit(self):
         for dialog_id, (_, _, label) in DIALOGS.items():
             with self.subTest(dialog=dialog_id):
