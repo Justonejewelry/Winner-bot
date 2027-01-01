@@ -13,7 +13,8 @@ TTL_DAYS = 14
 
 def official_url(value, source=""):
     url = direct_url(value, source, allow_root=True)
-    host = (urlsplit(url).hostname or "").lower()
+    # Match the canonical host used by direct_url, including DNS root-dot notation.
+    host = (urlsplit(url).hostname or "").lower().rstrip(".")
     return "" if any(host == h or host.endswith("." + h) for h in SAMPLE_DIRECTORIES) else url
 
 
