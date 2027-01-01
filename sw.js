@@ -14,7 +14,7 @@ const SHELL = [
   './assets/chica-ching-192.png',
   './assets/chica-ching-512.png',
   './assets/icon-192.svg',
-  './assets/chica-map-logo.svg',
+  './assets/chica-map-green.svg',
   './assets/icon-512.svg',
   './assets/icon-maskable-512.svg',
   './assets/apple-touch-icon.svg',

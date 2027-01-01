@@ -1,4 +1,7 @@
+import base64
+import hashlib
 import re
+import xml.etree.ElementTree as ET
 import unittest
 from pathlib import Path
 
@@ -36,8 +39,30 @@ class DesignModernizationTests(unittest.TestCase):
         self.assertEqual(self.css_color("--accent"), "#35d07f")
         self.assertRegex(
             self.html,
-            r'<div class="brandmark"><img src="assets/chica-map-logo\.svg" alt=""></div>',
+            r'<div class="brandmark"><img src="assets/chica-map-green\.svg" alt=""></div>',
         )
+
+    def test_actual_map_mascot_and_offline_asset(self):
+        root = Path(__file__).parents[1]
+        mark = ET.parse(root / "assets/chica-map-green.svg").getroot()
+        ns = {"svg": "http://www.w3.org/2000/svg"}
+        image = mark.find("svg:image", ns)
+        self.assertIsNotNone(image)
+        encoded = image.attrib["{http://www.w3.org/1999/xlink}href"]
+        self.assertTrue(encoded.startswith("data:image/png;base64,"))
+        original = base64.b64decode(encoded.split(",", 1)[1], validate=True)
+        git_blob = hashlib.sha1(f"blob {len(original)}\0".encode() + original).hexdigest()
+        self.assertEqual(git_blob, "159a1672b5aa7a2aa67ab08265ac2bd55a6990b8")
+        matrix = mark.find(".//svg:feColorMatrix", ns)
+        values = [float(n) for n in matrix.attrib["values"].split()]
+        self.assertEqual(len(values), 20)
+        def transform(rgb):
+            rgba = (*rgb, 255, 255)
+            return tuple(round(sum(v * c for v, c in zip(values[i:i+5], rgba))) for i in (0, 5, 10))
+        for gray in (0, 24, 128, 255):
+            self.assertEqual(transform((gray, gray, gray)), (gray, gray, gray))
+        self.assertEqual(transform((197, 19, 175)), (53, 208, 127))
+        self.assertIn("'./assets/chica-map-green.svg'", (root / "sw.js").read_text())
 
     def test_standard_palette_contrast_regression(self):
         # Parse the approved Standard theme so future palette edits cannot bypass AA coverage.

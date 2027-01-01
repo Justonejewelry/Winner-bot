@@ -44,6 +44,21 @@ with sync_playwright() as p:
         assert not errors, errors
         assert page.title().startswith("Chica Ching")
         assert page.locator("header .brand h1").inner_text() == "Chica Ching"
+        mark = page.locator('header .brandmark img')
+        mark.wait_for(state='visible')
+        assert mark.get_attribute('src') == 'assets/chica-map-green.svg'
+        assert mark.get_attribute('alt') == ''
+        page.wait_for_function("document.querySelector('header .brandmark img').naturalWidth === 512")
+        # Render the embedded exact source + sRGB filter in Chromium, not a string-only check.
+        pixels = mark.evaluate("""img => {
+          const canvas=document.createElement('canvas'); canvas.width=canvas.height=512;
+          const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,512,512);
+          return [[150,270],[255,70],[300,300]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+        }""")
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[0], [53,208,127,255])), pixels
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[1], [255,255,255,255])), pixels
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[2], [0,0,0,255])), pixels
+        print('Exact Chica mascot rendered with green cape; neutral silhouette preserved',name,pixels)
         assert page.evaluate("document.body.scrollWidth <= innerWidth + 1"), "Rebranded shell overflow"
         assert 'CHICA /' in page.locator('#cBriefingTitle').inner_text()
         assert 'CHICA AUTOPILOT' in page.locator('#pAutopilot').inner_text()
