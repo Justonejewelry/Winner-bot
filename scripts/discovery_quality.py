@@ -150,3 +150,15 @@ def evidence_summary(records):
         "deadlineStates": dict(Counter(x["deadlineState"] for x in rows)),
         "userVerificationStates": dict(Counter(x["userVerificationState"] for x in rows)),
     }
+
+
+# Keep aggregate expiration aligned with the public-evidence contract, including
+# source-reported alternate sample deadlines. Retain legacy quality score fields.
+def quality_summary(records):
+    return {
+        "higherConfidence": sum(1 for x in records if x.get("qualityScore", 0) >= 65),
+        "needsReview": sum(1 for x in records if 40 <= x.get("qualityScore", 0) < 65),
+        "lowConfidence": sum(1 for x in records if x.get("qualityScore", 0) < 40),
+        "expired": sum(1 for x in records if x["evidence"]["deadlineState"] == "expired"),
+        "anomalousDates": sum(1 for x in records if x.get("dateState") == "anomalous"),
+    }

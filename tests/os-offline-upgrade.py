@@ -53,6 +53,28 @@ def wait_cached_index(page, cache_name, stamp):
     )
 
 
+def offline_diagnostics(page, responses, failures, errors, expected):
+    """Report separate evidence on a disposable profile; never print real records."""
+    try:
+        state = page.evaluate("""async (title) => {
+          let cache = null, cacheError = '';
+          try {
+            const c = await caches.open('winner-bot-os-v24');
+            const r = await c.match('./data/discoveries.json', {ignoreSearch:true});
+            if(r){const j=await r.json();cache={status:r.status,stamp:j.generatedAt,count:j.items?.length}}
+          }catch(e){cacheError=String(e)}
+          let index=null,record=false;
+          try { index={state:discoveryLoadState,error:discoveryLoadError,stamp:discoveryData.generatedAt,count:discoveryData.items?.length}; }catch(e){index={error:String(e)}}
+          try {record=!!JSON.parse(localStorage.getItem('fve-v1')||'{}').opportunities?.find(x=>x.title===title)}catch(e){}
+          return {controller:navigator.serviceWorker.controller?.scriptURL||null,online:navigator.onLine,cache,cacheError,index,record,
+            choice:document.querySelector('#cvDialog')?.open??null,clearView:document.documentElement.getAttribute('data-cv-color'),
+            statusText:document.querySelector('#discoveryMeta')?.textContent?.slice(0,240)||null};
+        }""", TITLE)
+    except Exception as exc:
+        state = {'diagnostic_error':str(exc)}
+    print('OFFLINE_DIAGNOSTICS '+json.dumps({'expected':list(expected),'state':state,'responses':responses[-12:],'request_failures':failures[-12:],'page_errors':errors[-12:]}, default=str), flush=True)
+
+
 def saved_record(page):
     return page.evaluate(
         "(title) => JSON.parse(localStorage.getItem('fve-v1') || '{}')"
@@ -136,8 +158,14 @@ def run(old_root, new_root):
             page.close()
             page = context.new_page()
             page.on('pageerror', lambda e: errors.append(str(e)))
-            page.goto(base+'?view=discoveries', wait_until='domcontentloaded')
-            wait_index(page, new)
+            responses, failures = [], []
+            page.on('response', lambda res: responses.append({'url':res.url,'status':res.status,'from_service_worker':res.from_service_worker}) if 'discoveries.json' in res.url or 'discovery-evidence.js' in res.url or '?view=discoveries' in res.url else None)
+            page.on('requestfailed', lambda req: failures.append({'url':req.url,'error':req.failure}))
+            try:
+                page.goto(base+'?view=discoveries', wait_until='domcontentloaded')
+                wait_index(page, new)
+            finally:
+                offline_diagnostics(page, responses, failures, errors, new)
             assert_preserved(page, original)
             assert page.locator('html').get_attribute('data-cv-color')=='yellow'
             assert page.locator('#cvDialog').is_hidden()

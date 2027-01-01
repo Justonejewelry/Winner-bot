@@ -310,7 +310,7 @@ const rows=[...good,{name:'Empty RSS',status:'empty'},{name:'Partial API',status
 const data={errors:[],intelligence:{schemaVersion:1,summary:{sourcesChecked:11,sourcesHealthy:9,sourcesWithWarnings:2},sourceHealth:rows}};
 let health=h.discoveryHealth(data);
 assert.equal(health.checked,11);assert.equal(health.healthy,9);assert.equal(health.warnings,2);assert.equal(health.directory,1);
-assert.equal(h.healthText(health),'9/11 healthy · 2 source warnings · 0 transport errors');
+assert.equal(h.healthText(health),'9/11 responded without warnings · 2 source warnings · 0 transport errors');
 assert(h.scanWarningDetails(health).includes('Empty RSS (empty / unparsed feed)'));
 assert(h.scanWarningDetails(health).includes('Partial API (partial response)'));
 assert(!h.scanWarningDetails(health).includes('Directory'));
@@ -684,4 +684,39 @@ console.log('Passed 39 public evidence adapter assertions (legacy, fee, expirati
  assert.match(ctx.card.publicEvidenceHtml(base),/evidence unavailable/);
  assert.match(ctx.card.publicEvidenceHtml({...base,evidence:{costState:'known-fee'}}),/Required fee recorded — blocked/);
  console.log('Passed evidence-card label, conservative source claim, blocked fee, expired, legacy and offline HTML assertions');
+}
+
+{
+ // CC-T05: run exact production import, evidence, and source-count functions without network or user data.
+ const ctx={ChicaEvidence:require('../scripts/discovery-evidence.js'),localDateStr:()=> '2026-12-31',
+   intelFresh:()=>fresh,normalizeUrl:v=>v||'',sampleTitleKey:v=>String(v).toLowerCase(),
+   parseDiscoveryDate:v=>v||'',vDate:v=>/^\d{4}-\d{2}-\d{2}$/.test(v),
+   crypto:{randomUUID:()=>String(++seq)},db:{sampleRequests:[]},discoveryData:{items:[]}};
+ let fresh=true,seq=0;
+ vm.createContext(ctx);
+ vm.runInContext(extract('function importSampleDiscoveries()','/* CC-004')+extract('function publicEvidenceFor','function publicEvidenceHtml')+extract('function discoveryRecordSummary','function updateScanMeta')+'\nthis.cc={importSampleDiscoveries,sampleImportSummary,discoveryRecordSummary};',ctx);
+ const base={title:'Synthetic unknown-cost sample',url:'https://example.org/unknown',category:'Free sample — official offer review required',
+   status:'listed',dateState:'none',closeDate:'',evidence:{schemaVersion:1,sourceKind:'third-party-listing',eligibilityState:'unverified',userVerificationState:'not-verified',costState:'unknown',deadlineState:'not-reported',deadline:''}};
+ const expired={...base,title:'Expired alternate deadline',url:'https://example.org/expired',sampleOfferDeadline:'2026-12-27',evidence:{...base.evidence,deadlineState:'expired',deadline:'2026-12-27'}};
+ const fee={...base,title:'Required fee',url:'https://example.org/fee',sampleCostEvidence:'fee-required',evidence:{...base.evidence,costState:'known-fee'}};
+ const directory={...base,title:'Directory',url:'https://example.org/directory',status:'directory',evidence:{...base.evidence,sourceKind:'directory'}};
+ ctx.discoveryData.items=[base,expired,fee,directory];
+ const heldHistory={id:'historic',title:expired.title,url:expired.url,status:'Received',cost:'unknown'};
+ ctx.db.sampleRequests=[heldHistory];
+ const before=JSON.stringify(heldHistory),report=ctx.cc.importSampleDiscoveries();
+ assert.equal(report.added,1);assert.equal(report.expired,1);assert.equal(report.fee,1);
+ assert.equal(ctx.db.sampleRequests.length,2);assert.equal(ctx.db.sampleRequests[0].cost,'unknown');
+ assert.equal(JSON.stringify(heldHistory),before);
+ assert.match(ctx.cc.sampleImportSummary(report),/1 new lead added. 2 held back: 1 expired \/ 1 required fee/);
+ assert.equal(ctx.cc.importSampleDiscoveries().added,0);
+ fresh=false;assert.equal(ctx.cc.importSampleDiscoveries().added,0);assert.match(ctx.cc.sampleImportSummary(ctx.cc.importSampleDiscoveries()),/stale scan/);
+ fresh=true;delete ctx.ChicaEvidence;ctx.db.sampleRequests=[];
+ assert.equal(ctx.cc.importSampleDiscoveries().added,1);assert.equal(ctx.db.sampleRequests[0].title,base.title);
+ const s=ctx.cc.discoveryRecordSummary;
+ const data={items:[base,directory],evidenceSummary:{schemaVersion:1,sourceRecords:2,sourceKinds:{'third-party-listing':1,directory:1}}};
+ assert.match(s(data),/2 source records · 1 reference directory · Not verified offers/);
+ assert.match(s({...data,evidenceSummary:{...data.evidenceSummary,sourceKinds:{directory:3}}}),/Directory count unavailable/);
+ assert.match(s({items:[]}),/0 source records · Directory count unavailable/);
+ assert.match(s({}),/count unavailable/);
+ console.log('Passed sample import gate, history, stale/offline evidence fallback, and honest source-count regressions');
 }

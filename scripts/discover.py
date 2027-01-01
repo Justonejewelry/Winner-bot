@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from discovery_quality import annotate_quality, classify_evidence, evidence_summary
+from discovery_quality import annotate_quality, classify_evidence, evidence_summary, quality_summary
 from intelligence import canonical_url, enrich
 from nationwide import NAUPA, SOCIAL, FTC, state_links, ftc_refunds
 from sweep_links import (explicit_links, load_registry, apply_curated_link,
@@ -468,13 +468,7 @@ index = {
     "generatedAt": NOW,
     "count": len(records),
     "evidenceSummary": evidence_summary(records),
-    "qualitySummary": {
-        "higherConfidence": sum(1 for x in records if x.get("qualityScore", 0) >= 65),
-        "needsReview": sum(1 for x in records if 40 <= x.get("qualityScore", 0) < 65),
-        "lowConfidence": sum(1 for x in records if x.get("qualityScore", 0) < 40),
-        "expired": sum(1 for x in records if x.get("dateState") == "expired"),
-        "anomalousDates": sum(1 for x in records if x.get("dateState") == "anomalous")
-    },
+    "qualitySummary": quality_summary(records),
     "sources": sources,
     "items": sorted(records, key=lambda x: x.get("closeDate") or "9999-99-99"),
     "errors": errors
