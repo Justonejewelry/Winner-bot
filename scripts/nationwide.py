@@ -119,6 +119,14 @@ def state_links(content, base):
         if not code or code in seen or urlsplit(url).hostname == urlsplit(base).hostname:
             continue
         seen.add(code)
+        # NAUPA still lists the Texas legacy root. The Comptroller's official
+        # search link is https://claimittexas.gov/:
+        # https://comptroller.texas.gov/programs/unclaimed/
+        # Correct only this observed referral, not arbitrary URLs or agencies.
+        if base == NAUPA and code == "TX" and url in (
+            "https://claimittexas.org", "https://claimittexas.org/"
+        ):
+            url = "https://claimittexas.gov/"
         yield code, STATES[code], url
 
 def ftc_refunds(content):

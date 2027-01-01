@@ -88,7 +88,7 @@ class IntelligenceTests(unittest.TestCase):
             if "api.grants.gov" in url:
                 return Resp(json.dumps({"errorcode": 0, "data": {"oppHits": [{"id":"1","title":"Veteran program","closeDate":"", "oppStatus":"posted"}]}}).encode())
             if url == "https://unclaimed.org/search/":
-                return Resp(b'<a href="https://example.gov/ca-property">California</a><a href="https://example.gov/ny-property">New York</a>')
+                return Resp(b'<a href="https://example.gov/ca-property">California</a><a href="https://example.gov/ny-property">New York</a><a href="https://claimittexas.org/">Texas</a>')
             if url == "https://www.usa.gov/state-social-services":
                 return Resp(b'<a href="https://example.gov/ca-benefits">California (CA)</a>')
             if url == "https://www.ftc.gov/enforcement/refunds":
@@ -123,7 +123,19 @@ class IntelligenceTests(unittest.TestCase):
                 self.assertTrue(any(h.get("method")=="public HTML fallback" and h["status"]=="ok" for h in first["intelligence"]["sourceHealth"]))
                 self.assertTrue(any(i.get("entryUrl") == "https://example.org/enter" and i.get("entryLinkStatus") == "source-reported" for i in first["items"]))
                 self.assertEqual({i["title"] for i in first["items"] if i.get("source") == "Freeflys sample directory"}, {"FREE 20oz Sprite", "FREE KONG Toy for Dogs or Cats"})
-                self.assertEqual(sum(i.get("geography") == "state" for i in first["items"]), 3)
+                self.assertEqual(sum(i.get("geography") == "state" for i in first["items"]), 4)
+                for snapshot in (first, second):
+                    matches = [i for i in snapshot["items"] if i["id"] == "state-recovery-tx"]
+                    self.assertEqual(len(matches), 1)
+                    tx = matches[0]
+                    self.assertEqual(tx["url"], "https://claimittexas.gov/")
+                    self.assertEqual(tx["sourceUrl"], "https://unclaimed.org/search/")
+                    self.assertEqual(tx["status"], "directory")
+                    self.assertEqual(tx["states"], ["TX"])
+                    self.assertEqual(tx["evidence"]["sourceKind"], "directory")
+                    self.assertEqual(tx["evidence"]["userVerificationState"], "not-applicable")
+                    self.assertFalse(any(i["url"] == "https://claimittexas.org/" for i in snapshot["items"]))
+                self.assertEqual(next(i for i in second["items"] if i["id"] == "state-recovery-tx")["changeStatus"], "unchanged")
                 self.assertTrue(any(i.get("states") == ["NY"] and i.get("purpose") == "Recovery" for i in first["items"]))
                 self.assertTrue(any(i["title"] == "Example Refund" and i["geography"] == "unknown" for i in first["items"]))
                 self.assertEqual(second["intelligence"]["summary"]["new"], 0)
