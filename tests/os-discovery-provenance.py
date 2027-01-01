@@ -111,6 +111,11 @@ def run(root, legacy_worker):
                 const c=await caches.open(args[0]);
                 await c.put('/data/discoveries.json',new Response(args[1],{headers:{'Content-Type':'application/json'}}));
             }""", [CACHE, payload.decode()])
+            def trace(response):
+                if urlsplit(response.url).path == '/data/discoveries.json':
+                    print('Discovery response', response.status, response.from_service_worker,
+                          response.headers.get(MARKER.lower()), flush=True)
+            page.on('response', trace)
             page.goto(base + '?view=discoveries', wait_until='networkidle')
             page.locator('#cvChooseStandard').click()
             page.wait_for_function("discoveryLoadState === 'loaded'")
@@ -119,7 +124,15 @@ def run(root, legacy_worker):
 
             # Install the updated worker via normal same-origin update flow.
             state['worker'] = current
-            page.evaluate("async () => { const reg=await navigator.serviceWorker.ready; await reg.update(); }")
+            page.evaluate("""async () => {
+                const reg=await navigator.serviceWorker.ready;
+                window.previousWorker=navigator.serviceWorker.controller;
+                await reg.update();
+            }""")
+            page.wait_for_function("""() => {
+                const worker=navigator.serviceWorker.controller;
+                return worker && worker!==window.previousWorker && worker.state==='activated';
+            }""")
             page.wait_for_function("""async marker => {
                 try {
                     const response=await fetch('/data/discoveries.json?probe='+Date.now(),{cache:'no-store'});
@@ -128,6 +141,7 @@ def run(root, legacy_worker):
             }""", arg=MARKER)
             assert page.evaluate('loadDiscoveries()') is True
             assert_cached(page, 0)
+            assert page.evaluate('discoveryTransport') == 'cache', 'Updated worker must identify cached responses'
             print('PASS: updated worker marks transport fallback as cache; sample and top import blocked.')
 
             state['data'] = 'network'
