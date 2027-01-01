@@ -59,6 +59,12 @@ with sync_playwright() as p:
         assert all(abs(a-b)<=3 for a,b in zip(pixels[1], [255,255,255,255])), pixels
         assert all(abs(a-b)<=3 for a,b in zip(pixels[2], [0,0,0,255])), pixels
         print('Exact Chica mascot rendered with green cape; neutral silhouette preserved',name,pixels)
+        palette=page.evaluate("""() => {const css=getComputedStyle(document.documentElement); return [css.getPropertyValue('--bg').trim(),css.getPropertyValue('--accent').trim()]}""")
+        assert palette == ['#211b18','#35d07f'], ('Actual Standard palette', palette)
+        if os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
+            from pathlib import Path
+            Path('design-preview').mkdir(exist_ok=True)
+            page.screenshot(path=f'design-preview/standard-{name}.png', animations='disabled')
         assert page.evaluate("document.body.scrollWidth <= innerWidth + 1"), "Rebranded shell overflow"
         assert 'CHICA /' in page.locator('#cBriefingTitle').inner_text()
         assert 'CHICA AUTOPILOT' in page.locator('#pAutopilot').inner_text()
@@ -553,6 +559,10 @@ with sync_playwright() as p:
         page.locator('#cvSkip').click()
         assert page.locator('#cvDialog').is_hidden()
         assert page.locator('#cvFirstMove').is_visible()
+        if width == 390 and os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
+            from pathlib import Path
+            Path('design-preview').mkdir(exist_ok=True)
+            page.screenshot(path='design-preview/clearview-mobile.png', animations='disabled')
         assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'skipped'
         assert page.evaluate("localStorage.getItem('fve-v1')") == before
         page.locator('#cvFirstSweep').click()

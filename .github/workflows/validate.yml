@@ -44,6 +44,8 @@ jobs:
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
       - name: Check desktop and mobile app shell
+        env:
+          CHICA_CAPTURE_PREVIEW: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 43 && '1' || '0' }}
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/winner-http.log 2>&1 &
           SERVER_PID=$!
@@ -53,6 +55,14 @@ jobs:
             sleep 1
           done
           python3 tests/os-browser-smoke.py
+      - name: Retain synthetic design preview
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 43
+        uses: actions/upload-artifact@v4
+        with:
+          name: chica-ching-design-preview
+          path: design-preview/*.png
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Check v23 to v24 service-worker upgrade and offline reopen
         shell: bash
