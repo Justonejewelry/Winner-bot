@@ -22,11 +22,13 @@ async function appCases() {
     renderToday() {}, relativeScanTime() {}, discoveryHealth() {}, healthText() {},
     scanWarningDetails() {}, renderRetainedSources() {}, renderSamples() {},
     renderDiscoveryList() {}, renderSweepstakes() {}, save() {},
-    importSampleDiscoveries: () => 0,
+    importSampleDiscoveries: () => ({fresh: ctx.intelFresh(), added: 0, updated: 0, expired: 0, fee: 0}),
     topDiscoveryRecommendations: () => { throw Error('stale top import escaped guard'); }
   };
   vm.createContext(ctx);
-  vm.runInContext(extract('async function loadDiscoveries(){', 'function normalizeUrl(') +
+  vm.runInContext(extract('function discoveryRecordSummary(', 'function updateScanMeta(') +
+    extract('function sampleImportSummary(', '/* CC-004:') +
+    extract('async function loadDiscoveries(){', 'function normalizeUrl(') +
     extract('function intelFresh(', 'function intelChanged(') +
     extract('function importTopRecommendations(){', 'function sampleReviewCandidates('), ctx);
   async function check(source, before, after, expected) {
@@ -35,7 +37,9 @@ async function appCases() {
       navigator.serviceWorker.controller = after ? {} : null;
       return new Response(JSON.stringify(payload), { headers: source === null ? {} : { [marker]: source } });
     };
-    assert.equal(await vm.runInContext('loadDiscoveries()', ctx), true);
+    assert.equal(await vm.runInContext('loadDiscoveries()', ctx), true, ctx.discoveryLoadError);
+    assert.match(elements.get('discoveryMeta').textContent, /0 source records/);
+    assert.match(elements.get('sampleImportStatus').textContent, expected === 'network' ? /0 new leads/ : /no automatic sample imports/);
     assert.equal(ctx.discoveryTransport, expected);
     assert.equal(vm.runInContext('intelFresh()', ctx), expected === 'network');
     if (expected !== 'network') assert.equal(vm.runInContext('importTopRecommendations()', ctx), 0);
