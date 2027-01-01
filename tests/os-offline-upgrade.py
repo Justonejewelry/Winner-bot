@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -28,23 +29,36 @@ def wait_index(page, expected):
     )
 
 
+def wait_storage(page, predicate, arg):
+    # wait_for_function can treat the Promise itself as truthy. Evaluate awaits
+    # its value, so an unresolved write or worker transition cannot pass.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if page.evaluate(predicate, arg) is True:
+            return
+        page.wait_for_timeout(50)
+    cache_snapshot(page, 'storage_timeout')
+    raise AssertionError(f'Expected storage state not reached: {arg}')
+
+
 def wait_cache(page, current, retired=None):
-    page.wait_for_function(
+    wait_storage(page,
         """async keys => {
           const names=await caches.keys();
           return names.includes(keys[0]) && (!keys[1] || !names.includes(keys[1])) &&
-            !!navigator.serviceWorker.controller;
+            navigator.serviceWorker.controller?.state === 'activated' &&
+            (!keys[1] || navigator.serviceWorker.controller !== window.preUpgradeController);
         }""",
         arg=[current, retired],
     )
 
 
 def wait_cached_index(page, cache_name, stamp):
-    page.wait_for_function(
+    wait_storage(page,
         """async args => {
           try {
-            const c=await caches.open(args[0]);
-            const response=await c.match('./data/discoveries.json',{ignoreSearch:true});
+            const response=await caches.match('./data/discoveries.json',
+                {cacheName:args[0],ignoreSearch:true});
             if (!response) return false;
             return (await response.json()).generatedAt===args[1];
           } catch (_) { return false; }
@@ -157,7 +171,7 @@ def run(old_root, new_root):
 
             # Same origin, different published files. Force the ordinary update check, not cache writes.
             root['path'] = new_root
-            page.evaluate("async () => { const reg=await navigator.serviceWorker.ready; await reg.update(); }")
+            page.evaluate("async () => { window.preUpgradeController=navigator.serviceWorker.controller; const reg=await navigator.serviceWorker.ready; await reg.update(); }")
             wait_cache(page, NEW_CACHE, OLD_CACHE)
             page.goto(base+'?view=discoveries', wait_until='networkidle')
             page.locator('#cvDialog').wait_for(state='visible')
