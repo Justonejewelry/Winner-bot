@@ -29,7 +29,7 @@ def check(browser, mode):
       const today=localDateStr();
       const rows=['first','second','unknown','fee','expired'].map(id=>({
         id,title:id,url:'https://listing.invalid/'+id,sampleRoute:'direct',sampleCheckedOn:today,
-        sampleOfferUrl:'https://brand.invalid/'+id,sampleEvidenceType:'official',
+        sampleOfferUrl:id==='first'?'https://brand.invalid/'+id+'?'+('long-destination-token-'.repeat(30)):'https://brand.invalid/'+id,sampleEvidenceType:'official',
         sampleEvidenceUrl:'https://brand.invalid/rules',sampleCostEvidence:id==='unknown'?'unknown':'free-delivery',
         requiredCost:id==='fee'?5:0,sampleOfferDeadline:id==='expired'?'2020-01-01':'',
         evidence:{schemaVersion:1,costState:'source-reports-free-delivery',costCheckedOn:today}
@@ -56,6 +56,10 @@ def check(browser, mode):
     first = links.first
     first.focus()
     first.press('Enter')
+    destination = page.locator('#companionDestination')
+    assert destination.evaluate("e => getComputedStyle(e).overflowWrap === 'anywhere'")
+    assert destination.evaluate("e => e.scrollWidth <= e.clientWidth")
+    page.keyboard.press('Escape')
     radio = page.locator('.companion-return input').first
     assert radio.is_disabled()
     for step in page.locator('[data-companion-step]').all():
