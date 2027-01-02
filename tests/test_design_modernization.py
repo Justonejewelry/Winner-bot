@@ -39,7 +39,7 @@ class DesignModernizationTests(unittest.TestCase):
         self.assertEqual(self.css_color("--accent"), "#35d07f")
         self.assertRegex(
             self.html,
-            r'<div class="brandmark"><img src="assets/chica-map-green\.svg" alt=""></div>',
+            r'<div class="brandmark"><img src="assets/chica-map-green\.svg" alt="Chica Ching logo"></div>',
         )
 
     def test_actual_map_mascot_and_offline_asset(self):
