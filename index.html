@@ -633,6 +633,7 @@ function discoveryRank(item){
 function unseenDiscoveries(){const known=[...db.opportunities];return (discoveryData.items||[]).filter(item=>item.url&&!publicEvidenceBlocked(item)&&nRecommendation(item)&&discoveryRank(item)>-1000&&!isDuplicateOpportunity(item,known))}
 function topDiscoveryRecommendations(limit=8){return unseenDiscoveries().sort((a,b)=>discoveryRank(b)-discoveryRank(a)||(parseDiscoveryDate(a.closeDate)||'9999').localeCompare(parseDiscoveryDate(b.closeDate)||'9999')).slice(0,limit)}
 function importTopRecommendations(){
+ if(!intelFresh())return 0;
  const top=topDiscoveryRecommendations(8);
  if(!top.length)return 0;
  for(const item of top){
@@ -685,7 +686,8 @@ function renderFirstRunBanner(){
  banner.hidden=false;
  if(discoveryLoadState==='loaded'){
   const count=unseenDiscoveries().length;
-  if(count>0){banner.innerHTML='<h3>New discoveries ready</h3><p>'+count+' new leads found from the latest public scan. Import the highest-priority ones?</p><div class="actions"><button type="button" class="primary" id="importTopBtn">Import top recommendations</button><button type="button" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return}
+  if(count>0&&intelFresh()){banner.innerHTML='<h3>New discoveries ready</h3><p>'+count+' new leads found from the latest network scan. Import the highest-priority ones?</p><div class="actions"><button type="button" class="primary" id="importTopBtn">Import top recommendations</button><button type="button" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return}
+  if(count>0){banner.innerHTML='<h3>Cached discoveries available</h3><p>'+count+' leads are available, but Chica will not bulk-import them until a fresh network scan is confirmed.</p><div class="actions"><button type="button" id="browseDiscoveriesBtn">Browse discoveries</button></div>';return}
   banner.innerHTML='<h3>No new discoveries in the latest scan</h3><p>The scan loaded, but there are no unseen leads to import right now. You can browse the full index or add an opportunity yourself.</p><div class="actions"><button type="button" class="primary" id="browseDiscoveriesBtn">Browse all discoveries</button></div>';return;
  }
  if(discoveryLoadState==='failed'){
