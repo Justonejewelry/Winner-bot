@@ -47,7 +47,7 @@ with sync_playwright() as p:
         mark = page.locator('header .brandmark img')
         mark.wait_for(state='visible')
         assert mark.get_attribute('src') == 'assets/chica-map-green.svg'
-        assert mark.get_attribute('alt') == ''
+        assert mark.get_attribute('alt') == 'Chica Ching logo'
         page.wait_for_function("document.querySelector('header .brandmark img').naturalWidth === 512")
         # Render the embedded exact source + sRGB filter in Chromium, not a string-only check.
         pixels = mark.evaluate("""img => {
