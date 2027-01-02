@@ -44,6 +44,36 @@ with sync_playwright() as p:
         assert not errors, errors
         assert page.title().startswith("Chica Ching")
         assert page.locator("header .brand h1").inner_text() == "Chica Ching"
+        mark = page.locator('header .brandmark img')
+        mark.wait_for(state='visible')
+        assert mark.get_attribute('src') == 'assets/chica-map-green.svg'
+        assert mark.get_attribute('alt') == ''
+        page.wait_for_function("document.querySelector('header .brandmark img').naturalWidth === 512")
+        # Render the embedded exact source + sRGB filter in Chromium, not a string-only check.
+        pixels = mark.evaluate("""img => {
+          const canvas=document.createElement('canvas'); canvas.width=canvas.height=512;
+          const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,512,512);
+          return [[150,270],[255,70],[300,300]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+        }""")
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[0], [53,208,127,255])), pixels
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[1], [255,255,255,255])), pixels
+        assert all(abs(a-b)<=3 for a,b in zip(pixels[2], [0,0,0,255])), pixels
+        print('Exact Chica mascot rendered with green cape; neutral silhouette preserved',name,pixels)
+        palette=page.evaluate("""() => {const css=getComputedStyle(document.documentElement); return [css.getPropertyValue('--bg').trim(),css.getPropertyValue('--accent').trim()]}""")
+        assert palette == ['#211b18','#35d07f'], ('Actual Standard palette', palette)
+        if name == 'desktop':
+            # The prior rendered draft placed the fixed left sidebar over the access bar.
+            assert page.evaluate("""() => {
+              const nav=document.querySelector('.tabs').getBoundingClientRect();
+              return Array.from(document.querySelectorAll('#cvBar > button')).filter(el=>el.getClientRects().length)
+                .every(el=>el.getBoundingClientRect().left>=nav.right-1);
+            }"""), 'Desktop access tools overlap the sidebar'
+        else:
+            assert page.evaluate("() => document.querySelector('#cvBar').getBoundingClientRect().height < 240"), 'Standard access tools consume too much mobile height'
+        if os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
+            from pathlib import Path
+            Path('design-preview').mkdir(exist_ok=True)
+            page.screenshot(path=f'design-preview/standard-{name}.png', animations='disabled')
         assert page.evaluate("document.body.scrollWidth <= innerWidth + 1"), "Rebranded shell overflow"
         assert 'CHICA /' in page.locator('#cBriefingTitle').inner_text()
         assert 'CHICA AUTOPILOT' in page.locator('#pAutopilot').inner_text()
@@ -538,6 +568,16 @@ with sync_playwright() as p:
         page.locator('#cvSkip').click()
         assert page.locator('#cvDialog').is_hidden()
         assert page.locator('#cvFirstMove').is_visible()
+        if width <= 390:
+            assert page.evaluate("""() => {
+              const search=document.querySelector('#cSearchBtn').getBoundingClientRect();
+              const capture=document.querySelector('#cCaptureBtn').getBoundingClientRect();
+              return search.width>innerWidth*0.70 && capture.width>innerWidth*0.70 && capture.top>=search.bottom-1;
+            }"""), 'ClearView large text actions must stack on phones'
+        if width == 390 and os.environ.get('CHICA_CAPTURE_PREVIEW') == '1':
+            from pathlib import Path
+            Path('design-preview').mkdir(exist_ok=True)
+            page.screenshot(path='design-preview/clearview-mobile.png', animations='disabled')
         assert page.evaluate("JSON.parse(localStorage.getItem('chica.clearview.v1')).guide") == 'skipped'
         assert page.evaluate("localStorage.getItem('fve-v1')") == before
         page.locator('#cvFirstSweep').click()
@@ -690,4 +730,9 @@ with sync_playwright() as p:
         assert not errors, errors
         print('Integrated evidence cards passed',mode,width,'DOM reading order, source provenance, missing/conflicting deadlines, free delivery and fee/expiry action gates')
         context.close()
+    import runpy
+    from pathlib import Path
+    check_companion = runpy.run_path(str(Path(__file__).with_name('companion-browser.py')))['check']
+    for mode in ('standard', 'clear'):
+        check_companion(browser, mode)
     browser.close()

@@ -38,7 +38,9 @@ jobs:
           node --check /tmp/app.js
 
       - name: Run WINNER OS unit regressions
-        run: node tests/os-regression.cjs
+        run: |
+          node tests/os-regression.cjs
+          node tests/os-discovery-transport.cjs
       - name: Install browser test runtime
         run: |
           python3 -m pip install playwright
@@ -53,7 +55,7 @@ jobs:
             sleep 1
           done
           python3 tests/os-browser-smoke.py
-
+          python3 tests/os-discovery-provenance.py
       - name: Check v23 to v24 service-worker upgrade and offline reopen
         shell: bash
         run: |
@@ -77,3 +79,16 @@ jobs:
           echo "::endgroup::"
           echo "OFFLINE_CONTROL_RESULT main=$control_status draft=$draft_status"
           test "$control_status" -eq 0 && test "$draft_status" -eq 0
+      - name: Rehearse deployed v24 to design v24 update and offline mascot
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA_ROOT=$(mktemp -d)
+          trap 'rm -rf "$QA_ROOT"' EXIT
+          mkdir -p "$QA_ROOT/deployed" "$QA_ROOT/design"
+          # Both immutable revisions use v24; deliberately do NOT bump the cache.
+          # Public fixtures only. Test script changes only generatedAt in staged copies.
+          git archive 198fa563b786b896c8fd5b3c485e59a25c267e14 index.html sw.js manifest.webmanifest assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C "$QA_ROOT/deployed"
+          git archive f6013e2b577450ad3b19bfc0ac551e2cd1635c38 index.html sw.js manifest.webmanifest assets data/discoveries.json scripts/discovery-evidence.js | tar -x -C "$QA_ROOT/design"
+          python3 tests/os-same-cache-upgrade.py "$QA_ROOT/deployed" "$QA_ROOT/design"

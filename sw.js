@@ -12,6 +12,7 @@ const SHELL = [
   './manifest.webmanifest',
   './assets/chica-ching-180.png',
   './assets/chica-ching-192.png',
+  './assets/chica-map-green.svg',
   './assets/chica-ching-512.png',
   './assets/icon-192.svg',
   './assets/icon-512.svg',
@@ -62,16 +63,41 @@ self.addEventListener('fetch', event => {
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   const isData = url.pathname.endsWith('/data/discoveries.json');
 
-  if (isHtml || isData) {
-    // Network-first: fresh when online, cached shell/data when offline.
+  if (isData) {
+    // Label the actual transport; navigator.onLine cannot distinguish cached fallback.
+    const label = (response, source) => {
+      const headers = new Headers(response.headers);
+      headers.set('X-Chica-Discovery-Source', source);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    };
+    event.respondWith(
+      fetch(req).then(async res => {
+        if (!res.ok) return res;
+        // Complete the write before a client can close its last tab after refreshing.
+        // A cache failure must not replace a successful response with an older snapshot.
+        try {
+          const cache = await caches.open(CACHE);
+          await cache.put('./data/discoveries.json', res.clone());
+        } catch { /* Network data is still usable when storage is unavailable. */ }
+        return label(res, 'network');
+      }, async () => {
+        const cached = await caches.match('./data/discoveries.json', { ignoreSearch: true });
+        return cached ? label(cached, 'cache') : Response.error();
+      })
+    );
+    return;
+  }
+
+  if (isHtml) {
+    // Network-first: fresh when online, cached shell when offline.
     event.respondWith(
       fetch(req)
         .then(res => {
           if (res.ok) { const copy = res.clone();
-          event.waitUntil(caches.open(CACHE).then(cache => cache.put(isHtml ? './index.html' : './data/discoveries.json', copy))); }
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put('./index.html', copy))); }
           return res;
         })
-        .catch(() => caches.match(isHtml ? './index.html' : './data/discoveries.json', { ignoreSearch: true }))
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }

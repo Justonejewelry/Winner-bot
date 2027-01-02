@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -28,23 +29,36 @@ def wait_index(page, expected):
     )
 
 
+def wait_storage(page, predicate, arg):
+    # wait_for_function can treat the Promise itself as truthy. Evaluate awaits
+    # its value, so an unresolved write or worker transition cannot pass.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if page.evaluate(predicate, arg) is True:
+            return
+        page.wait_for_timeout(50)
+    cache_snapshot(page, 'storage_timeout')
+    raise AssertionError(f'Expected storage state not reached: {arg}')
+
+
 def wait_cache(page, current, retired=None):
-    page.wait_for_function(
+    wait_storage(page,
         """async keys => {
           const names=await caches.keys();
           return names.includes(keys[0]) && (!keys[1] || !names.includes(keys[1])) &&
-            !!navigator.serviceWorker.controller;
+            navigator.serviceWorker.controller?.state === 'activated' &&
+            (!keys[1] || navigator.serviceWorker.controller !== window.preUpgradeController);
         }""",
         arg=[current, retired],
     )
 
 
 def wait_cached_index(page, cache_name, stamp):
-    page.wait_for_function(
+    wait_storage(page,
         """async args => {
           try {
-            const c=await caches.open(args[0]);
-            const response=await c.match('./data/discoveries.json',{ignoreSearch:true});
+            const response=await caches.match('./data/discoveries.json',
+                {cacheName:args[0],ignoreSearch:true});
             if (!response) return false;
             return (await response.json()).generatedAt===args[1];
           } catch (_) { return false; }
@@ -53,14 +67,35 @@ def wait_cached_index(page, cache_name, stamp):
     )
 
 
+def cache_snapshot(page, phase):
+    """Inspect existing caches without creating missing ones or fetching data."""
+    try:
+        state = page.evaluate("""async () => {
+          const names = await caches.keys();
+          const snapshots = [];
+          for (const cacheName of names) {
+            const options = {cacheName, ignoreSearch:true};
+            const shell = await caches.match('./index.html', options);
+            const data = await caches.match('./data/discoveries.json', options);
+            snapshots.push({cacheName, shell:shell?.status, index:data?.status,
+                            generatedAt:data ? (await data.json()).generatedAt : null});
+          }
+          return {snapshots, controlled:!!navigator.serviceWorker.controller,
+                  online:navigator.onLine};
+        }""")
+    except Exception as exc:
+        state = {'diagnostic_error':str(exc)}
+    print('CACHE_SNAPSHOT', phase, json.dumps(state), flush=True)
+
+
 def offline_diagnostics(page, responses, failures, errors, expected):
     """Report separate evidence on a disposable profile; never print real records."""
     try:
         state = page.evaluate("""async (title) => {
           let cache = null, cacheError = '';
           try {
-            const c = await caches.open('winner-bot-os-v24');
-            const r = await c.match('./data/discoveries.json', {ignoreSearch:true});
+            const r = await caches.match('./data/discoveries.json',
+                {cacheName:'winner-bot-os-v24', ignoreSearch:true});
             if(r){const j=await r.json();cache={status:r.status,stamp:j.generatedAt,count:j.items?.length}}
           }catch(e){cacheError=String(e)}
           let index=null,record=false;
@@ -136,7 +171,7 @@ def run(old_root, new_root):
 
             # Same origin, different published files. Force the ordinary update check, not cache writes.
             root['path'] = new_root
-            page.evaluate("async () => { const reg=await navigator.serviceWorker.ready; await reg.update(); }")
+            page.evaluate("async () => { window.preUpgradeController=navigator.serviceWorker.controller; const reg=await navigator.serviceWorker.ready; await reg.update(); }")
             wait_cache(page, NEW_CACHE, OLD_CACHE)
             page.goto(base+'?view=discoveries', wait_until='networkidle')
             page.locator('#cvDialog').wait_for(state='visible')
@@ -154,6 +189,7 @@ def run(old_root, new_root):
             print('PASS: v24 activated, old cache removed, app loaded current evidence and preserved local record.')
 
             # Reopen in a new tab of the same isolated profile, with the network disabled.
+            cache_snapshot(page, 'before_network_disable')
             context.set_offline(True)
             page.close()
             page = context.new_page()
@@ -165,6 +201,7 @@ def run(old_root, new_root):
                 page.goto(base+'?view=discoveries', wait_until='domcontentloaded')
                 wait_index(page, new)
             finally:
+                cache_snapshot(page, 'reopened_tab')
                 offline_diagnostics(page, responses, failures, errors, new)
             assert_preserved(page, original)
             assert page.locator('html').get_attribute('data-cv-color')=='yellow'
