@@ -59,7 +59,6 @@ def check(browser, mode):
     destination = page.locator('#companionDestination')
     assert destination.evaluate("e => getComputedStyle(e).overflowWrap === 'anywhere'")
     assert destination.evaluate("e => e.scrollWidth <= e.clientWidth")
-    page.keyboard.press('Escape')
     radio = page.locator('.companion-return input').first
     assert radio.is_disabled()
     for step in page.locator('[data-companion-step]').all():
