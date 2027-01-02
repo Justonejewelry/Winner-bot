@@ -123,3 +123,9 @@ Cards prioritize an actual campaign page (sponsor or administrator located) and 
 ### Deadline-aware sponsor campaign library
 Recent independently located campaigns with a recorded close date remain visible when a short RSS feed rotates them out. The collector preserves the original listing URL and stable ID, uses the sponsor destination and rules link, labels the retained record as not rechecked, and excludes it after the recorded deadline or 30 days from independent research, whichever comes first. Unknown deadlines, unsafe destinations, and currently observed listing identities are never filled from the library as missing records. The library is a static research reference, excluded from live source-check counts. A close date is not a guarantee a promotion remains open until that date; verify the exact cutoff time, time zone, early closure rules and your eligibility on the sponsor site. No automated entries or account actions are performed.
 
+## Current reliability and accessibility notes
+
+- **Freshness is explicit:** discovery imports are enabled only after a successful network scan. Cached or unknown transport data remains browse-only so an offline snapshot cannot be mistaken for a fresh opportunity list.
+- **Human control stays in the loop:** the sample-form helper previews matched fields and requires confirmation; it never fills payment/sensitive fields, handles CAPTCHA, checks consent, or submits forms.
+- **ClearView is included:** larger controls, high-contrast styling, named dialogs, keyboard-visible focus, and the Standard/ClearView presentation choice are part of the current app shell.
+- **What still needs device validation:** physical iPhone/Android install, VoiceOver/TalkBack, 400% zoom, and a complete keyboard-only journey remain manual follow-ups; automated CI covers the browser shell, offline upgrade, discovery provenance, and regression suites.
