@@ -690,4 +690,9 @@ with sync_playwright() as p:
         assert not errors, errors
         print('Integrated evidence cards passed',mode,width,'DOM reading order, source provenance, missing/conflicting deadlines, free delivery and fee/expiry action gates')
         context.close()
+    import runpy
+    from pathlib import Path
+    check_companion = runpy.run_path(str(Path(__file__).with_name('companion-browser.py')))['check']
+    for mode in ('standard', 'clear'):
+        check_companion(browser, mode)
     browser.close()
